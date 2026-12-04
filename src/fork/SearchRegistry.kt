@@ -96,6 +96,7 @@ object SearchRegistry {
             PillStackSettingsActivity.PAGE,
             BookmarksManagerActivity.PAGE,
             WeatherLocationActivity.PAGE,
+            PrayerSettingsActivity.PAGE,
             AntiDeletionSettingsActivity.PAGE,
             RegexFilterSettingsActivity.PAGE,
             TranslatorSettingsActivity.PAGE,
