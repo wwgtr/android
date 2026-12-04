@@ -35,10 +35,12 @@ import desu.inugram.helpers.dialogs.DialogsFabHelper
 import desu.inugram.helpers.dialogs.DrawerHelper
 import desu.inugram.helpers.dialogs.FolderHelper
 import desu.inugram.helpers.dialogs.MainTabsHelper
+import desu.inugram.helpers.dialogs.ManualHideHelper
 import desu.inugram.helpers.dialogs.UnreadFirstHelper
 import desu.inugram.helpers.dialogs.RecentChatsHelper
 import desu.inugram.helpers.maps.MapsHelper
 import desu.inugram.helpers.prayer.PrayerHelper
+import desu.inugram.helpers.security.ChatLockHelper
 import desu.inugram.ui.BookmarksManagerActivity
 import desu.inugram.ui.disguise.CalculatorGate
 import desu.inugram.ui.showInputDialog
@@ -582,8 +584,16 @@ object Schemas {
         }
         section(R.string.InuManualHide) {
             toggle(InuConfig.MANUAL_HIDE, R.string.InuManualHide, R.string.InuManualHideInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuManualHideList, R.drawable.msg_archive_hide, value = { ManualHideHelper.count(UserConfig.selectedAccount).takeIf { it > 0 }?.toString() }, visible = { InuConfig.MANUAL_HIDE.value }, slug = "hidden-chats-list-open") { HiddenChatsActivity() }
             toggle(InuConfig.MANUAL_HIDE_MUTE, R.string.InuManualHideMute, visible = { InuConfig.MANUAL_HIDE.value })
             toggle(InuConfig.MANUAL_HIDE_BLOCK_CALLS, R.string.InuManualHideBlockCalls, R.string.InuManualHideBlockCallsInfo, visible = { InuConfig.MANUAL_HIDE.value })
+        }
+        section(R.string.InuAutoReaction) {
+            toggle(InuConfig.AUTO_REACTION, R.string.InuAutoReaction, R.string.InuAutoReactionInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuAutoReactionChats, R.drawable.msg_emoji_smiles, value = { InuConfig.AUTO_REACTION_CHATS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-chats-open") { AutoReactionChatsActivity() }
+        }
+        section {
+            link(R.string.InuMassDelete, R.drawable.msg_delete, slug = "mass-delete-open") { MassDeleteActivity() }
         }
         section(R.string.InuContactFilters) {
             toggle(InuConfig.FILTER_DELETED_ACCOUNTS, R.string.InuFilterDeletedAccounts, R.string.InuFilterDeletedAccountsInfo)
@@ -594,6 +604,7 @@ object Schemas {
         }
         section(R.string.InuChatLock, visible = { BiometricHelper.isSupported() }) {
             toggle(InuConfig.CHAT_LOCK, R.string.InuChatLock, R.string.InuChatLockInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuChatLockList, R.drawable.msg_secret, value = { ChatLockHelper.count(UserConfig.selectedAccount).takeIf { it > 0 }?.toString() }, visible = { InuConfig.CHAT_LOCK.value }, slug = "chat-lock-list-open") { LockedChatsActivity() }
             toggle(InuConfig.CHAT_LOCK_HIDE, R.string.InuChatLockHide, R.string.InuChatLockHideInfo, visible = { InuConfig.CHAT_LOCK.value })
             toggle(InuConfig.CHAT_LOCK_MASK_PREVIEW, R.string.InuChatLockMaskPreview, visible = { InuConfig.CHAT_LOCK.value })
         }

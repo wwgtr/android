@@ -2539,4 +2539,24 @@
     <string name="InuMassDeleteDone">انتهى: %1$d تم، %2$d فشل</string>
     <string name="InuSenderMessages">رسائل هذا العضو</string>
     <string name="InuSenderMessagesEmpty">لا توجد نتائج</string>
+    <string name="InuChatLockList">المحادثات المقفلة</string>
+    <string name="InuChatLockEmpty">ما أكو محادثة مقفلة بعد.</string>
+    <string name="InuChatLockAdd">اقفل محادثة</string>
+    <string name="InuManualHideList">المحادثات المخفية</string>
+    <string name="InuManualHideEmpty">ما أكو محادثة مخفية بعد.</string>
+    <string name="InuManualHideAdd">اخفِ محادثة</string>
+    <string name="InuAutoReactionChats">المحادثات</string>
+    <string name="InuAutoReactionEmpty">ما تم اختيار محادثة بعد.</string>
+    <string name="InuAutoReactionAdd">أضف محادثة</string>
+    <string name="InuMassDeleteGroups">المجموعات فقط</string>
+    <string name="InuMassDeleteAll">كل المحادثات</string>
+    <string name="InuMassDeleteNothing">ماكو شي للحذف</string>
+    <string name="InuMassDeleteWarning">هذا يمسح جانبك من كل محادثة مذكورة. لا يمكن التراجع.</string>
+    <string name="InuSenderMessagesFilter">العرض</string>
+    <string name="InuSenderMessagesMore">تحميل المزيد</string>
+    <string name="InuSenderFilterAll">كل شيء</string>
+    <string name="InuSenderFilterMedia">الصور والفيديو</string>
+    <string name="InuSenderFilterFiles">الملفات</string>
+    <string name="InuSenderFilterLinks">الروابط</string>
+    <string name="InuSenderFilterVoice">الصوتيات</string>
 </resources>

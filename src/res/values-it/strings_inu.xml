@@ -2552,4 +2552,24 @@ Anche concedendoli, un plugin può comunque:</string>
     <string name="InuMassDeleteDone">Finished: %1$d done, %2$d failed</string>
     <string name="InuSenderMessages">Messages from this member</string>
     <string name="InuSenderMessagesEmpty">Nothing found</string>
+    <string name="InuChatLockList">Locked chats</string>
+    <string name="InuChatLockEmpty">No chat is locked yet.</string>
+    <string name="InuChatLockAdd">Lock a chat</string>
+    <string name="InuManualHideList">Hidden chats</string>
+    <string name="InuManualHideEmpty">No chat is hidden yet.</string>
+    <string name="InuManualHideAdd">Hide a chat</string>
+    <string name="InuAutoReactionChats">Chats</string>
+    <string name="InuAutoReactionEmpty">No chat picked yet.</string>
+    <string name="InuAutoReactionAdd">Add a chat</string>
+    <string name="InuMassDeleteGroups">Groups only</string>
+    <string name="InuMassDeleteAll">Every chat</string>
+    <string name="InuMassDeleteNothing">Nothing to delete</string>
+    <string name="InuMassDeleteWarning">This clears your side of every chat listed. It cannot be undone.</string>
+    <string name="InuSenderMessagesFilter">Show</string>
+    <string name="InuSenderMessagesMore">Load more</string>
+    <string name="InuSenderFilterAll">Everything</string>
+    <string name="InuSenderFilterMedia">Photos and videos</string>
+    <string name="InuSenderFilterFiles">Files</string>
+    <string name="InuSenderFilterLinks">Links</string>
+    <string name="InuSenderFilterVoice">Voice</string>
 </resources>
