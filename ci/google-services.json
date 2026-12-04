@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "447696686878",
+    "project_id": "wwgtr-c1e89",
+    "storage_bucket": "wwgtr-c1e89.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:447696686878:android:ca5d1a75558c7f7c2f430f",
+        "android_client_info": {
+          "package_name": "com.me.wwgtr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApDn2HCTR7XiWV42t7Ta4QhqnZThbYhL0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

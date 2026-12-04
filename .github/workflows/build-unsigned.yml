@@ -1,0 +1,139 @@
+name: Build unsigned APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: 'ABI to build'
+        required: true
+        default: 'arm64-v8a'
+        type: choice
+        options:
+          - arm64-v8a
+          - armeabi-v7a
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ inputs.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # main
+        with:
+          tool-cache: true
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: false
+          swap-storage: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config --global user.email ci@entinygram
+          git config --global user.name 'entinygram ci'
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2
+        with:
+          key: ${{ runner.os }}-ndk-27.2-unsigned
+          max-size: 5G
+          save: true
+
+      - name: Cache project tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry
+            tools/entiny/target
+          key: ${{ runner.os }}-entiny-${{ hashFiles('tools/entiny/Cargo.lock') }}-${{ hashFiles('tools/entiny/src/**') }}
+          restore-keys: ${{ runner.os }}-entiny-
+
+      - name: Set up worktree
+        run: cargo entiny setup --ci --pluginless
+
+      # entiny: the secret wins when it exists, otherwise the file committed next to this workflow
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -eu
+          if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > /tmp/google-services.json
+          elif [ -f ci/google-services.json ]; then
+            cp ci/google-services.json /tmp/google-services.json
+          else
+            echo "::error::no google-services.json (set the GOOGLE_SERVICES_JSON secret or commit ci/google-services.json)"
+            exit 1
+          fi
+          for dir in worktree-pluginless worktree; do
+            [ -d "$dir" ] || continue
+            cp /tmp/google-services.json "$dir/TMessagesProj/google-services.json"
+            cp /tmp/google-services.json "$dir/TMessagesProj_App/google-services.json"
+          done
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          cache-cleanup: always
+
+      - name: Cache Android NDK and CMake
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.31.6
+          key: android-ndk-cmake-27.2.12479018-3.31.6
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: >-
+            platforms;android-35
+            build-tools;35.0.0
+            cmake;3.31.6
+            ndk;27.2.12479018
+
+      - name: Tune Gradle
+        run: |
+          echo 'org.gradle.caching=true'                                               >> ~/.gradle/gradle.properties
+          echo 'org.gradle.parallel=true'                                              >> ~/.gradle/gradle.properties
+          echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC'  >> ~/.gradle/gradle.properties
+
+      - name: Install wallet engine Rust targets
+        working-directory: worktree-pluginless/TMessagesProj/jni/gram-wallet
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
+
+      - name: Build
+        working-directory: worktree-pluginless
+        env:
+          COMMIT_ID: ${{ github.sha }}
+          INU_BUILD: 1
+          INU_BUILD_TYPE: release
+          ABI_FILTERS: ${{ inputs.abi }}
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: time_macros,file_macro,include_file_mtime,include_file_ctime,locale,system_headers
+          CCACHE_BASEDIR: ${{ github.workspace }}/worktree-pluginless
+        run: |
+          ./gradlew --no-daemon :TMessagesProj_AppStandalone:assembleAfatStandalone
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          find TMessagesProj_AppStandalone/build/outputs/apk -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/out/" \;
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: entinygram-unsigned-${{ inputs.abi }}
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 7
