@@ -7,7 +7,7 @@ import org.telegram.messenger.ContactsController
 import org.telegram.messenger.UserConfig
 
 object SystemAccountHelper {
-    private const val ACCOUNT_TYPE = "ua.entaytion.entinygram"
+    private const val ACCOUNT_TYPE = "com.me.wwgtr"
 
     @JvmStatic
     fun isHidden(): Boolean = InuConfig.HIDE_SYSTEM_ACCOUNT.value

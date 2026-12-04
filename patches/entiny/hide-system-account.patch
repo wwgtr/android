@@ -11,12 +11,12 @@ index 181344d480..0090206d44 100644
 +                return;
 +            }
              try {
-                 Account[] accounts = am.getAccountsByType("ua.entaytion.entinygram");
+                 Account[] accounts = am.getAccountsByType("com.me.wwgtr");
                  for (int a = 0; a < accounts.length; a++) {
 @@ -532,7 +536,7 @@ public void deleteAllContacts(final Runnable runnable) {
                      }
                      try {
-                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "ua.entaytion.entinygram");
+                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "com.me.wwgtr");
 -                        am.addAccountExplicitly(systemAccount, "", null);
 +                        if (desu.inugram.helpers.security.SystemAccountHelper.isHidden()) systemAccount = null; else am.addAccountExplicitly(systemAccount, "", null);
                      } catch (Exception ignore) {
@@ -47,7 +47,7 @@ index c27a01b454..f142a7c255 100644
 @@ -2,7 +2,7 @@
  
  <account-authenticator xmlns:android="http://schemas.android.com/apk/res/android"
-     android:accountType="ua.entaytion.entinygram"
+     android:accountType="com.me.wwgtr"
 -    android:icon="@drawable/ic_launcher_dr"
 -    android:smallIcon="@drawable/ic_launcher_dr"
 +    android:icon="@mipmap/ic_launcher"

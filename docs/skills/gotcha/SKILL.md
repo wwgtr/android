@@ -75,7 +75,7 @@ traps that already cost real time. each entry: the trap, why it bites, what to d
 - measure with the open-file list, on a debug build, after hours of use (right after install it is empty):
 
 ```bash
-adb shell "run-as ua.entaytion.entinygram sh -c 'ls -l /proc/$(pidof ua.entaytion.entinygram)/fd | grep -i deleted'"
+adb shell "run-as com.me.wwgtr sh -c 'ls -l /proc/$(pidof com.me.wwgtr)/fd | grep -i deleted'"
 ```
 
 - compare free space on `/data` before and after a force stop. a jump without any file removed means open deleted files.
