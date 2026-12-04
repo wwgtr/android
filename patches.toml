@@ -3649,3 +3649,8 @@ message = "fix member tag editor preview in compact mode"
 author = "Oleksii Kulinich entaytion@gmail.com"
 date = "2026-12-02T23:33:40+02:00"
 message = "Highlight and convert prices in messages."
+
+[patches."entiny/feature-hooks.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T01:45:00+03:00"
+message = "Hook the new privacy, dialog and prayer helpers into stock."

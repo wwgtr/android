@@ -1,0 +1,66 @@
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index 2ae6d07..4321c38 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -49,6 +49,8 @@
+     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS"/>
+     <uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS"/>
+     <uses-permission android:name="android.permission.VIBRATE" />
++    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
++    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+@@ -1137,6 +1139,15 @@
+             </intent-filter>
+         </service>
+ 
++        <receiver
++            android:name="desu.inugram.helpers.prayer.AdhanReceiver"
++            android:enabled="true"
++            android:exported="false">
++            <intent-filter>
++                <action android:name="desu.inugram.ADHAN_FIRE" />
++            </intent-filter>
++        </receiver>
++
+     </application>
+ 
+ </manifest>
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
+index 1ab10b2..b4c241b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
+@@ -1628,6 +1628,7 @@ public class ContactsController extends BaseController {
+                     getMessagesStorage().putContacts(contactsArr, from != 2);
+                 }
+                 desu.inugram.helpers.security.ParanoiaHelper.filterContacts(currentAccount, contactsArr);
++                desu.inugram.helpers.dialogs.ContactFiltersHelper.filterContacts(currentAccount, contactsArr);
+ 
+                 final Collator collator = getLocaleCollator();
+                 Collections.sort(contactsArr, (tl_contact, tl_contact2) -> {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 9ca6fb6..a18f96e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -7775,7 +7775,7 @@ public class MessagesController extends BaseController implements NotificationCe
+     }
+ 
+     public ArrayList<TLRPC.Dialog> getAllDialogs() {
+-        return desu.inugram.helpers.security.ParanoiaHelper.filterDialogs(currentAccount, allDialogs);
++        return desu.inugram.helpers.dialogs.ManualHideHelper.filterDialogs(currentAccount, desu.inugram.helpers.security.ParanoiaHelper.filterDialogs(currentAccount, allDialogs));
+     }
+ 
+     public void putDialogsEndReachedAfterRegistration() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index 1ef4418..7ac5311 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -422,6 +422,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     protected void onCreate(Bundle savedInstanceState) {
+         isActive = true;
+         activeInstanceCount++;
++        desu.inugram.helpers.security.DuressHelper.resumeIfPending();
+         if (BuildVars.DEBUG_VERSION) {
+             StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder(StrictMode.getVmPolicy())
+                 .detectLeakedClosableObjects()
