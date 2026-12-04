@@ -38,7 +38,9 @@ import desu.inugram.helpers.dialogs.MainTabsHelper
 import desu.inugram.helpers.dialogs.UnreadFirstHelper
 import desu.inugram.helpers.dialogs.RecentChatsHelper
 import desu.inugram.helpers.maps.MapsHelper
+import desu.inugram.helpers.prayer.PrayerHelper
 import desu.inugram.ui.BookmarksManagerActivity
+import desu.inugram.ui.disguise.CalculatorGate
 import desu.inugram.ui.showInputDialog
 import desu.inugram.ui.spoof.DeviceSpoofSettingsActivity
 import org.telegram.messenger.AndroidUtilities
@@ -578,6 +580,23 @@ object Schemas {
                 build = { page, id -> UItem.asCustom(id, trackingSourceRow(page, id)) },
             )
         }
+        section(R.string.InuManualHide) {
+            toggle(InuConfig.MANUAL_HIDE, R.string.InuManualHide, R.string.InuManualHideInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.MANUAL_HIDE_MUTE, R.string.InuManualHideMute, visible = { InuConfig.MANUAL_HIDE.value })
+            toggle(InuConfig.MANUAL_HIDE_BLOCK_CALLS, R.string.InuManualHideBlockCalls, R.string.InuManualHideBlockCallsInfo, visible = { InuConfig.MANUAL_HIDE.value })
+        }
+        section(R.string.InuContactFilters) {
+            toggle(InuConfig.FILTER_DELETED_ACCOUNTS, R.string.InuFilterDeletedAccounts, R.string.InuFilterDeletedAccountsInfo)
+            toggle(InuConfig.FILTER_BLOCKED_CONTACTS, R.string.InuFilterBlockedContacts)
+        }
+        section(R.string.InuCalculatorDisguise, visible = { CalculatorGate.hasCode() || InuConfig.CALCULATOR_DISGUISE.value }) {
+            toggle(InuConfig.CALCULATOR_DISGUISE, R.string.InuCalculatorDisguise, R.string.InuCalculatorDisguiseInfo)
+        }
+        section(R.string.InuChatLock, visible = { BiometricHelper.isSupported() }) {
+            toggle(InuConfig.CHAT_LOCK, R.string.InuChatLock, R.string.InuChatLockInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.CHAT_LOCK_HIDE, R.string.InuChatLockHide, R.string.InuChatLockHideInfo, visible = { InuConfig.CHAT_LOCK.value })
+            toggle(InuConfig.CHAT_LOCK_MASK_PREVIEW, R.string.InuChatLockMaskPreview, visible = { InuConfig.CHAT_LOCK.value })
+        }
         section(R.string.InuBiometricConfirm, visible = { BiometricHelper.isSupported() }) {
             toggle(InuConfig.BIOMETRIC_CONFIRM_DELETE_CHAT, R.string.InuBiometricConfirmDeleteChat, R.string.InuBiometricConfirmDeleteChatInfo)
             toggle(InuConfig.BIOMETRIC_CONFIRM_LOGOUT, R.string.InuBiometricConfirmLogout, R.string.InuBiometricConfirmLogoutInfo)
@@ -1078,6 +1097,7 @@ object Schemas {
             link(R.string.InuBackupSettings, R.drawable.entiny_cloud, slug = "backup-settings-open") { BackupSettingsActivity() }
             toggle(InuConfig.SYSTEM_MESSAGE_FONT_SCALE, R.string.InuSystemMessageFontScale, R.string.InuSystemMessageFontScaleInfo)
             link(R.string.InuCacheManagement, R.drawable.entiny_trash, slug = "additional-cache-management") { CacheManagementSettingsActivity() }
+            link(R.string.InuPrayerTimes, R.drawable.msg_autodelete, value = { PrayerHelper.locationLabel().takeIf { InuConfig.PRAYER_TIMES.value } }, slug = "prayer-times-open") { PrayerSettingsActivity() }
         }
         section(R.string.InuDeviceSection) {
             toggle(InuConfig.FORCE_NO_VIBRATION, R.string.InuForceNoVibration, R.string.InuForceNoVibrationInfo)

@@ -64,6 +64,16 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE023 | mask app name on the server | removed | changed only what this device showed (2026-11-29) |
 | FE024 | estimated registration date | removed | guessed registration date of users; reason not recorded (4a4956924) (2026-10-22) |
 | FE025 | compact deleted archive view | removed | broken, with its diff toggle (2026-10-20) |
+| FE177 | duress passcode | active | a second passcode opens the app as usual and first deletes the chats you picked, with their deleted-message archive, drafts and frequent contacts. local delete by default, delete for everyone optional. the wipe is marked before it starts and resumes if the app is killed partway |
+| FE178 | prayer times & adhan | active | prayer times computed on the device from a point picked on the map, no location permission and nothing sent anywhere. seven calculation methods, standard or hanafi asr, a today table, per-prayer notifications, separate in-app and system delivery, your own adhan file, vibration and a pre-reminder |
+| FE179 | archive import | active | read an exported archive json back into the deleted-message and edit-history tables, from the archive menu. existing revisions are skipped, so importing the same file twice changes nothing |
+| FE180 | chat lock | active | lock chosen chats behind the fingerprint prompt from a long press. a chat opens for the life of the process, optionally leaves the chat list until unlocked, and its message preview is masked |
+| FE181 | hidden chats | active | long-press a chat to keep it out of the list for good; a new message no longer brings it back. muted while hidden, and incoming calls from it can be rejected |
+| FE182 | contact filters | active | hide deleted accounts and blocked contacts from the contact and chat lists, filtered in the data layer so no cell has to check |
+| FE183 | auto reaction | active | react automatically to new posts in chosen chats, with a minimum gap and a per-minute cap so the server does not flood-limit the account |
+| FE184 | mass delete | active | clear your side of many chats in one run, chunked and paced, honouring the server's own flood-wait and resumable after a stop |
+| FE185 | member messages | active | a member's messages inside a chat, filtered by media, documents, links or voice, searched on the server by sender |
+| FE186 | calculator disguise | active | the launcher opens a working calculator; the code plus = opens the app. the system app settings still show the real app, so it hides a glance and not an inspection |
 
 ### unlocks & restrictions
 

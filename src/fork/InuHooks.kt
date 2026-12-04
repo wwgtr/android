@@ -11,6 +11,7 @@ import desu.inugram.helpers.ShortcutHelper
 import desu.inugram.helpers.SplashScreenHelper
 import desu.inugram.helpers.TabletModeHelper
 import desu.inugram.helpers.UrlCleanerHelper
+import desu.inugram.helpers.chat.AutoReactionHelper
 import desu.inugram.helpers.cloud.CloudSettingsHelper
 import desu.inugram.helpers.dialogs.DrawerHelper
 import desu.inugram.helpers.dialogs.LinkedChatsHelper
@@ -19,6 +20,7 @@ import desu.inugram.helpers.maps.MapsHelper
 // #if PLUGINS
 import desu.inugram.helpers.plugins.PluginManager
 import desu.inugram.helpers.plugins.platform.PluginNotifications
+import desu.inugram.helpers.prayer.AdhanScheduler
 import desu.inugram.ui.settings.PluginReposActivity
 // #endif
 import desu.inugram.helpers.security.PasscodeHelper
@@ -135,6 +137,7 @@ object InuHooks {
         // #if PLUGINS
         PluginManager.onAppBoot()
         // #endif
+        AdhanScheduler.reschedule()
     }
 
     @JvmStatic
@@ -164,6 +167,7 @@ object InuHooks {
     fun onNewMessage(message: MessageObject, account: Int) {
         if (message.messageOwner != null) UpdateHelper.onNewMessage(message.messageOwner)
         desu.inugram.helpers.dialogs.HiddenDialogsHelper.unhide(account, message.dialogId)
+        AutoReactionHelper.onNewMessage(message, account)
     }
 
     @JvmStatic

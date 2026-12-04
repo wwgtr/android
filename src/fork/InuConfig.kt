@@ -2288,4 +2288,100 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val WEATHER_LOCATION_ADDRESS = StringItem("weather_location_address", "")
+
+    // entiny: prayer times are computed on the device, the point is picked on the map like the weather pill
+    @JvmField
+    val PRAYER_TIMES = BoolItem("prayer_times", false)
+
+    @JvmField
+    val PRAYER_LOCATION = StringItem("prayer_location", "")
+
+    @JvmField
+    val PRAYER_LOCATION_ADDRESS = StringItem("prayer_location_address", "")
+
+    @JvmField
+    val PRAYER_METHOD = IntItem("prayer_method", 0)
+
+    @JvmField
+    val PRAYER_ASR = IntItem("prayer_asr", 0)
+
+    @JvmField
+    val PRAYER_HIGH_LATS = IntItem("prayer_high_lats", 0)
+
+    @JvmField
+    val PRAYER_NOTIFY_FAJR = BoolItem("prayer_notify_fajr", true)
+
+    @JvmField
+    val PRAYER_NOTIFY_SUNRISE = BoolItem("prayer_notify_sunrise", false)
+
+    @JvmField
+    val PRAYER_NOTIFY_DHUHR = BoolItem("prayer_notify_dhuhr", true)
+
+    @JvmField
+    val PRAYER_NOTIFY_ASR = BoolItem("prayer_notify_asr", true)
+
+    @JvmField
+    val PRAYER_NOTIFY_MAGHRIB = BoolItem("prayer_notify_maghrib", true)
+
+    @JvmField
+    val PRAYER_NOTIFY_ISHA = BoolItem("prayer_notify_isha", true)
+
+    @JvmField
+    val PRAYER_IN_APP = BoolItem("prayer_in_app", true)
+
+    @JvmField
+    val PRAYER_SYSTEM = BoolItem("prayer_system", true)
+
+    @JvmField
+    val PRAYER_SOUND = IntItem("prayer_sound", 1)
+
+    @JvmField
+    val PRAYER_SOUND_URI = StringItem("prayer_sound_uri", "")
+
+    @JvmField
+    val PRAYER_SOUND_NAME = StringItem("prayer_sound_name", "")
+
+    @JvmField
+    val PRAYER_VIBRATE = BoolItem("prayer_vibrate", true)
+
+    @JvmField
+    val PRAYER_PRE_MINUTES = IntItem("prayer_pre_minutes", 0)
+
+    // entiny: per-chat lock, the grant lasts for the process only
+    @JvmField
+    val CHAT_LOCK = BoolItem("chat_lock", false)
+
+    @JvmField
+    val CHAT_LOCK_HIDE = BoolItem("chat_lock_hide", false)
+
+    @JvmField
+    val CHAT_LOCK_MASK_PREVIEW = BoolItem("chat_lock_mask_preview", true)
+
+    // entiny: manual hide keeps a chat out of the list until the user brings it back
+    @JvmField
+    val MANUAL_HIDE = BoolItem("manual_hide", false)
+
+    @JvmField
+    val MANUAL_HIDE_MUTE = BoolItem("manual_hide_mute", true)
+
+    @JvmField
+    val MANUAL_HIDE_BLOCK_CALLS = BoolItem("manual_hide_block_calls", false)
+
+    @JvmField
+    val FILTER_DELETED_ACCOUNTS = BoolItem("filter_deleted_accounts", false)
+
+    @JvmField
+    val FILTER_BLOCKED_CONTACTS = BoolItem("filter_blocked_contacts", false)
+
+    @JvmField
+    val AUTO_REACTION = BoolItem("auto_reaction", false)
+
+    @JvmField
+    val AUTO_REACTION_EMOJI = StringItem("auto_reaction_emoji", "\uD83D\uDC4D")
+
+    @JvmField
+    val AUTO_REACTION_CHATS = StringSetItem("auto_reaction_chats")
+
+    @JvmField
+    val CALCULATOR_DISGUISE = BoolItem("calculator_disguise", false)
 }
