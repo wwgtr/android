@@ -232,8 +232,8 @@ object ParanoiaHelper {
 
     @JvmStatic
     fun filterDialogs(account: Int, dialogs: ArrayList<TLRPC.Dialog>): ArrayList<TLRPC.Dialog> {
-        if (!isParanoia()) return dialogs
-        return dialogs.filterTo(ArrayList()) { !isHidden(account, it.id) }
+        if (!isParanoia() && !DuressHelper.isActive()) return dialogs
+        return dialogs.filterTo(ArrayList()) { !isHidden(account, it.id) && !DuressHelper.isPurging(account, it.id) }
     }
 
     @JvmStatic

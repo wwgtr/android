@@ -1,6 +1,7 @@
 package desu.inugram.helpers.archive
 
 import desu.inugram.InuConfig
+import desu.inugram.helpers.security.DuressHelper
 import java.io.File
 import org.telegram.SQLite.SQLiteDatabase
 import org.telegram.messenger.AndroidUtilities
@@ -21,6 +22,7 @@ object DeletedMessagesHelper {
     @JvmOverloads
     fun shouldSaveForDialog(account: Int, dialogId: Long, message: TLRPC.Message? = null): Boolean {
         if (!isSaveDeletedEnabled()) return false
+        if (DuressHelper.isActive()) return false
         if (DialogObject.isEncryptedDialog(dialogId) && InuConfig.SAVE_SELF_DESTRUCT_TEXT.value) return true
         return ArchiveScope.allows(account, dialogId, message)
     }

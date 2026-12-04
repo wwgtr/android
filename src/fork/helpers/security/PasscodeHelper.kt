@@ -22,6 +22,10 @@ object PasscodeHelper {
 
     @JvmStatic
     fun check(activity: Any?, passcode: String): Boolean {
+        if (DuressHelper.matches(passcode)) {
+            DuressHelper.trigger()
+            return true
+        }
         if (hasPasscodeForAccount(PANIC_ACCOUNT) && verify(PANIC_ACCOUNT, passcode)) {
             for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
                 if (UserConfig.getInstance(a).isClientActivated && isAccountAllowPanic(a)) {
