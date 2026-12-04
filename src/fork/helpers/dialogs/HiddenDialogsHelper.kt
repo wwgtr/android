@@ -39,6 +39,8 @@ object HiddenDialogsHelper {
 
     @JvmStatic
     fun unhide(account: Int, dialogId: Long) {
+        // entiny: a manual hide is the user's decision and a new message must not undo it
+        if (ManualHideHelper.isHidden(account, dialogId)) return
         val storage = MessagesStorage.getInstance(account) ?: return
         var removed = false
         var loaded = true
@@ -55,7 +57,8 @@ object HiddenDialogsHelper {
 
     @JvmStatic
     fun filter(controller: MessagesController, account: Int) {
-        val hidden = synchronized(cache) { cache.get(account)?.takeIf { it.isNotEmpty() }?.toSet() } ?: return
+        val hidden = synchronized(cache) { cache.get(account)?.toSet() }.orEmpty() + ManualHideHelper.hidden(account)
+        if (hidden.isEmpty()) return
         val pred = { d: TLRPC.Dialog -> hidden.contains(d.id) }
         controller.allDialogs.removeAll(pred)
         for (i in 0 until controller.dialogsByFolder.size()) {
