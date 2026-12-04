@@ -126,9 +126,10 @@ jobs:
           CCACHE_SLOPPINESS: time_macros,file_macro,include_file_mtime,include_file_ctime,locale,system_headers
           CCACHE_BASEDIR: ${{ github.workspace }}/worktree-pluginless
         run: |
-          ./gradlew --no-daemon :TMessagesProj_AppStandalone:assembleAfatStandalone
+          # entiny: the fork drops AppStandalone from settings.gradle, TMessagesProj_App is the only app module
+          ./gradlew --no-daemon :TMessagesProj_App:assembleRelease
           mkdir -p "$GITHUB_WORKSPACE/out"
-          find TMessagesProj_AppStandalone/build/outputs/apk -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/out/" \;
+          find TMessagesProj_App/build/outputs/apk -name '*.apk' -exec cp {} "$GITHUB_WORKSPACE/out/entinygram-${{ inputs.abi }}.apk" \;
           ls -la "$GITHUB_WORKSPACE/out"
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
