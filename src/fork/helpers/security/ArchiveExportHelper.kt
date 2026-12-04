@@ -1,5 +1,6 @@
 package desu.inugram.helpers.security
 
+import desu.inugram.helpers.archive.ArchiveCache
 import desu.inugram.helpers.archive.ArchiveStore
 import android.content.ClipData
 import android.content.Intent
@@ -30,6 +31,29 @@ object ArchiveExportHelper {
                 runCatching { file = write(filesDir, db).also { count = it.second }.first }
             }
             AndroidUtilities.runOnUIThread { finish(fragment, file, count) }
+        }
+    }
+
+    // entiny: the picker is owned by the caller fragment, this only turns picked bytes into rows
+    fun importJson(fragment: BaseFragment, json: String) {
+        val storage = MessagesStorage.getInstance(fragment.currentAccount)
+        storage.storageQueue.postRunnable {
+            val db = storage.database
+            val result = if (db == null) null else runCatching { ArchiveStore.readArchiveJson(db, json) }.getOrNull()
+            AndroidUtilities.runOnUIThread {
+                if (result == null) {
+                    BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.InuImportArchiveFailed)).show()
+                    return@runOnUIThread
+                }
+                ArchiveCache.invalidate(fragment.currentAccount)
+                if (result.total == 0) {
+                    BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.InuImportArchiveEmpty)).show()
+                } else {
+                    BulletinFactory.of(fragment)
+                        .createSimpleBulletin(R.raw.contact_check, LocaleController.formatString(R.string.InuImportArchiveDone, result.total, result.skipped))
+                        .show()
+                }
+            }
         }
     }
 

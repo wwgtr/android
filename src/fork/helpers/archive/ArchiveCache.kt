@@ -300,6 +300,13 @@ object ArchiveCache {
         }
     }
 
+    // entiny: rows written straight into the tables leave the cache stale, so it is dropped and read again
+    @JvmStatic
+    fun invalidate(account: Int) {
+        resetAccount(account, true)
+        ensureAccountLoaded(account)
+    }
+
     private fun resetAccount(account: Int, deleted: Boolean) {
         synchronized(cacheLock) {
             cacheGeneration[account] = (cacheGeneration[account] ?: 0L) + 1L

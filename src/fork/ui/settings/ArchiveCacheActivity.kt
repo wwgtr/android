@@ -23,6 +23,7 @@ import java.util.Date
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.LocaleController
+import org.telegram.messenger.Utilities
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
 import org.telegram.messenger.UserObject
@@ -118,6 +119,7 @@ class ArchiveCacheActivity(
                     -1 -> if (selecting) cancelSelection() else finishFragment()
                     MENU_SEARCH -> presentFragment(DeletedMessageSearchActivity())
                     MENU_EXPORT -> ArchiveExportHelper.export(this@ArchiveCacheActivity)
+                    MENU_IMPORT -> launchImport()
                     MENU_SELECT_ALL -> selectAll()
                     MENU_CLEAR -> confirmClear()
                 }
@@ -130,6 +132,7 @@ class ArchiveCacheActivity(
         other.contentDescription = LocaleController.getString(R.string.AccDescrMoreOptions)
         other.addSubItem(MENU_SELECT_ALL, R.drawable.msg_select, LocaleController.getString(R.string.SelectAll))
         other.addSubItem(MENU_EXPORT, R.drawable.msg_shareout, LocaleController.getString(R.string.InuExportArchive))
+        other.addSubItem(MENU_IMPORT, R.drawable.msg_instant_link, LocaleController.getString(R.string.InuImportArchive))
         other.addSubItem(MENU_CLEAR, R.drawable.msg_delete, LocaleController.getString(R.string.Delete)).setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular)
 
         val root = FrameLayout(context).apply {
@@ -442,6 +445,34 @@ class ArchiveCacheActivity(
         }
     }
 
+    private fun launchImport() {
+        val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(android.content.Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "*/*"))
+        }
+        runCatching { startActivityForResult(intent, REQ_IMPORT) }
+            .onFailure { BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show() }
+    }
+
+    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode != REQ_IMPORT || resultCode != android.app.Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val ctx = context ?: parentActivity ?: return
+        Utilities.globalQueue.postRunnable {
+            val json = runCatching {
+                ctx.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull()
+            AndroidUtilities.runOnUIThread {
+                if (json.isNullOrEmpty()) {
+                    BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.InuImportArchiveFailed)).show()
+                } else {
+                    ArchiveExportHelper.importJson(this, json)
+                }
+            }
+        }
+    }
+
     companion object {
         const val TAB_ALL = 0
         const val TAB_DELETED = 1
@@ -450,5 +481,7 @@ class ArchiveCacheActivity(
         private const val MENU_CLEAR = 2
         private const val MENU_SEARCH = 3
         private const val MENU_EXPORT = 4
+        private const val MENU_IMPORT = 5
+        private const val REQ_IMPORT = 5041
     }
 }

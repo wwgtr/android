@@ -268,6 +268,93 @@ object ArchiveStore {
         return count
     }
 
+    data class ImportResult(val deleted: Int, val edits: Int, val skipped: Int) {
+        val total: Int get() = deleted + edits
+    }
+
+    // entiny: mirrors writeArchiveJson; unknown dialogs are kept, the archive is a record and not a dialog list
+    fun readArchiveJson(db: SQLiteDatabase, json: String): ImportResult {
+        val root = org.json.JSONObject(json)
+        var deleted = 0
+        var edits = 0
+        var skipped = 0
+        val now = (System.currentTimeMillis() / 1000L).toInt()
+
+        val deletedArray = root.optJSONArray("deleted")
+        if (deletedArray != null) {
+            for (i in 0 until deletedArray.length()) {
+                val row = deletedArray.optJSONObject(i) ?: continue
+                val dialogId = row.optLong("dialog_id", 0L)
+                val msgId = row.optInt("msg_id", 0)
+                if (dialogId == 0L || msgId == 0) {
+                    skipped++
+                    continue
+                }
+                val text = row.optString("text", "")
+                val date = row.optInt("date", now)
+                val mediaPath = row.optString("media_path", "").takeIf { it.isNotEmpty() && it != "null" }
+                runCatching {
+                    saveDeletedMessage(db, dialogId, msgId, row.optLong("from_id", 0L), text, date, now, mediaPath)
+                    deleted++
+                }.onFailure { skipped++ }
+            }
+        }
+
+        val editsArray = root.optJSONArray("edits")
+        if (editsArray != null) {
+            for (i in 0 until editsArray.length()) {
+                val row = editsArray.optJSONObject(i) ?: continue
+                val dialogId = row.optLong("dialog_id", 0L)
+                val msgId = row.optInt("msg_id", 0)
+                val date = row.optInt("date", 0)
+                if (dialogId == 0L || msgId == 0) {
+                    skipped++
+                    continue
+                }
+                if (editRevisionExists(db, dialogId, msgId, date)) {
+                    skipped++
+                    continue
+                }
+                val text = row.optString("text", "")
+                val mediaPath = row.optString("media_path", "").takeIf { it.isNotEmpty() && it != "null" }
+                runCatching {
+                    insertImportedRevision(db, dialogId, msgId, text, date, mediaPath, now)
+                    edits++
+                }.onFailure { skipped++ }
+            }
+        }
+        return ImportResult(deleted, edits, skipped)
+    }
+
+    private fun editRevisionExists(db: SQLiteDatabase, dialogId: Long, msgId: Int, date: Int): Boolean {
+        val cursor = db.queryFinalized(
+            "SELECT 1 FROM inu_edit_history WHERE dialog_id = ? AND msg_id = ? AND date = ? LIMIT 1",
+            dialogId, msgId, date,
+        )
+        return try {
+            cursor.next()
+        } finally {
+            cursor.dispose()
+        }
+    }
+
+    private fun insertImportedRevision(db: SQLiteDatabase, dialogId: Long, msgId: Int, text: String, date: Int, mediaPath: String?, archivedAt: Int) {
+        val query = db.executeFast(
+            "INSERT INTO inu_edit_history(dialog_id, msg_id, text, date, media_path, entities, media, archived_at, from_id) VALUES(?, ?, ?, ?, ?, NULL, NULL, ?, 0)",
+        )
+        try {
+            query.bindLong(1, dialogId)
+            query.bindInteger(2, msgId)
+            query.bindString(3, text)
+            query.bindInteger(4, date)
+            if (mediaPath != null) query.bindString(5, mediaPath) else query.bindNull(5)
+            query.bindLong(6, archivedAt.toLong())
+            query.step()
+        } finally {
+            query.dispose()
+        }
+    }
+
     data class MessageSearchResult(val dialogId: Long, val msgId: Int, val text: String, val date: Int, val isEdit: Boolean, val mediaPath: String? = null, val message: TLRPC.Message? = null)
 
     data class DeletedMessage(val msgId: Int, val text: String, val date: Int, val mediaPath: String? = null, val fromId: Long = 0L, val message: TLRPC.Message? = null)
