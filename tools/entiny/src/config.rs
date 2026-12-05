@@ -114,6 +114,7 @@ pub fn fork_links() -> Vec<Link> {
             "mipmap-anydpi-v26/inu_splash_concept_*.xml",
             "mipmap-anydpi-v26",
         ),
+        res("mipmap-anydpi-v26/inu_ic_*.xml", "mipmap-anydpi-v26"),
         res("values/strings_inu.xml", "values"),
         res("values/ids_inu.xml", "values"),
         res("values/styles_inu.xml", "values"),
