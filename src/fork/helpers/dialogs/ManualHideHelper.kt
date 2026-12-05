@@ -8,6 +8,8 @@ import org.telegram.messenger.DialogObject
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.NotificationsController
 import org.telegram.messenger.UserConfig
+import org.telegram.tgnet.TLRPC
+import desu.inugram.helpers.security.ChatLockHelper
 
 // entiny: a manual hide outlives the next message, unlike the server-refused hides in HiddenDialogsHelper
 object ManualHideHelper {
@@ -76,6 +78,17 @@ object ManualHideHelper {
         if (!InuConfig.MANUAL_HIDE_MUTE.value) return
         AndroidUtilities.runOnUIThread {
             runCatching { NotificationsController.getInstance(account)?.muteDialog(dialogId, 0L, hide) }
+        }
+    }
+
+    // entiny: called from getAllDialogs on every list pass, so both features return early when off
+    @JvmStatic
+    fun filterDialogs(account: Int, dialogs: ArrayList<TLRPC.Dialog>): ArrayList<TLRPC.Dialog> {
+        val manual = InuConfig.MANUAL_HIDE.value && hidden(account).isNotEmpty()
+        val locked = InuConfig.CHAT_LOCK.value && InuConfig.CHAT_LOCK_HIDE.value
+        if (!manual && !locked) return dialogs
+        return dialogs.filterTo(ArrayList()) { dialog ->
+            !(manual && isHidden(account, dialog.id)) && !(locked && ChatLockHelper.isHiddenInList(account, dialog.id))
         }
     }
 

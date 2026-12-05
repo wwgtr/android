@@ -284,6 +284,7 @@ class PillStackSettingsActivity : SettingsPageActivity() {
                 PillType.BATTERY -> IconBackgroundColors.GREEN
                 PillType.STORAGE -> IconBackgroundColors.BLUE_DEEP
                 PillType.LAST_SEEN -> IconBackgroundColors.PURPLE
+                PillType.PRAYER -> IconBackgroundColors.GREEN
             }
             return PillMeta(
                 id = id,

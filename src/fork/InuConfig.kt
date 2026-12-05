@@ -1274,6 +1274,10 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val WIDE_CHANNEL_POSTS_INSET = FloatItem("wide_channel_posts_inset", 8.0f)
 
+    // entiny: WidePostLayout read this before it existed, off keeps the feed narrow like before
+    @JvmField
+    val FEED_WIDE_POSTS = BoolItem("feed_wide_posts", false)
+
     @JvmField
     val DONT_AUTOPLAY_WIDGETS = BoolItem("dont_autoplay_widgets", true)
 
