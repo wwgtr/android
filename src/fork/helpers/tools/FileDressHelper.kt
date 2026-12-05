@@ -100,7 +100,7 @@ object FileDressHelper {
     private fun showList(fragment: BaseFragment, items: List<Dress>, send: Runnable) {
         val context = fragment.parentActivity ?: return
         val theme = fragment.resourceProvider
-        val text = Theme.getColor(Theme.key_dialogTextBlack, theme)
+        val textColor = Theme.getColor(Theme.key_dialogTextBlack, theme)
         val gray = Theme.getColor(Theme.key_dialogTextGray2, theme)
         val accent = Theme.getColor(Theme.key_featuredStickers_addButton, theme)
         val fields = ArrayList<EditText>()
@@ -115,7 +115,7 @@ object FileDressHelper {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(AndroidUtilities.dp(10f), AndroidUtilities.dp(10f), AndroidUtilities.dp(10f), AndroidUtilities.dp(10f))
-                background = Theme.createRoundRectDrawable(AndroidUtilities.dp(12f), Theme.multAlpha(text, 0.06f))
+                background = Theme.createRoundRectDrawable(AndroidUtilities.dp(12f), Theme.multAlpha(textColor, 0.06f))
             }
             val icon = ImageView(context).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -143,7 +143,7 @@ object FileDressHelper {
             val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             val field = EditText(context).apply {
                 setText(dress.shownName())
-                setTextColor(text)
+                setTextColor(textColor)
                 setHintTextColor(gray)
                 hint = dress.originalName
                 textSize = 15f
