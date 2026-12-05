@@ -31,7 +31,10 @@ mkdir -p "$OUT"
 built=0
 # entiny: tidy drops x/mobile because no source imports it, so it is recorded as a tool after every tidy
 keep_mobile() { go get -tool golang.org/x/mobile/cmd/gobind@latest; }
-if go get github.com/amnezia-vpn/amneziawg-go@latest && go mod tidy && keep_mobile; then
+# entiny: gvisor's master commits carry test files with another package name and do not build; its go branch is the buildable one
+pin_gvisor() { go get gvisor.dev/gvisor@go; }
+cp go.mod /tmp/warp-go.mod.base
+if go get github.com/amnezia-vpn/amneziawg-go@latest && pin_gvisor && go mod tidy && keep_mobile; then
   if gomobile bind -tags awg -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
     built=1
     echo "warp: built with amneziawg"
@@ -39,7 +42,10 @@ if go get github.com/amnezia-vpn/amneziawg-go@latest && go mod tidy && keep_mobi
 fi
 if [ "$built" = 0 ]; then
   rm -f device_awg.go
-  go mod tidy && keep_mobile || exit 0
+  cp /tmp/warp-go.mod.base go.mod
+  rm -f go.sum
+  go get golang.org/x/mobile/bind@latest golang.org/x/crypto@latest golang.zx2c4.com/wireguard@latest || exit 0
+  pin_gvisor && go mod tidy && keep_mobile || exit 0
   if gomobile bind -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
     built=1
     echo "warp: built with plain wireguard"
