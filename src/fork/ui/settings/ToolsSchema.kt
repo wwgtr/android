@@ -216,7 +216,11 @@ object ToolsSchema {
             toggle(InuConfig.HIJRI_DATE, R.string.InuHijriDate, R.string.InuHijriDateInfo, onChange = { page, _ -> page.refresh() })
             choice(InuConfig.HIJRI_ADJUST, R.string.InuHijriAdjust, listOf(R.string.InuHijriAdjustMinus, R.string.InuHijriAdjustZero, R.string.InuHijriAdjustPlus), intArrayOf(-1, 0, 1), visible = { InuConfig.HIJRI_DATE.value })
             link(R.string.InuQuran, R.drawable.msg_voicechat, slug = "quran-open") { desu.inugram.ui.tools.QuranActivity() }
-            link(R.string.InuQibla, R.drawable.msg_location, slug = "qibla-open") { desu.inugram.ui.tools.QiblaActivity() }
+            custom(
+                "qibla-open", R.string.InuQibla,
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_location, LocaleController.getString(R.string.InuQibla)) },
+                click = { page, _ -> page.presentFragment(desu.inugram.ui.tools.QiblaActivity()) },
+            )
             link(R.string.InuHijriCalendar, R.drawable.msg_calendar2, slug = "hijri-calendar-open") { desu.inugram.ui.tools.HijriCalendarActivity() }
             link(R.string.InuDuas, R.drawable.msg_message, slug = "duas-open") { desu.inugram.ui.tools.DuasActivity() }
             link(R.string.InuKhatma, R.drawable.msg_groups, slug = "khatma-open") { desu.inugram.ui.tools.KhatmaActivity() }
