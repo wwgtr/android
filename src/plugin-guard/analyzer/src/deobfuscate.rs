@@ -547,3 +547,105 @@ pub(crate) fn unwrap_layers(input: &[u8]) -> DeobfuscateResult {
         unverified_opaque,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // entiny: expected values are computed with an independent encoder, never read off the decoder
+
+    #[test]
+    fn base64_decodes_every_accepted_alphabet() {
+        assert_eq!(decode_base64(b"aGVsbG8gd29ybGQ=").unwrap(), b"hello world");
+        assert_eq!(decode_base64(b"aGVsbG8gd29ybGQ").unwrap(), b"hello world");
+        assert_eq!(decode_base64(b"aGVsbG8g\n d29ybGQ=").unwrap(), b"hello world");
+    }
+
+    #[test]
+    fn base64_rejects_what_it_must() {
+        assert!(decode_base64(b"").is_none(), "empty");
+        assert!(decode_base64(b"aGV").is_none(), "shorter than four");
+        assert!(decode_base64(b"aGVsbG8!").is_none(), "character outside the alphabet");
+        let oversized = vec![b'A'; MAX_DECODE_INPUT * 2 + 1];
+        assert!(decode_base64(&oversized).is_none(), "over the input cap");
+    }
+
+    #[test]
+    fn base32_decodes_padded_input() {
+        assert_eq!(decode_base32(b"NBSWY3DPEB3W64TMMQ======").unwrap(), b"hello world");
+    }
+
+    #[test]
+    fn base85_uses_the_rfc1924_alphabet() {
+        assert_eq!(decode_base85(b"bY*jN").unwrap(), b"test");
+        assert_eq!(decode_base85(b"VPa!sWoBn+").unwrap(), b"abcdefgh");
+        assert!(decode_base85(b"bY*j\"").is_none(), "quote is not in the alphabet");
+    }
+
+    #[test]
+    fn hex_round_trip_and_rejections() {
+        assert_eq!(decode_hex(b"68656c6c6f20776f726c64").unwrap(), b"hello world");
+        assert_eq!(decode_hex(b"68 65 6c").unwrap(), b"hel");
+        assert!(decode_hex(b"").is_none(), "empty");
+        assert!(decode_hex(b"abc").is_none(), "odd length");
+        assert!(decode_hex(b"zz").is_none(), "not hex digits");
+    }
+
+    #[test]
+    fn url_decoding_handles_trailing_escapes() {
+        assert_eq!(decode_url("hello%20world").unwrap(), "hello world");
+        assert_eq!(decode_url("%41").unwrap(), "A");
+        assert_eq!(decode_url("plain").unwrap(), "plain");
+        assert!(decode_url("%zz").is_none(), "not hex after the percent");
+    }
+
+    #[test]
+    fn rot13_is_its_own_inverse() {
+        assert_eq!(decode_rot13("Hello, World!"), "Uryyb, Jbeyq!");
+        assert_eq!(decode_rot13(&decode_rot13("Hello, World!")), "Hello, World!");
+        assert_eq!(decode_rot13("1234 \u{0627}\u{0644}\u{0633}\u{0644}\u{0627}\u{0645}"), "1234 \u{0627}\u{0644}\u{0633}\u{0644}\u{0627}\u{0645}");
+    }
+
+    #[test]
+    fn reverse_counts_characters_not_bytes() {
+        assert_eq!(reverse_str("abc"), "cba");
+        assert_eq!(reverse_str("\u{0627}\u{0628}"), "\u{0628}\u{0627}");
+        assert_eq!(reverse_str(&reverse_str("mixed \u{0623}\u{0628}c")), "mixed \u{0623}\u{0628}c");
+    }
+
+    #[test]
+    fn entropy_matches_the_definition() {
+        assert!(shannon_entropy(b"aaaaaaaa").abs() < 1e-9, "one symbol is zero entropy");
+        assert!((shannon_entropy(b"abcd") - 2.0).abs() < 1e-9, "four equal symbols is two bits");
+        let all: Vec<u8> = (0..=255u8).collect();
+        assert!((shannon_entropy(&all) - 8.0).abs() < 1e-9, "every byte once is eight bits");
+        assert_eq!(shannon_entropy(b""), 0.0);
+    }
+
+    #[test]
+    fn zlib_header_detection() {
+        // the check needs more than two bytes, so every case carries a third
+        assert!(is_zlib_header(&[0x78, 0x9c, 0x00]), "default compression");
+        assert!(is_zlib_header(&[0x78, 0x01, 0x00]), "fastest");
+        assert!(is_zlib_header(&[0x78, 0xda, 0x00]), "best");
+        assert!(!is_zlib_header(&[0x1f, 0x8b, 0x08]), "gzip is not zlib");
+        assert!(!is_zlib_header(&[0x78, 0x9d, 0x00]), "checksum not divisible by 31");
+        assert!(!is_zlib_header(&[0x78, 0x9c]), "two bytes is too short for this check");
+        assert!(!is_zlib_header(&[]), "empty");
+    }
+
+    #[test]
+    fn textlike_separates_text_from_binary() {
+        assert!(is_textlike(b"plain ascii text"));
+        assert!(!is_textlike(&[0u8, 1, 2, 3, 0xff, 0xfe]), "control bytes are not textlike");
+    }
+
+    #[test]
+    fn string_literal_parsing() {
+        assert_eq!(parse_string_literal("\"abc\"").unwrap(), "abc");
+        assert_eq!(parse_string_literal("'abc'").unwrap(), "abc");
+        assert_eq!(parse_string_literal("b'abc'").unwrap(), "abc");
+        assert_eq!(parse_string_literal("\"a\\nb\"").unwrap(), "a\nb");
+        assert!(parse_string_literal("not a literal").is_none());
+    }
+}
