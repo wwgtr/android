@@ -83,10 +83,15 @@ object DevIdentity {
         return badge(devLabel()).takeIf { devLabel().isNotEmpty() }
     }
 
+    // entiny: channel ids are learned from chat objects as they pass through, so an id lookup never has to reach MessagesController
+    private val channelLabels = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
     @JvmStatic
     fun badgeForChat(chat: TLRPC.Chat?): BadgeRegistry.Badge? {
         if (chat == null) return null
-        return channelLabel(chatUsername(chat))?.takeIf { it.isNotEmpty() }?.let { badge(it) }
+        val label = channelLabel(chatUsername(chat))?.takeIf { it.isNotEmpty() } ?: return null
+        channelLabels[chat.id] = label
+        return badge(label)
     }
 
     @JvmStatic
@@ -95,8 +100,8 @@ object DevIdentity {
         if (rawId > 0 && isDev(rawId)) return badge(devLabel()).takeIf { devLabel().isNotEmpty() }
         var id = kotlin.math.abs(rawId)
         if (id > 1_000_000_000_000L) id -= 1_000_000_000_000L
-        val chat = org.telegram.messenger.MessagesController.getInstance(org.telegram.messenger.UserConfig.selectedAccount).getChat(id) ?: return null
-        return badgeForChat(chat)
+        // entiny: never call MessagesController.getInstance here, it runs inside the controller's constructor and recursed until the stack overflowed
+        return channelLabels[id]?.let { badge(it) }
     }
 
     @JvmStatic
