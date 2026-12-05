@@ -9,6 +9,7 @@ import org.telegram.messenger.R
 
 object PrayerHelper {
     val NOTIFIABLE = listOf(Slot.FAJR, Slot.SUNRISE, Slot.DHUHR, Slot.ASR, Slot.MAGHRIB, Slot.ISHA)
+    private val ALARM_SLOTS = listOf(Slot.IMSAK) + NOTIFIABLE
 
     @JvmStatic
     fun isEnabled(): Boolean = InuConfig.PRAYER_TIMES.value && hasLocation()
@@ -41,11 +42,57 @@ object PrayerHelper {
         return if (address.isNotEmpty()) address else String.format(java.util.Locale.US, "%.4f, %.4f", p.first, p.second)
     }
 
-    fun method(): PrayerTimes.Method =
-        PrayerTimes.Method.entries.getOrElse(InuConfig.PRAYER_METHOD.value) { PrayerTimes.Method.JAFARI }
+    const val MADHAB_JAFARI = 0
+    const val MADHAB_SUNNI = 1
 
-    fun asr(): PrayerTimes.Asr =
-        PrayerTimes.Asr.entries.getOrElse(InuConfig.PRAYER_ASR.value) { PrayerTimes.Asr.STANDARD }
+    val JAFARI_METHODS = listOf(PrayerTimes.Method.JAFARI, PrayerTimes.Method.TEHRAN)
+    val SUNNI_METHODS = listOf(
+        PrayerTimes.Method.MWL,
+        PrayerTimes.Method.MAKKAH,
+        PrayerTimes.Method.EGYPT,
+        PrayerTimes.Method.KARACHI,
+        PrayerTimes.Method.ISNA,
+    )
+
+    @JvmStatic
+    fun isJafari(): Boolean = InuConfig.PRAYER_MADHAB.value != MADHAB_SUNNI
+
+    fun methodsForMadhab(): List<PrayerTimes.Method> = if (isJafari()) JAFARI_METHODS else SUNNI_METHODS
+
+    // entiny: a method stored under the other madhab falls back to this madhab's first one instead of mixing rules
+    fun method(): PrayerTimes.Method {
+        val stored = PrayerTimes.Method.entries.getOrNull(InuConfig.PRAYER_METHOD.value)
+        val allowed = methodsForMadhab()
+        return if (stored != null && stored in allowed) stored else allowed.first()
+    }
+
+    fun setMethod(method: PrayerTimes.Method) {
+        InuConfig.PRAYER_METHOD.value = method.ordinal
+        AdhanScheduler.reschedule()
+    }
+
+    fun setMadhab(madhab: Int) {
+        InuConfig.PRAYER_MADHAB.value = madhab
+        AdhanScheduler.reschedule()
+    }
+
+    // entiny: jafari asr is the one-shadow rule, the hanafi choice exists only for sunni
+    fun asr(): PrayerTimes.Asr {
+        if (isJafari()) return PrayerTimes.Asr.STANDARD
+        return PrayerTimes.Asr.entries.getOrElse(InuConfig.PRAYER_ASR.value) { PrayerTimes.Asr.STANDARD }
+    }
+
+    // entiny: ramadan follows the hijri month unless the user forces it on or off
+    @JvmStatic
+    fun isRamadanActive(): Boolean = when (InuConfig.PRAYER_RAMADAN.value) {
+        RAMADAN_ALWAYS -> true
+        RAMADAN_AUTO -> HijriDate.today(InuConfig.HIJRI_ADJUST.value).month == 9
+        else -> false
+    }
+
+    const val RAMADAN_OFF = 0
+    const val RAMADAN_AUTO = 1
+    const val RAMADAN_ALWAYS = 2
 
     fun highLats(): PrayerTimes.HighLats =
         PrayerTimes.HighLats.entries.getOrElse(InuConfig.PRAYER_HIGH_LATS.value) { PrayerTimes.HighLats.NIGHT_MIDDLE }
@@ -57,8 +104,13 @@ object PrayerHelper {
         Slot.ASR -> InuConfig.PRAYER_NOTIFY_ASR.value
         Slot.MAGHRIB -> InuConfig.PRAYER_NOTIFY_MAGHRIB.value
         Slot.ISHA -> InuConfig.PRAYER_NOTIFY_ISHA.value
+        Slot.IMSAK -> isRamadanActive() && InuConfig.PRAYER_SUHOOR_MINUTES.value > 0
         else -> false
     }
+
+    private fun leadMillis(slot: Slot): Long =
+        if (slot == Slot.IMSAK) InuConfig.PRAYER_SUHOOR_MINUTES.value.coerceIn(0, 120) * 60_000L
+        else InuConfig.PRAYER_PRE_MINUTES.value.coerceIn(0, 60) * 60_000L
 
     fun titleRes(slot: Slot): Int = when (slot) {
         Slot.IMSAK -> R.string.InuPrayerImsak
@@ -117,14 +169,13 @@ object PrayerHelper {
 
     // entiny: the pre-reminder shifts only the alarm, the announced time stays the real one
     fun nextUpcoming(now: Long = System.currentTimeMillis()): Upcoming? {
-        val lead = InuConfig.PRAYER_PRE_MINUTES.value.coerceIn(0, 60) * 60_000L
         for (shift in 0..1) {
             val times = timesOn(shift) ?: return null
             var best: Upcoming? = null
-            for (slot in NOTIFIABLE) {
+            for (slot in ALARM_SLOTS) {
                 if (!notifies(slot)) continue
                 val at = epochOf(shift, slot, times) ?: continue
-                val alarm = at - lead
+                val alarm = at - leadMillis(slot)
                 if (alarm <= now) continue
                 if (best == null || alarm < best.alarmMillis) best = Upcoming(slot, at, alarm)
             }

@@ -18,6 +18,7 @@ import desu.inugram.helpers.dialogs.LinkedChatsHelper
 import desu.inugram.helpers.font.FontHelper
 import desu.inugram.helpers.maps.MapsHelper
 import desu.inugram.helpers.prayer.AdhanScheduler
+import desu.inugram.helpers.prayer.PrayerLocationHelper
 // #if PLUGINS
 import desu.inugram.helpers.plugins.PluginManager
 import desu.inugram.helpers.plugins.platform.PluginNotifications
@@ -137,6 +138,7 @@ object InuHooks {
         // #if PLUGINS
         PluginManager.onAppBoot()
         // #endif
+        PrayerLocationHelper.refreshSilently()
         AdhanScheduler.reschedule()
     }
 
@@ -168,6 +170,7 @@ object InuHooks {
         if (message.messageOwner != null) UpdateHelper.onNewMessage(message.messageOwner)
         desu.inugram.helpers.dialogs.HiddenDialogsHelper.unhide(account, message.dialogId)
         AutoReactionHelper.onNewMessage(message, account)
+        desu.inugram.helpers.chat.RegexFilterHelper.onNewMessage(message, account)
     }
 
     @JvmStatic

@@ -1,16 +1,27 @@
 package desu.inugram.ui.settings
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.view.View
 import desu.inugram.InuConfig
 import desu.inugram.SearchRegistry
 import desu.inugram.helpers.InuUtils
 import desu.inugram.helpers.prayer.AdhanNotifier
 import desu.inugram.helpers.prayer.AdhanScheduler
+import desu.inugram.helpers.prayer.HijriDate
 import desu.inugram.helpers.prayer.PrayerHelper
+import desu.inugram.helpers.prayer.PrayerLocationHelper
 import desu.inugram.helpers.prayer.PrayerTimes
+import desu.inugram.helpers.prayer.Qibla
+import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
+import org.telegram.ui.Cells.TextCell
+import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.ChatAttachAlertLocationLayout
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -23,36 +34,59 @@ class PrayerSettingsActivity : SettingsPageActivity() {
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCheck(ROW_ENABLED, LocaleController.getString(R.string.InuPrayerTimes)).also { it.checked = InuConfig.PRAYER_TIMES.value })
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuPrayerTimesInfo)))
-
         if (!InuConfig.PRAYER_TIMES.value) return
 
+        val auto = PrayerLocationHelper.isAuto()
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerLocation)))
-        items.add(UItem.asButton(ROW_LOCATION, LocaleController.getString(R.string.InuPrayerSelectOnMap), PrayerHelper.locationLabel()))
-        items.add(UItem.asButton(ROW_METHOD, LocaleController.getString(R.string.InuPrayerMethod), methodLabel()))
-        items.add(UItem.asButton(ROW_ASR, LocaleController.getString(R.string.InuPrayerAsrMethod), asrLabel()))
-        items.add(UItem.asShadow(LocaleController.getString(R.string.InuPrayerMethodInfo)))
+        items.add(UItem.asRadio(ROW_LOC_AUTO, LocaleController.getString(R.string.InuPrayerLocationAuto)).also { it.checked = auto })
+        items.add(
+            UItem.asRadio(ROW_LOC_MAP, LocaleController.getString(R.string.InuPrayerSelectOnMap), if (!auto) PrayerHelper.locationLabel() else null)
+                .also { it.checked = !auto && PrayerHelper.hasLocation() },
+        )
+        if (!auto) mapButton()?.let { items.add(UItem.asCustom(it)) }
+        items.add(UItem.asShadow(LocaleController.getString(if (auto) R.string.InuPrayerLocationAutoInfo else R.string.InuPrayerLocationMapInfo)))
+
+        val jafari = PrayerHelper.isJafari()
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerMadhab)))
+        items.add(UItem.asRadio(ROW_MADHAB_JAFARI, LocaleController.getString(R.string.InuPrayerMadhabJafari)).also { it.checked = jafari })
+        items.add(UItem.asRadio(ROW_MADHAB_SUNNI, LocaleController.getString(R.string.InuPrayerMadhabSunni)).also { it.checked = !jafari })
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerMethod)))
+        val current = PrayerHelper.method()
+        for (method in PrayerHelper.methodsForMadhab()) {
+            items.add(UItem.asRadio(methodIds.getValue(method), methodLabel(method)).also { it.checked = method == current })
+        }
+        if (!jafari) {
+            items.add(UItem.asShadow(null))
+            items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerAsrMethod)))
+            val asr = PrayerHelper.asr()
+            items.add(UItem.asRadio(ROW_ASR_STANDARD, LocaleController.getString(R.string.InuPrayerAsrStandard)).also { it.checked = asr == PrayerTimes.Asr.STANDARD })
+            items.add(UItem.asRadio(ROW_ASR_HANAFI, LocaleController.getString(R.string.InuPrayerAsrHanafi)).also { it.checked = asr == PrayerTimes.Asr.HANAFI })
+        }
+        items.add(UItem.asShadow(LocaleController.getString(if (jafari) R.string.InuPrayerMadhabJafariInfo else R.string.InuPrayerMadhabSunniInfo)))
 
         val times = PrayerHelper.today()
         if (times != null) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerToday)))
-            for (slot in TIMETABLE) {
-                items.add(
-                    UItem.asButton(
-                        timetableIds.getValue(slot),
-                        LocaleController.getString(PrayerHelper.titleRes(slot)),
-                        PrayerHelper.formatClock(times.minutesOfDay(slot)),
-                    ),
-                )
+            if (InuConfig.HIJRI_DATE.value) {
+                val hijri = HijriDate.today(InuConfig.HIJRI_ADJUST.value)
+                items.add(UItem.asButton(ROW_HIJRI, LocaleController.getString(R.string.InuHijriDate), HijriDate.format(hijri, LocaleController.isRTL)))
+            }
+            for (slot in timetable(jafari)) {
+                items.add(UItem.asButton(timetableIds.getValue(slot), LocaleController.getString(PrayerHelper.titleRes(slot)), PrayerHelper.formatClock(times.minutesOfDay(slot))))
+            }
+            PrayerHelper.point()?.let { p ->
+                val bearing = Qibla.bearing(p.first, p.second)
+                val km = Qibla.distanceKm(p.first, p.second)
+                items.add(UItem.asButton(ROW_QIBLA, LocaleController.getString(R.string.InuQibla), String.format(java.util.Locale.US, "%.0f° · %,.0f km", bearing, km)))
             }
             items.add(UItem.asShadow(null))
         }
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerNotifyFor)))
         for (slot in PrayerHelper.NOTIFIABLE) {
-            items.add(
-                UItem.asCheck(notifyIds.getValue(slot), LocaleController.getString(PrayerHelper.titleRes(slot)))
-                    .also { it.checked = PrayerHelper.notifies(slot) },
-            )
+            items.add(UItem.asCheck(notifyIds.getValue(slot), LocaleController.getString(PrayerHelper.titleRes(slot))).also { it.checked = PrayerHelper.notifies(slot) })
         }
         items.add(UItem.asShadow(null))
 
@@ -60,9 +94,23 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         items.add(UItem.asCheck(ROW_IN_APP, LocaleController.getString(R.string.InuPrayerInApp)).also { it.checked = InuConfig.PRAYER_IN_APP.value })
         items.add(UItem.asCheck(ROW_SYSTEM, LocaleController.getString(R.string.InuPrayerSystem)).also { it.checked = InuConfig.PRAYER_SYSTEM.value })
         items.add(UItem.asButton(ROW_SOUND, LocaleController.getString(R.string.InuPrayerSound), soundLabel()))
+        if (InuConfig.PRAYER_SOUND.value == AdhanNotifier.SOUND_CUSTOM) {
+            items.add(UItem.asButton(ROW_SOUND_FILE, LocaleController.getString(R.string.InuPrayerAdhanFile), InuConfig.PRAYER_SOUND_NAME.value.ifEmpty { notSet() }))
+            items.add(UItem.asButton(ROW_FAJR_FILE, LocaleController.getString(R.string.InuPrayerFajrFile), InuConfig.PRAYER_FAJR_SOUND_NAME.value.ifEmpty { LocaleController.getString(R.string.InuPrayerFajrFileSame) }))
+        }
         items.add(UItem.asCheck(ROW_VIBRATE, LocaleController.getString(R.string.InuPrayerVibrate)).also { it.checked = InuConfig.PRAYER_VIBRATE.value })
-        items.add(UItem.asButton(ROW_PRE, LocaleController.getString(R.string.InuPrayerPreReminder), preLabel()))
+        items.add(UItem.asButton(ROW_PRE, LocaleController.getString(R.string.InuPrayerPreReminder), minutesLabel(InuConfig.PRAYER_PRE_MINUTES.value)))
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuPrayerDeliveryInfo)))
+
+        val ramadan = InuConfig.PRAYER_RAMADAN.value
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuRamadan)))
+        items.add(UItem.asRadio(ROW_RAMADAN_OFF, LocaleController.getString(R.string.InuRamadanOff)).also { it.checked = ramadan == PrayerHelper.RAMADAN_OFF })
+        items.add(UItem.asRadio(ROW_RAMADAN_AUTO, LocaleController.getString(R.string.InuRamadanAuto)).also { it.checked = ramadan == PrayerHelper.RAMADAN_AUTO })
+        items.add(UItem.asRadio(ROW_RAMADAN_ALWAYS, LocaleController.getString(R.string.InuRamadanAlways)).also { it.checked = ramadan == PrayerHelper.RAMADAN_ALWAYS })
+        if (ramadan != PrayerHelper.RAMADAN_OFF) {
+            items.add(UItem.asButton(ROW_SUHOOR, LocaleController.getString(R.string.InuRamadanSuhoor), minutesLabel(InuConfig.PRAYER_SUHOOR_MINUTES.value)))
+        }
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuRamadanInfo)))
 
         if (!AdhanScheduler.canScheduleExact()) {
             items.add(UItem.asShadow(LocaleController.getString(R.string.InuPrayerExactAlarmWarning)))
@@ -74,35 +122,40 @@ class PrayerSettingsActivity : SettingsPageActivity() {
             ROW_ENABLED -> {
                 InuConfig.PRAYER_TIMES.value = !InuConfig.PRAYER_TIMES.value
                 AdhanScheduler.reschedule()
-                refreshRows()
             }
 
-            ROW_LOCATION -> openMapPicker()
-            ROW_METHOD -> cycle(InuConfig.PRAYER_METHOD, PrayerTimes.Method.entries.size)
-            ROW_ASR -> cycle(InuConfig.PRAYER_ASR, PrayerTimes.Asr.entries.size)
+            ROW_LOC_AUTO -> requestAutoLocation()
+            ROW_LOC_MAP -> openMapPicker()
+            ROW_MADHAB_JAFARI -> PrayerHelper.setMadhab(PrayerHelper.MADHAB_JAFARI)
+            ROW_MADHAB_SUNNI -> PrayerHelper.setMadhab(PrayerHelper.MADHAB_SUNNI)
+            ROW_ASR_STANDARD -> setAsr(PrayerTimes.Asr.STANDARD)
+            ROW_ASR_HANAFI -> setAsr(PrayerTimes.Asr.HANAFI)
             ROW_IN_APP -> toggle(InuConfig.PRAYER_IN_APP)
             ROW_SYSTEM -> toggle(InuConfig.PRAYER_SYSTEM)
             ROW_VIBRATE -> toggle(InuConfig.PRAYER_VIBRATE)
             ROW_SOUND -> cycle(InuConfig.PRAYER_SOUND, 3)
-            ROW_PRE -> {
-                val steps = intArrayOf(0, 5, 10, 15, 20, 30)
-                val current = steps.indexOf(InuConfig.PRAYER_PRE_MINUTES.value).takeIf { it >= 0 } ?: 0
-                InuConfig.PRAYER_PRE_MINUTES.value = steps[(current + 1) % steps.size]
-                AdhanScheduler.reschedule()
-                refreshRows()
-            }
-
+            ROW_SOUND_FILE -> pickSound(REQ_SOUND)
+            ROW_FAJR_FILE -> pickSound(REQ_FAJR)
+            ROW_PRE -> step(InuConfig.PRAYER_PRE_MINUTES, intArrayOf(0, 5, 10, 15, 20, 30))
+            ROW_SUHOOR -> step(InuConfig.PRAYER_SUHOOR_MINUTES, intArrayOf(0, 15, 30, 45, 60, 90))
+            ROW_RAMADAN_OFF -> setRamadan(PrayerHelper.RAMADAN_OFF)
+            ROW_RAMADAN_AUTO -> setRamadan(PrayerHelper.RAMADAN_AUTO)
+            ROW_RAMADAN_ALWAYS -> setRamadan(PrayerHelper.RAMADAN_ALWAYS)
             else -> {
+                methodIds.entries.firstOrNull { it.value == item.id }?.key?.let {
+                    PrayerHelper.setMethod(it)
+                    return
+                }
                 val slot = notifyIds.entries.firstOrNull { it.value == item.id }?.key ?: return
                 setNotifies(slot, !PrayerHelper.notifies(slot))
                 AdhanScheduler.reschedule()
-                refreshRows()
             }
         }
     }
 
     override fun onResume() {
         super.onResume()
+        PrayerLocationHelper.refreshSilently()
         refreshRows()
     }
 
@@ -115,16 +168,116 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         listView?.adapter?.update(true)
     }
 
+    private fun requestAutoLocation() {
+        PrayerLocationHelper.requestAuto { ok ->
+            if (!ok) showError(LocaleController.getString(R.string.InuPrayerLocationAutoFailed))
+            refreshRows()
+        }
+    }
+
+    // entiny: a direct click listener, so the map opens even if the list never dispatches the row click
+    private fun mapButton(): View? {
+        val ctx = context ?: return null
+        return TextCell(ctx, resourceProvider).apply {
+            setTextAndIcon(LocaleController.getString(R.string.InuPrayerChangeOnMap), R.drawable.msg_location, false)
+            background = Theme.getSelectorDrawable(false)
+            setOnClickListener { openMapPicker() }
+        }
+    }
+
+    // entiny: every failure surfaces as a bulletin, a silent no-op on this row already cost a debugging round
+    private fun openMapPicker() {
+        try {
+            val fragment = LocationActivity(ChatAttachAlertLocationLayout.LOCATION_TYPE_BIZ)
+            PrayerHelper.point()?.let { current ->
+                val initial = TLRPC.TL_channelLocation()
+                val geo = TLRPC.TL_geoPoint()
+                geo.lat = current.first
+                geo._long = current.second
+                initial.geo_point = geo
+                initial.address = InuConfig.PRAYER_LOCATION_ADDRESS.value
+                fragment.setInitialLocation(initial)
+            }
+            fragment.setDelegate { location, _, _, _, _ ->
+                val geo = location?.geo
+                if (geo == null) {
+                    showError(LocaleController.getString(R.string.InuPrayerMapFailed))
+                    return@setDelegate
+                }
+                val address = fragment.addressName?.takeIf { it.isNotEmpty() }
+                    ?: (location as? TLRPC.TL_messageMediaVenue)?.address
+                PrayerLocationHelper.useManual()
+                PrayerHelper.setPoint(geo.lat, geo._long, address)
+                refreshRows()
+            }
+            if (!presentFragment(fragment)) showError(LocaleController.getString(R.string.InuPrayerMapFailed))
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            showError(LocaleController.getString(R.string.InuPrayerMapFailed) + "\n" + (e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun showError(text: String) {
+        runCatching { BulletinFactory.of(this).createErrorBulletin(text).show() }
+    }
+
+    private fun pickSound(request: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+        }
+        runCatching { startActivityForResult(intent, request) }
+            .onFailure { showError(LocaleController.getString(R.string.ErrorOccurred)) }
+    }
+
+    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQ_SOUND && requestCode != REQ_FAJR) return
+        if (resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val ctx = context ?: parentActivity ?: return
+        // entiny: without the persisted grant the file is unreadable once the app restarts
+        runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        val name = displayName(uri) ?: uri.lastPathSegment.orEmpty()
+        if (requestCode == REQ_SOUND) {
+            InuConfig.PRAYER_SOUND_URI.value = uri.toString()
+            InuConfig.PRAYER_SOUND_NAME.value = name
+        } else {
+            InuConfig.PRAYER_FAJR_SOUND_URI.value = uri.toString()
+            InuConfig.PRAYER_FAJR_SOUND_NAME.value = name
+        }
+        refreshRows()
+    }
+
+    private fun displayName(uri: Uri): String? = runCatching {
+        context?.contentResolver?.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()
+
     private fun toggle(item: InuConfig.BoolItem) {
         item.value = !item.value
         AdhanScheduler.reschedule()
-        refreshRows()
     }
 
     private fun cycle(item: InuConfig.Item<Int>, count: Int) {
         item.value = (item.value + 1) % count
         AdhanScheduler.reschedule()
-        refreshRows()
+    }
+
+    private fun step(item: InuConfig.Item<Int>, steps: IntArray) {
+        val index = steps.indexOf(item.value).takeIf { it >= 0 } ?: 0
+        item.value = steps[(index + 1) % steps.size]
+        AdhanScheduler.reschedule()
+    }
+
+    private fun setAsr(asr: PrayerTimes.Asr) {
+        InuConfig.PRAYER_ASR.value = asr.ordinal
+        AdhanScheduler.reschedule()
+    }
+
+    private fun setRamadan(mode: Int) {
+        InuConfig.PRAYER_RAMADAN.value = mode
+        AdhanScheduler.reschedule()
     }
 
     private fun setNotifies(slot: PrayerTimes.Slot, value: Boolean) {
@@ -139,78 +292,72 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         }
     }
 
-    private fun methodLabel(): CharSequence = when (PrayerHelper.method()) {
-        PrayerTimes.Method.JAFARI -> LocaleController.getString(R.string.InuPrayerMethodJafari)
-        PrayerTimes.Method.TEHRAN -> LocaleController.getString(R.string.InuPrayerMethodTehran)
-        PrayerTimes.Method.KARACHI -> LocaleController.getString(R.string.InuPrayerMethodKarachi)
-        PrayerTimes.Method.MAKKAH -> LocaleController.getString(R.string.InuPrayerMethodMakkah)
-        PrayerTimes.Method.EGYPT -> LocaleController.getString(R.string.InuPrayerMethodEgypt)
-        PrayerTimes.Method.ISNA -> LocaleController.getString(R.string.InuPrayerMethodIsna)
-        PrayerTimes.Method.MWL -> LocaleController.getString(R.string.InuPrayerMethodMwl)
+    // entiny: sunni maghrib is sunset itself and jafari keeps midnight as the end of isha, so the table follows the madhab
+    private fun timetable(jafari: Boolean): List<PrayerTimes.Slot> = buildList {
+        add(PrayerTimes.Slot.IMSAK)
+        add(PrayerTimes.Slot.FAJR)
+        add(PrayerTimes.Slot.SUNRISE)
+        add(PrayerTimes.Slot.DHUHR)
+        add(PrayerTimes.Slot.ASR)
+        if (jafari) add(PrayerTimes.Slot.SUNSET)
+        add(PrayerTimes.Slot.MAGHRIB)
+        add(PrayerTimes.Slot.ISHA)
+        if (jafari) add(PrayerTimes.Slot.MIDNIGHT)
     }
 
-    private fun asrLabel(): CharSequence = when (PrayerHelper.asr()) {
-        PrayerTimes.Asr.STANDARD -> LocaleController.getString(R.string.InuPrayerAsrStandard)
-        PrayerTimes.Asr.HANAFI -> LocaleController.getString(R.string.InuPrayerAsrHanafi)
-    }
+    private fun methodLabel(method: PrayerTimes.Method): CharSequence = LocaleController.getString(
+        when (method) {
+            PrayerTimes.Method.JAFARI -> R.string.InuPrayerMethodJafari
+            PrayerTimes.Method.TEHRAN -> R.string.InuPrayerMethodTehran
+            PrayerTimes.Method.KARACHI -> R.string.InuPrayerMethodKarachi
+            PrayerTimes.Method.MAKKAH -> R.string.InuPrayerMethodMakkah
+            PrayerTimes.Method.EGYPT -> R.string.InuPrayerMethodEgypt
+            PrayerTimes.Method.ISNA -> R.string.InuPrayerMethodIsna
+            PrayerTimes.Method.MWL -> R.string.InuPrayerMethodMwl
+        },
+    )
 
-    private fun soundLabel(): CharSequence = when (InuConfig.PRAYER_SOUND.value) {
-        AdhanNotifier.SOUND_SILENT -> LocaleController.getString(R.string.InuPrayerSoundSilent)
-        AdhanNotifier.SOUND_CUSTOM -> InuConfig.PRAYER_SOUND_NAME.value.ifEmpty { LocaleController.getString(R.string.InuPrayerSoundCustom) }
-        else -> LocaleController.getString(R.string.InuPrayerSoundDefault)
-    }
+    private fun soundLabel(): CharSequence = LocaleController.getString(
+        when (InuConfig.PRAYER_SOUND.value) {
+            AdhanNotifier.SOUND_SILENT -> R.string.InuPrayerSoundSilent
+            AdhanNotifier.SOUND_CUSTOM -> R.string.InuPrayerSoundCustom
+            else -> R.string.InuPrayerSoundDefault
+        },
+    )
 
-    private fun preLabel(): CharSequence {
-        val minutes = InuConfig.PRAYER_PRE_MINUTES.value
-        if (minutes <= 0) return LocaleController.getString(R.string.InuPrayerPreReminderOff)
-        return LocaleController.formatPluralString("Minutes", minutes)
-    }
+    private fun minutesLabel(minutes: Int): CharSequence =
+        if (minutes <= 0) LocaleController.getString(R.string.InuPrayerPreReminderOff) else LocaleController.formatPluralString("Minutes", minutes)
 
-    private fun openMapPicker() {
-        val fragment = LocationActivity(ChatAttachAlertLocationLayout.LOCATION_TYPE_BIZ)
-        PrayerHelper.point()?.let { current ->
-            val initial = TLRPC.TL_channelLocation()
-            val geo = TLRPC.TL_geoPoint()
-            geo.lat = current.first
-            geo._long = current.second
-            initial.geo_point = geo
-            initial.address = InuConfig.PRAYER_LOCATION_ADDRESS.value
-            fragment.setInitialLocation(initial)
-        }
-        fragment.setDelegate { location, _, _, _, _ ->
-            val geo = location?.geo ?: return@setDelegate
-            val address = fragment.addressName?.takeIf { it.isNotEmpty() }
-                ?: (location as? TLRPC.TL_messageMediaVenue)?.address
-            PrayerHelper.setPoint(geo.lat, geo._long, address)
-            refreshRows()
-        }
-        presentFragment(fragment)
-    }
+    private fun notSet(): String = LocaleController.getString(R.string.InuPrayerLocationNotSet)
 
     companion object {
-        private val TIMETABLE = listOf(
-            PrayerTimes.Slot.IMSAK,
-            PrayerTimes.Slot.FAJR,
-            PrayerTimes.Slot.SUNRISE,
-            PrayerTimes.Slot.DHUHR,
-            PrayerTimes.Slot.ASR,
-            PrayerTimes.Slot.MAGHRIB,
-            PrayerTimes.Slot.ISHA,
-            PrayerTimes.Slot.MIDNIGHT,
-        )
+        private const val REQ_SOUND = 4181
+        private const val REQ_FAJR = 4182
 
         private val ROW_ENABLED = InuUtils.generateId()
-        private val ROW_LOCATION = InuUtils.generateId()
-        private val ROW_METHOD = InuUtils.generateId()
-        private val ROW_ASR = InuUtils.generateId()
+        private val ROW_LOC_AUTO = InuUtils.generateId()
+        private val ROW_LOC_MAP = InuUtils.generateId()
+        private val ROW_MADHAB_JAFARI = InuUtils.generateId()
+        private val ROW_MADHAB_SUNNI = InuUtils.generateId()
+        private val ROW_ASR_STANDARD = InuUtils.generateId()
+        private val ROW_ASR_HANAFI = InuUtils.generateId()
+        private val ROW_HIJRI = InuUtils.generateId()
+        private val ROW_QIBLA = InuUtils.generateId()
         private val ROW_IN_APP = InuUtils.generateId()
         private val ROW_SYSTEM = InuUtils.generateId()
         private val ROW_SOUND = InuUtils.generateId()
+        private val ROW_SOUND_FILE = InuUtils.generateId()
+        private val ROW_FAJR_FILE = InuUtils.generateId()
         private val ROW_VIBRATE = InuUtils.generateId()
         private val ROW_PRE = InuUtils.generateId()
+        private val ROW_RAMADAN_OFF = InuUtils.generateId()
+        private val ROW_RAMADAN_AUTO = InuUtils.generateId()
+        private val ROW_RAMADAN_ALWAYS = InuUtils.generateId()
+        private val ROW_SUHOOR = InuUtils.generateId()
 
-        private val timetableIds: Map<PrayerTimes.Slot, Int> = TIMETABLE.associateWith { InuUtils.generateId() }
+        private val timetableIds: Map<PrayerTimes.Slot, Int> = PrayerTimes.Slot.entries.associateWith { InuUtils.generateId() }
         private val notifyIds: Map<PrayerTimes.Slot, Int> = PrayerHelper.NOTIFIABLE.associateWith { InuUtils.generateId() }
+        private val methodIds: Map<PrayerTimes.Method, Int> = PrayerTimes.Method.entries.associateWith { InuUtils.generateId() }
 
         @JvmField
         val PAGE = SearchRegistry.Page(
@@ -220,10 +367,10 @@ class PrayerSettingsActivity : SettingsPageActivity() {
             factory = ::PrayerSettingsActivity,
             entries = listOf(
                 SearchRegistry.Entry("prayer-enabled", R.string.InuPrayerTimes, ROW_ENABLED),
-                SearchRegistry.Entry("prayer-location", R.string.InuPrayerLocation, ROW_LOCATION),
-                SearchRegistry.Entry("prayer-method", R.string.InuPrayerMethod, ROW_METHOD),
+                SearchRegistry.Entry("prayer-location", R.string.InuPrayerLocation, ROW_LOC_MAP),
+                SearchRegistry.Entry("prayer-madhab", R.string.InuPrayerMadhab, ROW_MADHAB_JAFARI),
                 SearchRegistry.Entry("prayer-sound", R.string.InuPrayerSound, ROW_SOUND),
-                SearchRegistry.Entry("prayer-pre-reminder", R.string.InuPrayerPreReminder, ROW_PRE),
+                SearchRegistry.Entry("prayer-ramadan", R.string.InuRamadan, ROW_RAMADAN_AUTO),
             ),
         )
     }

@@ -1,5 +1,7 @@
 package desu.inugram.helpers.prayer
 
+import desu.inugram.InuConfig
+import org.telegram.messenger.LocaleController
 import java.util.Calendar
 import kotlin.math.floor
 
@@ -58,4 +60,13 @@ object HijriDate {
     @JvmOverloads
     fun format(date: Date, arabic: Boolean, withYear: Boolean = true): String =
         if (withYear) "${date.day} ${date.monthName(arabic)} ${date.year}" else "${date.day} ${date.monthName(arabic)}"
+
+    // entiny: chat date separators get the hijri day beside the stock text
+    @JvmStatic
+    fun decorateChatDate(unixSeconds: Long, text: String?): String? {
+        if (text == null || !InuConfig.HIJRI_DATE.value) return text
+        val c = Calendar.getInstance().apply { timeInMillis = unixSeconds * 1000L }
+        val h = fromGregorian(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH), InuConfig.HIJRI_ADJUST.value)
+        return text + " · " + format(h, LocaleController.isRTL, false)
+    }
 }

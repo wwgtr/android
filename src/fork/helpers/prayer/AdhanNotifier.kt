@@ -39,17 +39,18 @@ object AdhanNotifier {
     private var player: MediaPlayer? = null
 
     fun fire(context: Context, slot: Slot, atMillis: Long) {
-        val title = LocaleController.getString(PrayerHelper.titleRes(slot))
+        // entiny: the imsak alarm only exists in ramadan, where it is the suhoor call
+        val title = LocaleController.getString(if (slot == Slot.IMSAK) R.string.InuPrayerSuhoor else PrayerHelper.titleRes(slot))
         val inApp = !ApplicationLoader.mainInterfacePaused
         if (inApp && InuConfig.PRAYER_IN_APP.value) showBulletin(title, atMillis)
         if (!InuConfig.PRAYER_SYSTEM.value) {
             if (!inApp || !InuConfig.PRAYER_IN_APP.value) return
-            if (InuConfig.PRAYER_SOUND.value == SOUND_CUSTOM) playCustom(context)
+            if (InuConfig.PRAYER_SOUND.value == SOUND_CUSTOM) playCustom(context, slot)
             return
         }
         // entiny: a foreground bulletin already told the user, so the tray copy stays quiet
         val quiet = inApp && InuConfig.PRAYER_IN_APP.value
-        notify(context, title, atMillis, quiet)
+        notify(context, title, atMillis, quiet, slot)
     }
 
     private fun showBulletin(title: String, atMillis: Long) {
@@ -75,7 +76,7 @@ object AdhanNotifier {
         return PrayerHelper.formatClock(minutes)
     }
 
-    private fun notify(context: Context, title: String, atMillis: Long, quiet: Boolean) {
+    private fun notify(context: Context, title: String, atMillis: Long, quiet: Boolean, slot: Slot) {
         try {
             val manager = NotificationManagerCompat.from(context)
             val mode = InuConfig.PRAYER_SOUND.value
@@ -104,7 +105,7 @@ object AdhanNotifier {
                 manager.notify(NOTIFICATION_ID, builder.build())
             }
             if (!quiet && InuConfig.PRAYER_VIBRATE.value) vibrate(context)
-            if (mode == SOUND_CUSTOM) playCustom(context)
+            if (mode == SOUND_CUSTOM) playCustom(context, slot)
         } catch (e: Throwable) {
             FileLog.e(e)
         }
@@ -127,8 +128,14 @@ object AdhanNotifier {
     }
 
     // entiny: a full call to prayer outlives a notification tone, so it runs on its own player
-    private fun playCustom(context: Context) {
-        val raw = InuConfig.PRAYER_SOUND_URI.value
+    // entiny: fajr can carry its own adhan, every other prayer falls back to the shared file
+    private fun soundFor(slot: Slot): String {
+        if (slot == Slot.FAJR) InuConfig.PRAYER_FAJR_SOUND_URI.value.takeIf { it.isNotEmpty() }?.let { return it }
+        return InuConfig.PRAYER_SOUND_URI.value
+    }
+
+    private fun playCustom(context: Context, slot: Slot) {
+        val raw = soundFor(slot)
         if (raw.isEmpty()) return
         stop()
         try {

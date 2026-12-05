@@ -2380,6 +2380,24 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val PRAYER_PRE_MINUTES = IntItem("prayer_pre_minutes", 0)
 
+    @JvmField
+    val PRAYER_MADHAB = IntItem("prayer_madhab", 0)
+
+    @JvmField
+    val PRAYER_LOCATION_AUTO = BoolItem("prayer_location_auto", false)
+
+    @JvmField
+    val PRAYER_RAMADAN = IntItem("prayer_ramadan", 0)
+
+    @JvmField
+    val PRAYER_SUHOOR_MINUTES = IntItem("prayer_suhoor_minutes", 30)
+
+    @JvmField
+    val PRAYER_FAJR_SOUND_URI = StringItem("prayer_fajr_sound_uri", "")
+
+    @JvmField
+    val PRAYER_FAJR_SOUND_NAME = StringItem("prayer_fajr_sound_name", "")
+
     // entiny: per-chat lock, the grant lasts for the process only
     @JvmField
     val CHAT_LOCK = BoolItem("chat_lock", false)
@@ -2445,7 +2463,4 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val PER_CHAT_THEME = BoolItem("per_chat_theme", false)
-
-    @JvmField
-    val RULE_ACTIONS = BoolItem("rule_actions", false)
 }

@@ -78,9 +78,17 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE188 | hijri date | active | the hijri date beside the gregorian one, tabular calendar with a one-day adjustment either way |
 | FE189 | quiet at prayer time | active | for a set number of minutes after each call to prayer, presence is hidden through ghost mode and notifications stay silent. a time window, so a missed alarm cannot leave the app stuck quiet |
 | FE190 | prayer pill | active | a pill stack entry showing the next prayer and the time left, or the minutes left of the quiet window |
-| FE191 | quick replies | active | saved templates dropped into the input box, with {name}, {me}, {time} and {date} placeholders resolved against the open chat |
-| FE192 | theme per chat | active | pin one of your themes to a chat, the rest keep the usual one |
-| FE193 | rule actions | active | a regex rule can archive, mute or mark a chat read on a match, not only hide the message. each rule and chat pair has a cooldown so one chat is not archived on every message |
+| FE191 | quick replies | active | saved templates sent by typing !title in the input box, with {name}, {me}, {time} and {date} placeholders resolved against the open chat |
+| FE192 | theme per chat | active | pin one of the telegram chat themes to a chat locally, the rest keep the usual one |
+| FE193 | rule actions | removed | was never called; folded into word filter actions (2026-12-05) |
+| FE194 | prayer madhab | active | ja'fari or sunni; each limits the calculation methods, sunni picks the asr rule and hides sunset and midnight |
+| FE195 | prayer auto location | active | gps location for prayer times, refreshed on boot when you move over 3 km, or a fixed point picked on the map |
+| FE196 | ramadan mode | active | imsak and iftar countdown in the prayer pill and a suhoor reminder before imsak, automatic in ramadan or always |
+| FE197 | fajr adhan sound | active | a separate adhan file for fajr, other prayers keep the main one |
+| FE198 | word filter | active | plain word lists matched across arabic letter forms and diacritics, whole words, scope by chat type and contact skip |
+| FE199 | word filter actions | active | hide, clean, blur, mute, archive, mark read, forward to saved, keyword alert or block the sender when a word matches |
+| FE200 | hijri chat dates | active | chat date separators show the hijri day beside the stock date when hijri date is on |
+| FE201 | live font apply | active | applies a custom font to every open screen without a restart, with a restart button for leftovers |
 
 ### unlocks & restrictions
 
