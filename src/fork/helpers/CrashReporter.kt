@@ -10,6 +10,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
+import android.util.Log
 import android.provider.DocumentsContract
 import android.util.Base64
 import androidx.core.app.NotificationCompat
@@ -79,19 +83,22 @@ object CrashReporter {
             val lastSeen = InuConfig.LAST_EXIT_REASON_MS.value
             if (exit.timestamp <= lastSeen) return
             InuConfig.LAST_EXIT_REASON_MS.value = exit.timestamp
-            if (lastSeen == 0L) return
+            // entiny: a fresh install that dies at once must still leave a log, so the first exit is kept if it is recent
+            if (lastSeen == 0L && System.currentTimeMillis() - exit.timestamp > 10 * 60_000L) return
             val details = when (exit.reason) {
                 ApplicationExitInfo.REASON_CRASH_NATIVE -> describeNativeCrash(exit)
                 ApplicationExitInfo.REASON_ANR -> describeAnr(exit)
                 else -> return
             }
-            getLogFile().writeText(buildString {
+            val text = buildString {
                 append(SystemInfo.build())
                 append("\nExited ").append(Instant.ofEpochMilli(exit.timestamp))
                 append(", importance ").append(exit.importance)
                 append(", pss ").append(exit.pss).append("K, rss ").append(exit.rss).append("K")
                 append("\n\n").append(details)
-            })
+            }
+            getLogFile().writeText(text)
+            saveToDownloads(text, if (exit.reason == ApplicationExitInfo.REASON_ANR) "anr" else "native-crash")
         } catch (e: Throwable) {
             FileLog.e(e)
         }
@@ -354,7 +361,13 @@ object CrashReporter {
                     }
                 }
                 getLogFile().writeText(body)
+                saveToDownloads(body, "crash")
             } catch (_: Throwable) {
+                // entiny: even when the report itself fails, the bare stack trace still reaches downloads
+                try {
+                    saveToDownloads(Log.getStackTraceString(e), "crash")
+                } catch (_: Throwable) {
+                }
             }
             if (e is OutOfMemoryError && BuildVars.LOGS_ENABLED) {
                 try {
@@ -366,6 +379,28 @@ object CrashReporter {
                 System.currentTimeMillis() - previousCrashMtime < RESTART_LOOP_GUARD_MS
             if (!crashLoop) postRestartNotification()
             chain?.uncaughtException(t, e)
+        }
+    }
+
+    // entiny: every crash is also written to Download/entinyGram, whatever the log settings say, so it can be sent without opening the app
+    @JvmStatic
+    fun saveToDownloads(text: String, kind: String) {
+        val ctx = ApplicationLoader.applicationContext ?: return
+        val name = "entinyGram-" + kind + "-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".txt"
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/entinyGram")
+            }
+            val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return
+            ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+        } else {
+            @Suppress("DEPRECATION")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "entinyGram")
+            dir.mkdirs()
+            File(dir, name).writeBytes(bytes)
         }
     }
 
