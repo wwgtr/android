@@ -29,7 +29,9 @@ gomobile init || exit 0
 OUT="$ROOT/$WORKTREE/TMessagesProj_App/libs"
 mkdir -p "$OUT"
 built=0
-if go get github.com/amnezia-vpn/amneziawg-go@latest && go mod tidy; then
+# entiny: tidy drops x/mobile because no source imports it, so it is recorded as a tool after every tidy
+keep_mobile() { go get -tool golang.org/x/mobile/cmd/gobind@latest; }
+if go get github.com/amnezia-vpn/amneziawg-go@latest && go mod tidy && keep_mobile; then
   if gomobile bind -tags awg -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
     built=1
     echo "warp: built with amneziawg"
@@ -37,7 +39,7 @@ if go get github.com/amnezia-vpn/amneziawg-go@latest && go mod tidy; then
 fi
 if [ "$built" = 0 ]; then
   rm -f device_awg.go
-  go mod tidy || exit 0
+  go mod tidy && keep_mobile || exit 0
   if gomobile bind -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
     built=1
     echo "warp: built with plain wireguard"
