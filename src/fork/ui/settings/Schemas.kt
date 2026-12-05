@@ -588,12 +588,6 @@ object Schemas {
             toggle(InuConfig.PER_CHAT_THEME, R.string.InuPerChatTheme, R.string.InuPerChatThemeInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuPerChatThemeManage, R.drawable.msg_theme, value = { ChatThemeOverrideHelper.count().takeIf { it > 0 }?.toString() }, visible = { InuConfig.PER_CHAT_THEME.value }, slug = "per-chat-theme-open") { PerChatThemeActivity() }
         }
-        section(R.string.InuPrayerQuiet, visible = { InuConfig.PRAYER_TIMES.value }) {
-            toggle(InuConfig.PRAYER_QUIET, R.string.InuPrayerQuiet, R.string.InuPrayerQuietInfo, onChange = { page, _ -> page.refresh() })
-            toggle(InuConfig.PRAYER_QUIET_GHOST, R.string.InuPrayerQuietGhost, visible = { InuConfig.PRAYER_QUIET.value })
-            toggle(InuConfig.PRAYER_QUIET_MUTE, R.string.InuPrayerQuietMute, visible = { InuConfig.PRAYER_QUIET.value })
-            slider(InuConfig.PRAYER_QUIET_MINUTES, R.string.InuPrayerQuietMinutes, 5f, 120f, 5f, format = { it.toInt().toString() }, visible = { InuConfig.PRAYER_QUIET.value })
-        }
         section(R.string.InuAutoReaction) {
             toggle(InuConfig.AUTO_REACTION, R.string.InuAutoReaction, R.string.InuAutoReactionInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuAutoReactionChats, R.drawable.msg_emoji_smiles, value = { InuConfig.AUTO_REACTION_CHATS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-chats-open") { AutoReactionChatsActivity() }
@@ -601,6 +595,41 @@ object Schemas {
             toggle(InuConfig.AUTO_REACTION_RANDOM_DELAY, R.string.InuAutoReactDelay, R.string.InuAutoReactDelayInfo, visible = { InuConfig.AUTO_REACTION.value })
             choice(InuConfig.AUTO_REACTION_FROM_HOUR, R.string.InuAutoReactFrom, listOf(R.string.InuAlways, R.string.InuHour0, R.string.InuHour1, R.string.InuHour2, R.string.InuHour3, R.string.InuHour4, R.string.InuHour5, R.string.InuHour6, R.string.InuHour7, R.string.InuHour8, R.string.InuHour9, R.string.InuHour10, R.string.InuHour11, R.string.InuHour12, R.string.InuHour13, R.string.InuHour14, R.string.InuHour15, R.string.InuHour16, R.string.InuHour17, R.string.InuHour18, R.string.InuHour19, R.string.InuHour20, R.string.InuHour21, R.string.InuHour22, R.string.InuHour23), (-1..23).toList().toIntArray(), visible = { InuConfig.AUTO_REACTION.value })
             choice(InuConfig.AUTO_REACTION_TO_HOUR, R.string.InuAutoReactTo, listOf(R.string.InuAlways, R.string.InuHour0, R.string.InuHour1, R.string.InuHour2, R.string.InuHour3, R.string.InuHour4, R.string.InuHour5, R.string.InuHour6, R.string.InuHour7, R.string.InuHour8, R.string.InuHour9, R.string.InuHour10, R.string.InuHour11, R.string.InuHour12, R.string.InuHour13, R.string.InuHour14, R.string.InuHour15, R.string.InuHour16, R.string.InuHour17, R.string.InuHour18, R.string.InuHour19, R.string.InuHour20, R.string.InuHour21, R.string.InuHour22, R.string.InuHour23), (-1..23).toList().toIntArray(), visible = { InuConfig.AUTO_REACTION.value && InuConfig.AUTO_REACTION_FROM_HOUR.value >= 0 })
+        }
+    }
+
+    val PRIVACY_LOCKS = schema("privacy-locks", R.string.InuGroupBiometric, R.drawable.msg_secret) {
+        section(R.string.InuChatLock, visible = { BiometricHelper.isSupported() }) {
+            toggle(InuConfig.CHAT_LOCK, R.string.InuChatLock, R.string.InuChatLockInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuChatLockList, R.drawable.msg_secret, value = { ChatLockHelper.count(UserConfig.selectedAccount).takeIf { it > 0 }?.toString() }, visible = { InuConfig.CHAT_LOCK.value }, slug = "chat-lock-list-open") { LockedChatsActivity() }
+            toggle(InuConfig.CHAT_LOCK_HIDE, R.string.InuChatLockHide, R.string.InuChatLockHideInfo, visible = { InuConfig.CHAT_LOCK.value })
+            toggle(InuConfig.CHAT_LOCK_MASK_PREVIEW, R.string.InuChatLockMaskPreview, visible = { InuConfig.CHAT_LOCK.value })
+        }
+        section(R.string.InuBiometricConfirm, visible = { BiometricHelper.isSupported() }) {
+            toggle(InuConfig.BIOMETRIC_CONFIRM_DELETE_CHAT, R.string.InuBiometricConfirmDeleteChat, R.string.InuBiometricConfirmDeleteChatInfo)
+            toggle(InuConfig.BIOMETRIC_CONFIRM_LOGOUT, R.string.InuBiometricConfirmLogout, R.string.InuBiometricConfirmLogoutInfo)
+            toggle(InuConfig.BIOMETRIC_ALLOW_DEVICE_CREDENTIAL, R.string.InuBiometricAllowDeviceCredential, R.string.InuBiometricAllowDeviceCredentialInfo)
+            toggle(
+                InuConfig.BIOMETRIC_LOCK_ARCHIVE, R.string.InuBiometricLockArchive, R.string.InuBiometricLockArchiveInfo,
+                onChange = { page, _ -> page.refresh() },
+            )
+            toggle(
+                InuConfig.BIOMETRIC_LOCK_ARCHIVE_EVERY_TIME, R.string.InuBiometricLockArchiveEveryTime, R.string.InuBiometricLockArchiveEveryTimeInfo,
+                visible = { InuConfig.BIOMETRIC_LOCK_ARCHIVE.value },
+            )
+        }
+        section(0, R.string.InuBiometricExplicitConfirmationInfo, visible = { BiometricHelper.isSupported() && BiometricHelper.hasPassiveBiometricSensor() }) {
+            group("biometric-require-confirmation", R.string.InuBiometricExplicitConfirmation) { id ->
+                ExpandableBoolGroup(
+                    LocaleController.getString(R.string.InuBiometricExplicitConfirmation),
+                    listOf(
+                        ExpandableBoolGroup.Option(R.string.InuBiometricRequireConfirmationPasscode, InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_PASSCODE),
+                        ExpandableBoolGroup.Option(R.string.InuBiometricRequireConfirmationBots, InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_BOTS),
+                        ExpandableBoolGroup.Option(R.string.InuBiometricRequireConfirmationActions, InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_ACTIONS),
+                    ),
+                    sectionId = id,
+                )
+            }
         }
     }
 
@@ -650,39 +679,8 @@ object Schemas {
             toggle(InuConfig.FILTER_DELETED_ACCOUNTS, R.string.InuFilterDeletedAccounts, R.string.InuFilterDeletedAccountsInfo)
             toggle(InuConfig.FILTER_BLOCKED_CONTACTS, R.string.InuFilterBlockedContacts)
         }
-        section(R.string.InuChatLock, visible = { BiometricHelper.isSupported() }) {
-            toggle(InuConfig.CHAT_LOCK, R.string.InuChatLock, R.string.InuChatLockInfo, onChange = { page, _ -> page.refresh() })
-            link(R.string.InuChatLockList, R.drawable.msg_secret, value = { ChatLockHelper.count(UserConfig.selectedAccount).takeIf { it > 0 }?.toString() }, visible = { InuConfig.CHAT_LOCK.value }, slug = "chat-lock-list-open") { LockedChatsActivity() }
-            toggle(InuConfig.CHAT_LOCK_HIDE, R.string.InuChatLockHide, R.string.InuChatLockHideInfo, visible = { InuConfig.CHAT_LOCK.value })
-            toggle(InuConfig.CHAT_LOCK_MASK_PREVIEW, R.string.InuChatLockMaskPreview, visible = { InuConfig.CHAT_LOCK.value })
-        }
-        section(R.string.InuBiometricConfirm, visible = { BiometricHelper.isSupported() }) {
-            toggle(InuConfig.BIOMETRIC_CONFIRM_DELETE_CHAT, R.string.InuBiometricConfirmDeleteChat, R.string.InuBiometricConfirmDeleteChatInfo)
-            toggle(InuConfig.BIOMETRIC_CONFIRM_LOGOUT, R.string.InuBiometricConfirmLogout, R.string.InuBiometricConfirmLogoutInfo)
-            toggle(InuConfig.BIOMETRIC_ALLOW_DEVICE_CREDENTIAL, R.string.InuBiometricAllowDeviceCredential, R.string.InuBiometricAllowDeviceCredentialInfo)
-            toggle(
-                InuConfig.BIOMETRIC_LOCK_ARCHIVE, R.string.InuBiometricLockArchive, R.string.InuBiometricLockArchiveInfo,
-                onChange = { page, _ -> page.refresh() },
-            )
-            toggle(
-                InuConfig.BIOMETRIC_LOCK_ARCHIVE_EVERY_TIME, R.string.InuBiometricLockArchiveEveryTime, R.string.InuBiometricLockArchiveEveryTimeInfo,
-                visible = { InuConfig.BIOMETRIC_LOCK_ARCHIVE.value },
-            )
-        }
-        section(0, R.string.InuBiometricExplicitConfirmationInfo, visible = { BiometricHelper.isSupported() && BiometricHelper.hasPassiveBiometricSensor() }) {
-            group("biometric-require-confirmation", R.string.InuBiometricExplicitConfirmation) { id ->
-                ExpandableBoolGroup(
-                    LocaleController.getString(R.string.InuBiometricExplicitConfirmation),
-                    listOf(
-                        ExpandableBoolGroup.Option(R.string.InuBiometricRequireConfirmationPasscode, InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_PASSCODE),
-                        ExpandableBoolGroup.Option(R.string.InuBiometricRequireConfirmationBots, InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_BOTS),
-                        ExpandableBoolGroup.Option(R.string.InuBiometricRequireConfirmationActions, InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_ACTIONS),
-                    ),
-                    sectionId = id,
-                )
-            }
-        }
         section(R.string.InuMoreSections) {
+            link(R.string.InuGroupBiometric, R.drawable.msg_secret, visible = { BiometricHelper.isSupported() }, slug = "privacy-locks-open") { SchemaPageActivity(PRIVACY_LOCKS) }
             link(R.string.InuGroupChatHelpers, R.drawable.msg_reactions2, slug = "chat-helpers-open") { SchemaPageActivity(CHAT_HELPERS) }
         }
     }
@@ -1160,9 +1158,6 @@ object Schemas {
             link(R.string.InuBackupSettings, R.drawable.entiny_cloud, slug = "backup-settings-open") { BackupSettingsActivity() }
             toggle(InuConfig.SYSTEM_MESSAGE_FONT_SCALE, R.string.InuSystemMessageFontScale, R.string.InuSystemMessageFontScaleInfo)
             link(R.string.InuCacheManagement, R.drawable.entiny_trash, slug = "additional-cache-management") { CacheManagementSettingsActivity() }
-            link(R.string.InuPrayerTimes, R.drawable.msg_autodelete, value = { PrayerHelper.locationLabel().takeIf { InuConfig.PRAYER_TIMES.value } }, slug = "prayer-times-open") { PrayerSettingsActivity() }
-            toggle(InuConfig.HIJRI_DATE, R.string.InuHijriDate, R.string.InuHijriDateInfo, onChange = { page, _ -> page.refresh() })
-            choice(InuConfig.HIJRI_ADJUST, R.string.InuHijriAdjust, listOf(R.string.InuHijriAdjustMinus, R.string.InuHijriAdjustZero, R.string.InuHijriAdjustPlus), intArrayOf(-1, 0, 1), visible = { InuConfig.HIJRI_DATE.value })
         }
         section(R.string.InuDeviceSection) {
             toggle(InuConfig.FORCE_NO_VIBRATION, R.string.InuForceNoVibration, R.string.InuForceNoVibrationInfo)

@@ -14,7 +14,7 @@ import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 
-class MemberMessagesActivity(private val dialogId: Long, private val senderId: Long) : SettingsPageActivity() {
+class MemberMessagesActivity(private val dialogId: Long, private val senderId: Long, private val messageId: Int = 0) : SettingsPageActivity() {
 
     private val loaded = ArrayList<MessageObject>()
     private var category = SenderMessagesHelper.Category.ALL
@@ -78,7 +78,7 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
         loading = true
         listView?.adapter?.update(true)
         val requested = category
-        SenderMessagesHelper.load(currentAccount, dialogId, senderId, requested, offsetId) { page ->
+        SenderMessagesHelper.load(currentAccount, dialogId, senderId, messageId, requested, offsetId) { page ->
             if (requested != category) {
                 loading = false
                 loadMore()
@@ -86,7 +86,10 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
             }
             loading = false
             if (page == null) {
-                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show()
+                // entiny: the server error is shown so a failing search can be told apart from an empty one
+                val reason = SenderMessagesHelper.lastError
+                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred) + (reason?.let { " ($it)" } ?: "")).show()
+                exhausted = true
             } else {
                 loaded.addAll(page.messages)
                 offsetId = page.nextOffsetId

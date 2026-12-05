@@ -3128,4 +3128,12 @@
     <string name="InuVoiceVideoSaved">Video saved to Downloads/entinyGram</string>
     <string name="InuVoiceVideoSubtitles">Subtitles from transcription</string>
     <string name="InuVoiceVideoSubtitlesInfo">If the voice message was transcribed, its words appear as subtitles</string>
+    <string name="InuCallRecordingsCount">Recordings (%1$d)</string>
+    <string name="InuGroupBiometric">Chat lock and fingerprint</string>
+    <string name="InuMainGroupChats">Chats and media</string>
+    <string name="InuMainGroupConnection">Connection</string>
+    <string name="InuMainGroupLook">Look</string>
+    <string name="InuMainGroupPrivacy">Privacy and security</string>
+    <string name="InuMainGroupSystem">System</string>
+    <string name="InuMainGroupTools">Tools</string>
 </resources>

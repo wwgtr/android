@@ -1193,7 +1193,7 @@ object ChatHelper {
 
             OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)
 
-            OPTION_MEMBER_MESSAGES -> activity.presentFragment(desu.inugram.ui.settings.MemberMessagesActivity(selectedObject.dialogId, selectedObject.fromChatId))
+            OPTION_MEMBER_MESSAGES -> activity.presentFragment(desu.inugram.ui.settings.MemberMessagesActivity(selectedObject.dialogId, selectedObject.fromChatId, selectedObject.id))
 
             OPTION_AUTO_REACT_MEMBER -> desu.inugram.helpers.chat.AutoReactionHelper.toggleMember(activity, selectedObject.dialogId, selectedObject.fromChatId)
 

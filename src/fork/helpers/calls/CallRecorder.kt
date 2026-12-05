@@ -40,12 +40,26 @@ object CallRecorder {
         val files = dir().listFiles { f -> f.name.endsWith(".m4a") }?.toMutableList() ?: return emptyList()
         if (keepDays > 0) {
             val limit = System.currentTimeMillis() - keepDays * 86_400_000L
-            files.removeAll { f -> (f.lastModified() < limit && !isActive(f)).also { old -> if (old) f.delete() } }
+            files.removeAll { f -> (f.lastModified() < limit && !isActive(f)).also { old -> if (old) delete(f) } }
         }
         return files.sortedByDescending { it.lastModified() }
     }
 
     private fun isActive(f: File): Boolean = session?.let { it.file == f } == true
+
+    fun meta(file: File): org.json.JSONObject? = runCatching { File(file.path + ".json").takeIf { it.exists() }?.let { org.json.JSONObject(it.readText()) } }.getOrNull()
+
+    fun delete(file: File) {
+        file.delete()
+        File(file.path + ".json").delete()
+    }
+
+    fun rename(file: File, name: String): Boolean {
+        val target = File(file.parentFile, "$name.m4a")
+        if (target.exists() || !file.renameTo(target)) return false
+        File(file.path + ".json").takeIf { it.exists() }?.renameTo(File(target.path + ".json"))
+        return true
+    }
 
     fun isRecording(): Boolean = session != null
 
@@ -98,6 +112,18 @@ object CallRecorder {
         val name = (user?.let { UserObject.getUserName(it) } ?: service.chat?.title ?: "call").replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "call" }
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val file = File(dir(), "${name}_$stamp.m4a")
+        // entiny: who the call was with is kept beside the recording, so the list can show the person, not just a file name
+        runCatching {
+            val chat = service.chat
+            val meta = org.json.JSONObject()
+                .put("peer", user?.id ?: chat?.let { -it.id } ?: 0L)
+                .put("name", user?.let { UserObject.getUserName(it) } ?: chat?.title ?: "")
+                .put("username", user?.username ?: chat?.username ?: "")
+                .put("group", service.groupCall != null)
+                .put("started", System.currentTimeMillis())
+                .put("account", service.account)
+            File(file.path + ".json").writeText(meta.toString())
+        }
         val s = Session(file)
         session = s
         InuPlayoutTap.listener = playoutListener
@@ -111,6 +137,10 @@ object CallRecorder {
     fun stop() {
         val s = session ?: return
         session = null
+        runCatching {
+            val f = File(s.file.path + ".json")
+            if (f.exists()) f.writeText(org.json.JSONObject(f.readText()).put("ended", System.currentTimeMillis()).toString())
+        }
         InuPlayoutTap.listener = null
         s.finish()
     }

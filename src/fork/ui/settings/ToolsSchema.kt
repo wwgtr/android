@@ -212,6 +212,9 @@ object ToolsSchema {
 
     val ISLAMIC = schema("tools-islamic", R.string.InuToolsIslamic, R.drawable.msg_calendar2) {
         section(R.string.InuToolsIslamic) {
+            link(R.string.InuPrayerTimes, R.drawable.msg_autodelete, value = { desu.inugram.helpers.prayer.PrayerHelper.locationLabel().takeIf { InuConfig.PRAYER_TIMES.value } }, slug = "prayer-times-open") { PrayerSettingsActivity() }
+            toggle(InuConfig.HIJRI_DATE, R.string.InuHijriDate, R.string.InuHijriDateInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.HIJRI_ADJUST, R.string.InuHijriAdjust, listOf(R.string.InuHijriAdjustMinus, R.string.InuHijriAdjustZero, R.string.InuHijriAdjustPlus), intArrayOf(-1, 0, 1), visible = { InuConfig.HIJRI_DATE.value })
             link(R.string.InuAdhkarMorning, R.drawable.msg_message, slug = "adhkar-morning-open") { AdhkarActivity(false) }
             link(R.string.InuAdhkarEvening, R.drawable.menu_night_mode_24, slug = "adhkar-evening-open") { AdhkarActivity(true) }
             link(R.string.InuTasbih, R.drawable.msg_reactions2, slug = "tasbih-open") { TasbihActivity() }
@@ -220,6 +223,12 @@ object ToolsSchema {
             toggle(InuConfig.ADHKAR_REMINDER, R.string.InuAdhkarReminder, R.string.InuAdhkarReminderInfo)
             toggle(InuConfig.DAILY_VERSE, R.string.InuDailyVerse, R.string.InuDailyVerseInfo)
             toggle(InuConfig.OCCASIONS_NOTIFY, R.string.InuOccasionsNotify, R.string.InuOccasionsNotifyInfo)
+        }
+        section(R.string.InuPrayerQuiet, visible = { InuConfig.PRAYER_TIMES.value }) {
+            toggle(InuConfig.PRAYER_QUIET, R.string.InuPrayerQuiet, R.string.InuPrayerQuietInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.PRAYER_QUIET_GHOST, R.string.InuPrayerQuietGhost, visible = { InuConfig.PRAYER_QUIET.value })
+            toggle(InuConfig.PRAYER_QUIET_MUTE, R.string.InuPrayerQuietMute, visible = { InuConfig.PRAYER_QUIET.value })
+            slider(InuConfig.PRAYER_QUIET_MINUTES, R.string.InuPrayerQuietMinutes, 5f, 120f, 5f, format = { it.toInt().toString() }, visible = { InuConfig.PRAYER_QUIET.value })
         }
     }
 

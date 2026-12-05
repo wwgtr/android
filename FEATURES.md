@@ -146,6 +146,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE256 | hidden words | active | chosen words are covered with spoiler particles in every message (2026-12-05) |
 | FE257 | fake crash lock and favourites | active | a fake "app keeps stopping" cover for the lock screen, and a page of pinned favourite settings (2026-12-05) |
 | FE258 | settings regrouped | active | extra tools, chats and privacy pages split into themed sub-pages (2026-12-05) |
+| FE259 | recordings list and islamic page | active | call recordings listed with photo, name, username, id, date and length, playing opens telegram's player; prayer, hijri and prayer quiet settings moved to the islamic page; main settings grouped under headers (2026-12-05) |
 
 ### unlocks & restrictions
 

@@ -84,20 +84,40 @@ class InuSettingsActivity : SettingsPageActivity() {
         items.add(mkSubPageButton(BUTTON_WHATS_NEW, R.drawable.entiny_sparkles, SettingsBadge.title(whatsNewTitle, isNew = NewFeatureBadges.active)))
         items.add(UItem.asShadow(null))
 
+        // entiny: categories grouped by kind under headers instead of one long list
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupLook)))
         items.add(mkSubPageButton(CAT_APPEARANCE, R.drawable.entiny_appearance, LocaleController.getString(R.string.InuCategoryAppearance)))
         items.add(mkSubPageButton(CAT_HOME, R.drawable.entiny_home, LocaleController.getString(R.string.InuHomeAndChatList)))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupChats)))
         items.add(mkSubPageButton(CAT_CHATS, R.drawable.entiny_message_menu, LocaleController.getString(R.string.InuChatsAndMessages)))
         items.add(mkSubPageButton(CAT_MEDIA, R.drawable.entiny_phone, LocaleController.getString(R.string.InuMediaAndCalls)))
         items.add(mkSubPageButton(CAT_PROFILE_ACCOUNTS, R.drawable.entiny_profile_accounts, LocaleController.getString(R.string.InuProfileAndAccounts)))
-        items.add(mkSubPageButton(CAT_PRIVACY, R.drawable.entiny_privacy, LocaleController.getString(R.string.InuPrivacyAndFreedom)))
-        items.add(mkSubPageButton(CAT_TOOLS, R.drawable.msg_customize, LocaleController.getString(R.string.InuExtraTools)))
-        items.add(mkSubPageButton(CAT_RESTRICTED, R.drawable.entiny_ghost, LocaleController.getString(R.string.InuRestrictedFeatures)))
-        items.add(mkSubPageButton(CAT_ANNOYANCES, R.drawable.entiny_hide_clutter, LocaleController.getString(R.string.InuAnnoyances)))
-        items.add(mkSubPageButton(CAT_NETWORK, R.drawable.entiny_network_notifications, LocaleController.getString(R.string.InuNetworkAndNotifications)))
-        items.add(mkSubPageButton(BUTTON_AI, R.drawable.entiny_ai_translation, LocaleController.getString(R.string.InuAiAndTranslator)))
-        items.add(mkSubPageButton(CAT_SLOP, R.drawable.entiny_ai_slop, LocaleController.getString(R.string.InuSlopFeatures)))
         items.add(UItem.asShadow(null))
 
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupPrivacy)))
+        items.add(mkSubPageButton(CAT_PRIVACY, R.drawable.entiny_privacy, LocaleController.getString(R.string.InuPrivacyAndFreedom)))
+        items.add(mkSubPageButton(CAT_LOCKS, R.drawable.msg_secret, LocaleController.getString(R.string.InuToolsLocks)))
+        items.add(mkSubPageButton(CAT_PRIVACY_PLUS, R.drawable.msg_permissions, LocaleController.getString(R.string.InuPrivacyPlus)))
+        items.add(mkSubPageButton(CAT_RESTRICTED, R.drawable.entiny_ghost, LocaleController.getString(R.string.InuRestrictedFeatures)))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupTools)))
+        items.add(mkSubPageButton(CAT_TOOLS, R.drawable.msg_customize, LocaleController.getString(R.string.InuExtraTools)))
+        items.add(mkSubPageButton(CAT_ISLAMIC, R.drawable.msg_calendar2, LocaleController.getString(R.string.InuToolsIslamic)))
+        items.add(mkSubPageButton(BUTTON_AI, R.drawable.entiny_ai_translation, LocaleController.getString(R.string.InuAiAndTranslator)))
+        items.add(mkSubPageButton(CAT_SLOP, R.drawable.entiny_ai_slop, LocaleController.getString(R.string.InuSlopFeatures)))
+        items.add(mkSubPageButton(CAT_ANNOYANCES, R.drawable.entiny_hide_clutter, LocaleController.getString(R.string.InuAnnoyances)))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupConnection)))
+        items.add(mkSubPageButton(CAT_NETWORK, R.drawable.entiny_network_notifications, LocaleController.getString(R.string.InuNetworkAndNotifications)))
+        items.add(mkSubPageButton(CAT_PROXY, R.drawable.entiny_proxy, LocaleController.getString(R.string.InuWarpHeader)))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupSystem)))
+        items.add(mkSubPageButton(CAT_FAVORITES, R.drawable.msg_fave, LocaleController.getString(R.string.InuFavoriteSettings)))
         items.add(mkSubPageButton(CAT_SYSTEM, R.drawable.entiny_app_controls, LocaleController.getString(R.string.InuRootSystem)))
         // #if PLUGINS
         items.add(mkSubPageButton(BUTTON_PLUGINS, R.drawable.entiny_plugins, SettingsBadge.title(LocaleController.getString(R.string.InuPlugins), experimental = true)))
@@ -130,6 +150,11 @@ class InuSettingsActivity : SettingsPageActivity() {
             CAT_SLOP -> presentFragment(SchemaPageActivity(Schemas.SLOP))
             CAT_ANNOYANCES -> presentFragment(SchemaPageActivity(Schemas.ANNOYANCES))
             CAT_SYSTEM -> presentFragment(SchemaPageActivity(Schemas.SYSTEM))
+            CAT_LOCKS -> presentFragment(SchemaPageActivity(ToolsSchema.LOCKS))
+            CAT_PRIVACY_PLUS -> presentFragment(SchemaPageActivity(ToolsSchema.PRIVACY_PLUS))
+            CAT_ISLAMIC -> presentFragment(SchemaPageActivity(ToolsSchema.ISLAMIC))
+            CAT_PROXY -> presentFragment(SchemaPageActivity(Schemas.PROXY))
+            CAT_FAVORITES -> presentFragment(desu.inugram.ui.tools.FavoriteSettingsActivity())
             BUTTON_WHATS_NEW -> presentFragment(WhatsNewActivity())
             CAT_ABOUT -> presentFragment(AdditionalSettingsActivity())
             // #if PLUGINS
@@ -155,6 +180,11 @@ class InuSettingsActivity : SettingsPageActivity() {
         private val CAT_SYSTEM = InuUtils.generateId()
         private val BUTTON_PLUGINS = InuUtils.generateId()
         private val CAT_ABOUT = InuUtils.generateId()
+        private val CAT_LOCKS = InuUtils.generateId()
+        private val CAT_PRIVACY_PLUS = InuUtils.generateId()
+        private val CAT_ISLAMIC = InuUtils.generateId()
+        private val CAT_PROXY = InuUtils.generateId()
+        private val CAT_FAVORITES = InuUtils.generateId()
         private val BUTTON_WHATS_NEW = InuUtils.generateId()
 
         @JvmField

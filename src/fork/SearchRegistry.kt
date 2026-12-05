@@ -93,6 +93,7 @@ object SearchRegistry {
             Schemas.MEDIA.page,
             Schemas.PRIVACY.page,
             Schemas.CHAT_HELPERS.page,
+            Schemas.PRIVACY_LOCKS.page,
             desu.inugram.ui.settings.ToolsSchema.TOOLS.page,
             desu.inugram.ui.settings.ToolsSchema.LOCKS.page,
             desu.inugram.ui.settings.ToolsSchema.PRIVACY_PLUS.page,

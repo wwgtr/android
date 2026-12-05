@@ -24,17 +24,89 @@ import java.io.File
 class CallRecordingsActivity : SettingsPageActivity() {
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuCallRecordings)
 
+    private val dateFormat = java.text.SimpleDateFormat("yyyy/MM/dd  HH:mm", java.util.Locale.getDefault())
+
+    private fun peerObject(meta: org.json.JSONObject?): org.telegram.tgnet.TLObject? {
+        val peer = meta?.optLong("peer") ?: return null
+        val c = org.telegram.messenger.MessagesController.getInstance(currentAccount)
+        return if (peer > 0) c.getUser(peer) else if (peer < 0) c.getChat(-peer) else null
+    }
+
+    private fun durationText(meta: org.json.JSONObject?): String? {
+        val started = meta?.optLong("started") ?: 0L
+        val ended = meta?.optLong("ended") ?: 0L
+        if (started <= 0 || ended <= started) return null
+        return AndroidUtilities.formatShortDuration(((ended - started) / 1000).toInt())
+    }
+
+    // entiny: each recording shows the person's photo, name, username and id, then date, length and size
+    private fun row(file: File): View {
+        val ctx = context!!
+        val meta = CallRecorder.meta(file)
+        val peer = peerObject(meta)
+        val textColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText, resourceProvider)
+        val gray = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteGrayText, resourceProvider)
+        val layout = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(AndroidUtilities.dp(18f), AndroidUtilities.dp(10f), AndroidUtilities.dp(18f), AndroidUtilities.dp(10f))
+            background = org.telegram.ui.ActionBar.Theme.getSelectorDrawable(false)
+        }
+        val avatar = org.telegram.ui.Components.BackupImageView(ctx).apply { setRoundRadius(AndroidUtilities.dp(24f)) }
+        val drawable = org.telegram.ui.Components.AvatarDrawable()
+        if (peer != null) {
+            drawable.setInfo(currentAccount, peer)
+            avatar.setForUserOrChat(peer, drawable)
+        } else {
+            drawable.setInfo(0L, meta?.optString("name")?.ifEmpty { null } ?: file.nameWithoutExtension, null)
+            avatar.setImageDrawable(drawable)
+        }
+        layout.addView(avatar, android.widget.LinearLayout.LayoutParams(AndroidUtilities.dp(48f), AndroidUtilities.dp(48f)))
+        val column = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(AndroidUtilities.dp(14f), 0, AndroidUtilities.dp(14f), 0)
+        }
+        val name = meta?.optString("name")?.ifEmpty { null } ?: file.nameWithoutExtension.replace('_', ' ')
+        column.addView(android.widget.TextView(ctx).apply {
+            text = (if (meta?.optBoolean("group") == true) "👥 " else "📞 ") + name
+            setTextColor(textColor)
+            textSize = 16f
+            typeface = AndroidUtilities.bold()
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        val idLine = listOfNotNull(
+            meta?.optString("username")?.takeIf { it.isNotEmpty() }?.let { "@$it" },
+            meta?.optLong("peer")?.takeIf { it != 0L }?.let { "ID " + kotlin.math.abs(it) },
+        ).joinToString("  ·  ")
+        if (idLine.isNotEmpty()) column.addView(android.widget.TextView(ctx).apply {
+            text = idLine
+            setTextColor(gray)
+            textSize = 13f
+            isSingleLine = true
+        })
+        column.addView(android.widget.TextView(ctx).apply {
+            text = listOfNotNull(dateFormat.format(java.util.Date(meta?.optLong("started")?.takeIf { it > 0 } ?: file.lastModified())), durationText(meta), AndroidUtilities.formatFileSize(file.length())).joinToString("  ·  ")
+            setTextColor(gray)
+            textSize = 13f
+            isSingleLine = true
+        })
+        layout.addView(column, android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        layout.addView(android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.play_mini_video)
+            setColorFilter(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_featuredStickers_addButton, resourceProvider))
+        })
+        return layout
+    }
+
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val files = CallRecorder.recordings()
         if (files.isEmpty()) {
             items.add(UItem.asShadow(LocaleController.getString(R.string.InuCallRecordingsEmpty)))
             return
         }
-        items.add(UItem.asHeader(LocaleController.getString(R.string.InuCallRecordings)))
-        files.forEachIndexed { i, f ->
-            val title = f.nameWithoutExtension.replace('_', ' ')
-            items.add(UItem.asButton(ROW_BASE + i, R.drawable.msg_voicechat, title, AndroidUtilities.formatFileSize(f.length())))
-        }
+        items.add(UItem.asHeader(LocaleController.formatString(R.string.InuCallRecordingsCount, files.size)))
+        files.forEachIndexed { i, f -> items.add(UItem.asCustom(ROW_BASE + i, row(f))) }
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuCallRecordingsInfo)))
     }
 
@@ -76,6 +148,25 @@ class CallRecordingsActivity : SettingsPageActivity() {
         files.forEachIndexed { i, f -> list.add(messageFor(f, i)) }
         val current = list.getOrNull(index) ?: return
         MediaController.getInstance().setPlaylist(list, current, 0)
+        // entiny: the player sheet opens right away instead of playing silently in the background
+        val ctx = parentActivity ?: return
+        AndroidUtilities.runOnUIThread({ showDialog(org.telegram.ui.Components.AudioPlayerAlert(ctx, resourceProvider)) }, 150)
+    }
+
+    private fun details(file: File): String {
+        val meta = CallRecorder.meta(file)
+        val peer = meta?.optLong("peer") ?: 0L
+        val lines = ArrayList<String>()
+        meta?.optString("name")?.takeIf { it.isNotEmpty() }?.let { lines.add(it) }
+        meta?.optString("username")?.takeIf { it.isNotEmpty() }?.let { lines.add("@$it") }
+        if (peer != 0L) lines.add("ID " + kotlin.math.abs(peer))
+        if (peer > 0) {
+            val c = org.telegram.messenger.MessagesController.getInstance(currentAccount)
+            val about = c.getUserFull(peer)?.about
+            if (!about.isNullOrBlank()) lines.add(about) else c.getUser(peer)?.let { c.loadFullUser(it, classGuid, false) }
+        }
+        durationText(meta)?.let { lines.add(it) }
+        return lines.joinToString("\n")
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -92,7 +183,8 @@ class CallRecordingsActivity : SettingsPageActivity() {
             LocaleController.getString(R.string.Delete),
         )
         AlertDialog.Builder(ctx, resourceProvider)
-            .setTitle(file.nameWithoutExtension.replace('_', ' '))
+            .setTitle(CallRecorder.meta(file)?.optString("name")?.ifEmpty { null } ?: file.nameWithoutExtension.replace('_', ' '))
+            .setMessage(details(file))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> play(index)
@@ -109,12 +201,12 @@ class CallRecordingsActivity : SettingsPageActivity() {
                     }
                     5 -> showInputDialog(this, LocaleController.getString(R.string.InuCallRecordingRename), null, file.nameWithoutExtension) { text ->
                         val name = text.trim().replace(Regex("[\\\\/:*?\"<>|]"), "").ifEmpty { return@showInputDialog false }
-                        file.renameTo(File(file.parentFile, "$name.m4a"))
+                        CallRecorder.rename(file, name)
                         listView?.adapter?.update(true)
                         true
                     }
                     else -> {
-                        file.delete()
+                        CallRecorder.delete(file)
                         listView?.adapter?.update(true)
                     }
                 }

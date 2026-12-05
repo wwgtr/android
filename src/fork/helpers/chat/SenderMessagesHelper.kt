@@ -48,12 +48,34 @@ object SenderMessagesHelper {
 
     private fun clientFiltered(category: Category) = category == Category.STICKERS || category == Category.TEXT
 
+    @Volatile
+    var lastError: String? = null
+        private set
+
+    // entiny: members seen only through a group are "min" peers without an access hash; the search then has to name them through the message they sent
+    private fun senderPeer(controller: MessagesController, peer: TLRPC.InputPeer, senderId: Long, messageId: Int): TLRPC.InputPeer? {
+        if (senderId > 0) {
+            val user = controller.getUser(senderId)
+            if (messageId > 0 && (user == null || user.min || user.access_hash == 0L)) {
+                return TLRPC.TL_inputPeerUserFromMessage().apply { this.peer = peer; msg_id = messageId; user_id = senderId }
+            }
+        } else if (senderId < 0) {
+            val chat = controller.getChat(-senderId)
+            if (messageId > 0 && (chat == null || chat.min || chat.access_hash == 0L)) {
+                return TLRPC.TL_inputPeerChannelFromMessage().apply { this.peer = peer; msg_id = messageId; channel_id = -senderId }
+            }
+        }
+        return controller.getInputPeer(senderId)
+    }
+
     @JvmStatic
-    fun load(account: Int, dialogId: Long, senderId: Long, category: Category, offsetId: Int, onResult: (Page?) -> Unit) {
+    fun load(account: Int, dialogId: Long, senderId: Long, messageId: Int, category: Category, offsetId: Int, onResult: (Page?) -> Unit) {
         val controller = MessagesController.getInstance(account)
         val peer = controller.getInputPeer(dialogId)
-        val from = controller.getInputPeer(senderId)
+        val from = peer?.let { senderPeer(controller, it, senderId, messageId) }
+        lastError = null
         if (peer == null || from == null) {
+            lastError = "PEER"
             onResult(null)
             return
         }
@@ -67,9 +89,10 @@ object SenderMessagesHelper {
             request.filter = filterOf(category)
             request.limit = PAGE_SIZE
             request.offset_id = offset
-            ConnectionsManager.getInstance(account).sendRequest(request) { response, _ ->
+            ConnectionsManager.getInstance(account).sendRequest(request) { response, error ->
                 val messages = response as? TLRPC.messages_Messages
                 if (messages == null) {
+                    lastError = error?.text
                     AndroidUtilities.runOnUIThread { onResult(if (collected.isEmpty()) null else Page(collected, offset, true)) }
                     return@sendRequest
                 }

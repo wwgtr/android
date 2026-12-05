@@ -3153,4 +3153,12 @@
     <string name="InuVoiceVideoSaved">انحفظ الفيديو بالتنزيلات/entinyGram</string>
     <string name="InuVoiceVideoSubtitles">ترجمة نصية من التفريغ</string>
     <string name="InuVoiceVideoSubtitlesInfo">إذا البصمة متفرّغة، كلامها يطلع كترجمة</string>
+    <string name="InuCallRecordingsCount">التسجيلات (%1$d)</string>
+    <string name="InuGroupBiometric">قفل المحادثات والبصمة</string>
+    <string name="InuMainGroupChats">المحادثات والوسائط</string>
+    <string name="InuMainGroupConnection">الاتصال</string>
+    <string name="InuMainGroupLook">الشكل</string>
+    <string name="InuMainGroupPrivacy">الخصوصية والأمان</string>
+    <string name="InuMainGroupSystem">النظام</string>
+    <string name="InuMainGroupTools">الأدوات</string>
 </resources>
