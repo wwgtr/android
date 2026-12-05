@@ -1,0 +1,42 @@
+diff --git a/TMessagesProj/proguard-rules.pro b/TMessagesProj/proguard-rules.pro
+index 00a3e16..d424070 100644
+--- a/TMessagesProj/proguard-rules.pro
++++ b/TMessagesProj/proguard-rules.pro
+@@ -125,4 +125,9 @@
+ 
+ # Use -keep to explicitly keep any other classes shrinking would remove
+ #-dontoptimize
+-#-dontobfuscate
+\ No newline at end of file
++#-dontobfuscate
++# entiny: gomobile bindings for the in-app warp tunnel are reached by reflection and from JNI
++-keep class inuwarp.** { *; }
++-keep class go.** { *; }
++-dontwarn inuwarp.**
++-dontwarn go.**
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index 33e6fc4..a280722 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -741,7 +741,7 @@ public class ConnectionsManager extends BaseController {
+             }
+         }
+         if (desu.inugram.helpers.proxy.CensorshipHelper.isTunnelActive()) {
+-            native_setProxySettings(currentAccount, desu.inugram.helpers.proxy.CensorshipHelper.tunnelHost(), desu.inugram.helpers.proxy.CensorshipHelper.tunnelPort(), "", "", desu.inugram.helpers.proxy.CensorshipHelper.tunnelSecret());
++            native_setProxySettings(currentAccount, desu.inugram.helpers.proxy.CensorshipHelper.tunnelHost(), desu.inugram.helpers.proxy.CensorshipHelper.tunnelPort(), desu.inugram.helpers.proxy.CensorshipHelper.tunnelUser(), desu.inugram.helpers.proxy.CensorshipHelper.tunnelPassword(), desu.inugram.helpers.proxy.CensorshipHelper.tunnelSecret());
+         }
+         String installer = "";
+         try {
+diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
+index d3eb236..2f1ec33 100644
+--- a/TMessagesProj_App/build.gradle
++++ b/TMessagesProj_App/build.gradle
+@@ -22,6 +22,8 @@ configurations {
+ dependencies {
+     implementation project(':TMessagesProj')
+     implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
++    // entiny: the in-app warp tunnel, built from warp/ by CI; the build works without it and the feature reports itself missing
++    implementation fileTree(dir: 'libs', include: ['inuwarp*.aar'])
+     implementation 'androidx.core:core:1.16.0'
+     if (!rootProject.ext.inuPluginless) {
+         implementation 'androidx.profileinstaller:profileinstaller:1.4.1'

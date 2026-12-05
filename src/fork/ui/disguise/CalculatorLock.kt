@@ -41,6 +41,7 @@ object CalculatorLock {
     }
 
     fun onResume(activity: Activity) {
+        syncLauncherOnce()
         if (!isActive()) {
             remove()
             return
@@ -56,6 +57,16 @@ object CalculatorLock {
     fun preview(activity: Activity) {
         unlocked = false
         show(activity)
+    }
+
+    @JvmStatic
+    fun isShowing(): Boolean = overlay?.parent != null
+
+    private fun unlockNow(activity: Activity) {
+        unlocked = true
+        remove()
+        // entiny: the telegram lock under the calculator held its fingerprint prompt back, ask now that it is visible
+        AndroidUtilities.runOnUIThread({ (activity as? org.telegram.ui.LaunchActivity)?.inu_retryFingerprint() }, 250)
     }
 
     private fun remove() {
@@ -135,9 +146,8 @@ object CalculatorLock {
                 }
                 "=" -> {
                     if (expression.isNotEmpty() && expression.all { it.isDigit() } && CalculatorGate.matches(expression)) {
-                        unlocked = true
                         expression = ""
-                        remove()
+                        unlockNow(activity)
                         return
                     }
                     val normalized = expression.replace('×', '*').replace('÷', '/').replace('−', '-')
@@ -167,6 +177,12 @@ object CalculatorLock {
                     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     press(key)
                 }
+                // entiny: a long press on = asks for the fingerprint, invisible to anyone who only sees a calculator
+                if (key == "=") setOnLongClickListener {
+                    if (!InuConfig.CALC_BIOMETRIC.value || activity !is androidx.fragment.app.FragmentActivity || !desu.inugram.helpers.security.BiometricHelper.canAuthenticate()) return@setOnLongClickListener false
+                    desu.inugram.helpers.security.BiometricHelper.gate(activity, true) { unlockNow(activity) }
+                    true
+                }
             }
             val params = GridLayout.LayoutParams(GridLayout.spec(i / 4, 1f), GridLayout.spec(i % 4, 1f)).apply {
                 width = 0
@@ -180,6 +196,30 @@ object CalculatorLock {
         container.requestFocus()
         AndroidUtilities.hideKeyboard(root.findFocus())
         overlay = container
+    }
+
+    private var launcherChecked = false
+
+    // entiny: turning the calculator off, or a state left over from an older build, brings the normal name and icon back
+    fun restoreLauncher() {
+        if (InuConfig.CALC_LAUNCHER.value) InuConfig.CALC_LAUNCHER.value = false
+        if (aliasEnabled()) applyLauncher(false)
+    }
+
+    fun syncLauncherOnce() {
+        if (launcherChecked) return
+        launcherChecked = true
+        if ((!InuConfig.CALCULATOR_DISGUISE.value || !InuConfig.CALC_LAUNCHER.value) && aliasEnabled()) restoreLauncher()
+    }
+
+    @JvmStatic
+    fun ownsLauncher(): Boolean = InuConfig.CALCULATOR_DISGUISE.value && InuConfig.CALC_LAUNCHER.value && aliasEnabled()
+
+    private fun aliasEnabled(): Boolean = try {
+        val ctx = ApplicationLoader.applicationContext
+        ctx.packageManager.getComponentEnabledSetting(ComponentName(ctx.packageName, ALIAS)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    } catch (_: Throwable) {
+        false
     }
 
     // entiny: swaps the launcher entry to the calculator alias; the previous icon comes back when it is turned off

@@ -467,6 +467,30 @@ object InuConfig {
     @JvmField
     val LEAK_GUARD = BoolItem("leak_guard", false)
 
+    // entiny: on by default because the user asked for telegram to reach its servers by itself when blocked; it only acts after a long stuck connect
+    @JvmField
+    val SMART_CONNECT = BoolItem("smart_connect", true)
+
+    @JvmField
+    val WARP_ENABLED = BoolItem("warp_enabled", false)
+
+    @JvmField
+    val WARP_MODE = IntItem("warp_mode", 0)
+
+    @JvmField
+    val CALC_BIOMETRIC = BoolItem("calc_biometric", true)
+
+    // entiny: the badge icon next to the owner's name collided with the premium emoji status, so it is opt-in and the text tag carries the mark
+    @JvmField
+    val DEV_BADGE_ICON = BoolItem("dev_badge_icon", false)
+
+    @JvmField
+    val SECRET_HIDE_BIOMETRIC = BoolItem("secret_hide_biometric", false)
+
+    // entiny: one-time switch so interface animations come back once after the build that lost them
+    @JvmField
+    val MOTION_RESTORED = BoolItem("motion_restored", false, exportable = false)
+
     @JvmField
     val SHOW_ALL_RECENT_STICKERS = BoolItem("show_all_recent_stickers", true)
 

@@ -9,39 +9,65 @@ import desu.inugram.ui.showInputDialog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.messenger.SharedConfig
+import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UItem
+import org.telegram.ui.PasscodeActivity
 import org.telegram.ui.Components.UniversalAdapter
 
-// entiny: settings for the duress passcode, which only works while a telegram passcode is set
+// entiny: a guided page: what the duress code is, the three steps it needs with their state, and where and when to type it
 class DuressSettingsActivity : SettingsPageActivity() {
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuDuress)
 
+    private fun mark(done: Boolean): String = LocaleController.getString(if (done) R.string.InuDuressStepDone else R.string.InuDuressStepTodo)
+
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
-        if (SharedConfig.passcodeHash.isEmpty()) items.add(UItem.asShadow(LocaleController.getString(R.string.InuDuressNeedPasscode)))
-        items.add(UItem.asHeader(LocaleController.getString(R.string.InuDuress)))
-        items.add(UItem.asButton(ROW_CODE, R.drawable.msg_permissions, LocaleController.getString(R.string.InuDuressCode),
-            LocaleController.getString(if (DuressHelper.hasCode()) R.string.InuCalculatorCodeSet else R.string.InuToolsNotSet)))
-        items.add(UItem.asButton(ROW_CHATS, R.drawable.msg_delete, LocaleController.getString(R.string.InuDuressChats),
-            DuressHelper.getTargets(currentAccount).size.toString()))
-        if (DuressHelper.hasCode()) items.add(UItem.asButton(ROW_REMOVE, R.drawable.msg_clear, LocaleController.getString(R.string.InuDuressRemove)).red())
-        items.add(UItem.asShadow(LocaleController.getString(R.string.InuDuressInfo)))
+        val hasPasscode = SharedConfig.passcodeHash.isNotEmpty()
+        val hasCode = DuressHelper.hasCode()
+        val targets = DuressHelper.getTargets(currentAccount).size
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuDuressWhat)))
+        items.add(UItem.asHeader(LocaleController.getString(if (DuressHelper.isArmed() && hasPasscode) R.string.InuDuressReady else R.string.InuDuressNotReady)))
+        items.add(UItem.asButton(ROW_PASSCODE, R.drawable.msg_secret, LocaleController.getString(R.string.InuDuressStep1), mark(hasPasscode)))
+        items.add(UItem.asButton(ROW_CODE, R.drawable.msg_permissions, LocaleController.getString(R.string.InuDuressStep2), mark(hasCode)))
+        items.add(UItem.asButton(ROW_CHATS, R.drawable.msg_delete, LocaleController.getString(R.string.InuDuressStep3), if (targets > 0) targets.toString() else mark(false)))
+        if (hasCode) items.add(UItem.asButton(ROW_REMOVE, R.drawable.msg_clear, LocaleController.getString(R.string.InuDuressRemove)).red())
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuDuressWhereWhen)))
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuDuressWipe)))
         items.add(UItem.asCheck(ROW_REVOKE, LocaleController.getString(R.string.InuDuressRevoke)).setChecked(DuressHelper.revoke))
         items.add(UItem.asCheck(ROW_ARCHIVE, LocaleController.getString(R.string.InuDuressArchive)).setChecked(DuressHelper.wipeArchive))
         items.add(UItem.asCheck(ROW_DRAFTS, LocaleController.getString(R.string.InuDuressDrafts)).setChecked(DuressHelper.wipeDrafts))
         items.add(UItem.asCheck(ROW_TOP, LocaleController.getString(R.string.InuDuressTopPeers)).setChecked(DuressHelper.wipeTopPeers))
-        items.add(UItem.asShadow(null))
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuDuressAfter)))
+    }
+
+    private fun askCode() {
+        if (SharedConfig.passcodeHash.isEmpty()) {
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.InuDuressNeedPasscode)).show()
+            return
+        }
+        val pin = SharedConfig.passcodeType == SharedConfig.PASSCODE_TYPE_PIN
+        showInputDialog(
+            this, LocaleController.getString(R.string.InuDuressCode),
+            LocaleController.getString(if (pin) R.string.InuDuressCodeHintPin else R.string.InuDuressCodeHintPassword),
+            inputType = if (pin) InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+        ) { text ->
+            val code = text.trim()
+            // entiny: the lock screen only takes four digits when the telegram passcode is a pin, so a longer duress code could never be typed
+            if (pin && (code.length != 4 || !code.all { it.isDigit() })) return@showInputDialog false
+            if (!pin && code.length < 4) return@showInputDialog false
+            if (SharedConfig.checkPasscode(code)) {
+                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.InuDuressSameAsReal)).show()
+                return@showInputDialog false
+            }
+            DuressHelper.setCode(code)
+            listView?.adapter?.update(true)
+            true
+        }
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (item.id) {
-            ROW_CODE -> showInputDialog(this, LocaleController.getString(R.string.InuDuressCode), LocaleController.getString(R.string.InuDuressCodeHint),
-                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD) { text ->
-                if (text.trim().length < 4) return@showInputDialog false
-                DuressHelper.setCode(text.trim())
-                listView?.adapter?.update(true)
-                true
-            }
+            ROW_PASSCODE -> presentFragment(PasscodeActivity.determineOpenFragment())
+            ROW_CODE -> askCode()
             ROW_CHATS -> presentFragment(DuressChatsActivity())
             ROW_REMOVE -> { DuressHelper.removeCode(); listView?.adapter?.update(true) }
             ROW_REVOKE -> { DuressHelper.revoke = !DuressHelper.revoke; listView?.adapter?.update(true) }
@@ -64,6 +90,7 @@ class DuressSettingsActivity : SettingsPageActivity() {
         private const val ROW_ARCHIVE = 38005
         private const val ROW_DRAFTS = 38006
         private const val ROW_TOP = 38007
+        private const val ROW_PASSCODE = 38008
     }
 }
 

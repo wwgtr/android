@@ -17,7 +17,7 @@ import org.telegram.ui.Components.UniversalAdapter
 class MemberMessagesActivity(private val dialogId: Long, private val senderId: Long) : SettingsPageActivity() {
 
     private val loaded = ArrayList<MessageObject>()
-    private var filter = SenderMessagesHelper.FILTER_ALL
+    private var category = SenderMessagesHelper.Category.ALL
     private var offsetId = 0
     private var exhausted = false
     private var loading = false
@@ -32,7 +32,10 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asHeader(senderName()))
-        items.add(UItem.asButton(ROW_FILTER, LocaleController.getString(R.string.InuSenderMessagesFilter), filterLabel()))
+        for (c in SenderMessagesHelper.Category.entries) {
+            items.add(UItem.asButton(CATEGORY_BASE + c.ordinal, c.iconRes, LocaleController.getString(c.titleRes), if (c == category) "✓" else ""))
+        }
+        items.add(UItem.asHeader(LocaleController.getString(category.titleRes)))
         if (loaded.isEmpty()) {
             items.add(
                 UItem.asShadow(
@@ -41,17 +44,16 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
             )
             return
         }
-        items.add(UItem.asShadow(null))
         loaded.forEachIndexed { index, message ->
-            items.add(UItem.asButton(MESSAGE_BASE + index, preview(message), date(message)))
+            items.add(UItem.asButton(MESSAGE_BASE + index, iconFor(message), preview(message), date(message)))
         }
         if (!exhausted) items.add(UItem.asButton(ROW_MORE, LocaleController.getString(R.string.InuSenderMessagesMore)))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when {
-            item.id == ROW_FILTER -> {
-                filter = (filter + 1) % SenderMessagesHelper.countFilters()
+            item.id >= CATEGORY_BASE && item.id < CATEGORY_BASE + SenderMessagesHelper.Category.entries.size -> {
+                category = SenderMessagesHelper.Category.entries[item.id - CATEGORY_BASE]
                 reload()
             }
 
@@ -75,7 +77,13 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
         if (loading || exhausted) return
         loading = true
         listView?.adapter?.update(true)
-        SenderMessagesHelper.load(currentAccount, dialogId, senderId, filter, "", offsetId) { page ->
+        val requested = category
+        SenderMessagesHelper.load(currentAccount, dialogId, senderId, requested, offsetId) { page ->
+            if (requested != category) {
+                loading = false
+                loadMore()
+                return@load
+            }
             loading = false
             if (page == null) {
                 BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show()
@@ -102,15 +110,18 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
         return chat?.title ?: "ID $senderId"
     }
 
-    private fun filterLabel(): CharSequence = LocaleController.getString(
-        when (filter) {
-            SenderMessagesHelper.FILTER_PHOTO_VIDEO -> R.string.InuSenderFilterMedia
-            SenderMessagesHelper.FILTER_DOCUMENTS -> R.string.InuSenderFilterFiles
-            SenderMessagesHelper.FILTER_LINKS -> R.string.InuSenderFilterLinks
-            SenderMessagesHelper.FILTER_VOICE -> R.string.InuSenderFilterVoice
-            else -> R.string.InuSenderFilterAll
-        },
-    )
+    private fun iconFor(m: MessageObject): Int = when {
+        m.isSticker || m.isAnimatedSticker -> R.drawable.msg_sticker
+        m.isRoundVideo -> R.drawable.msg_camera
+        m.isVoice -> R.drawable.msg_voicechat
+        m.isMusic -> R.drawable.msg_filled_data_music
+        m.isGif -> R.drawable.msg_gif
+        m.isVideo -> R.drawable.msg_videocall
+        m.isPhoto -> R.drawable.msg_photos
+        m.messageOwner?.media is org.telegram.tgnet.TLRPC.TL_messageMediaDocument -> R.drawable.msg_folders
+        m.messageOwner?.media is org.telegram.tgnet.TLRPC.TL_messageMediaWebPage -> R.drawable.msg_link
+        else -> R.drawable.msg_message
+    }
 
     private fun preview(message: MessageObject): CharSequence {
         val text = message.messageOwner?.message?.takeIf { it.isNotBlank() }
@@ -122,7 +133,7 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
         LocaleController.getInstance().getFormatterStats().format(message.messageOwner.date * 1000L)
 
     companion object {
-        private val ROW_FILTER = InuUtils.generateId()
+        private const val CATEGORY_BASE = 27900
         private val ROW_MORE = InuUtils.generateId()
         private const val MESSAGE_BASE = 28000
     }

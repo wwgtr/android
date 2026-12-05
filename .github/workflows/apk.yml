@@ -257,6 +257,9 @@ jobs:
         working-directory: ${{ matrix.worktree }}/TMessagesProj/jni/gram-wallet
         run: rustup target add aarch64-linux-android armv7-linux-androideabi
 
+      - name: Build in-app WARP library
+        run: bash ci/build-warp.sh "${{ matrix.abi }}" "${{ matrix.worktree }}"
+
       - name: Reset ccache stats
         run: ccache -z
 

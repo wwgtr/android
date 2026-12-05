@@ -130,6 +130,12 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE240 | html export, range and filters | active | export a chosen date and time range with presets, only own messages or ones with a word, as one self-contained file or a folder, optionally sealed with a password that the browser opens (2026-12-05) |
 | FE241 | html export, new page | active | header card with counts and participants, sticky toolbar with search highlight, sender filter, date jump and theme switch, sticky day separators, sender colours and initials, linked reply quotes, forwarded and edited marks, reactions, image lightbox, players, file cards, rtl and print layout (2026-12-05) |
 | FE242 | total privacy | active | screenshot block for the whole app or chosen chats, blur until touched, lock on screen off or face down, clipboard auto clear, incognito keyboard, metadata stripping for files, media wipe on exit, hidden phone numbers, generic notifications, wrong passcode limit and new login alert, each with its own switch (2026-12-05) |
+| FE243 | in-app warp and smart connect | active | cloudflare warp runs inside the app as a local socks tunnel (wireguard or obfuscated), and smart connect brings it in when telegram stays stuck connecting; no system vpn (2026-12-05) |
+| FE244 | duress code guide | active | duress page rebuilt as three checked steps with what, where and when, pin length and same-as-real checks (2026-12-05) |
+| FE245 | member messages by type | active | a member's messages split into text, photos, videos, files, music, voice, video messages, gifs, stickers and links (2026-12-05) |
+| FE246 | fingerprint everywhere | active | fingerprint prompts no longer get relocked; long press = on the calculator and an optional fingerprint step for hidden chats, plus a fingerprint entry in extra tools (2026-12-05) |
+| FE247 | file name and extension | active | file dress shows the extension in its own field and sends once per prompt (2026-12-05) |
+| FE248 | developer tag | active | the developer of this build is tagged in group messages and on the profile; the badge icon is opt-in (2026-12-05) |
 
 ### unlocks & restrictions
 

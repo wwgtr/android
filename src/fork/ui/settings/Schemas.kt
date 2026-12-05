@@ -1297,6 +1297,26 @@ object Schemas {
 
     val PROXY = schema("proxy", R.string.InuProxyPage, R.drawable.entiny_proxy) {
         notice(R.string.InuProxyDisclaimer)
+        section(R.string.InuWarpHeader, R.string.InuWarpFooter) {
+            toggle(InuConfig.SMART_CONNECT, R.string.InuSmartConnect, R.string.InuSmartConnectInfo, onChange = { _, _ -> desu.inugram.helpers.proxy.WarpHelper.onSettingsChanged() })
+            toggle(InuConfig.WARP_ENABLED, R.string.InuWarpAlways, R.string.InuWarpAlwaysInfo, onChange = { page, _ -> desu.inugram.helpers.proxy.WarpHelper.onSettingsChanged(); page.refresh() })
+            choice(InuConfig.WARP_MODE, R.string.InuWarpMode, listOf(R.string.InuWarpModeAuto, R.string.InuWarpModePlain, R.string.InuWarpModeHidden), intArrayOf(0, 1, 2), onChange = { _ -> desu.inugram.helpers.proxy.WarpHelper.rescan() })
+            custom(
+                "warp-status", R.string.InuWarpStatus,
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuWarpStatus), desu.inugram.helpers.proxy.WarpHelper.statusText()) },
+                click = { page, _ -> page.refresh() },
+            )
+            custom(
+                "warp-rescan", R.string.InuWarpRescan,
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuWarpRescan)) },
+                click = { page, _ -> desu.inugram.helpers.proxy.WarpHelper.rescan(); page.refresh() },
+            )
+            custom(
+                "warp-reset", R.string.InuWarpReset,
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuWarpReset)) },
+                click = { page, _ -> desu.inugram.helpers.proxy.WarpHelper.resetAccount(); page.refresh() },
+            )
+        }
         section(R.string.InuProxyListHeader) {
             toggle(InuConfig.PROXY_LIST_TOOLS, R.string.InuProxyListTools, R.string.InuProxyListToolsInfo)
             toggle(InuConfig.PROXY_LIST_MENU, R.string.InuProxyListMenu, R.string.InuProxyListMenuInfo)

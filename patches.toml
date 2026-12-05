@@ -3679,3 +3679,18 @@ message = "Gate locked chats on open, mask their previews and drop calls from hi
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T19:00:00+03:00"
 message = "Hook metadata stripping, phone masking, generic notifications and the wrong passcode limit."
+
+[patches."entiny/warp-tunnel.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T20:00:00+03:00"
+message = "Route Telegram through the in-app WARP tunnel with socks credentials."
+
+[patches."entiny/unlock-fixes.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T20:01:00+03:00"
+message = "Keep fingerprint prompts and the calculator launcher from being undone by relocks."
+
+[patches."entiny/dev-tag.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T20:02:00+03:00"
+message = "Show the developer tag in group messages and on the profile."

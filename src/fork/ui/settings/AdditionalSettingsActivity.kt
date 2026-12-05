@@ -82,6 +82,14 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 InuConfig.HIDE_DEV_BADGES.value,
             )
         )
+        items.add(
+            mkTwoLineCheckItem(
+                TOGGLE_DEV_BADGE_ICON,
+                R.string.InuDevBadgeIcon,
+                R.string.InuDevBadgeIconInfo,
+                InuConfig.DEV_BADGE_ICON.value,
+            )
+        )
         items.add(UItem.asShadow(null))
 
         // entiny: server updates are off in this fork, so the update section is hidden
@@ -225,6 +233,11 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 val new = InuConfig.UPDATES_INCLUDE_BETA.toggle()
                 item.checked = new
                 (view as? TextCheckCell)?.isChecked = new
+            }
+
+            TOGGLE_DEV_BADGE_ICON -> {
+                view.updateSettingsCheck(InuConfig.DEV_BADGE_ICON.toggle())
+                BadgeRegistry.refreshCached()
             }
 
             TOGGLE_HIDE_DEV_BADGES -> {
@@ -525,6 +538,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         private val TOGGLE_AUTO_UPDATE_CHECK = InuUtils.generateId()
         private val TOGGLE_UPDATES_INCLUDE_BETA = InuUtils.generateId()
         private val TOGGLE_HIDE_DEV_BADGES = InuUtils.generateId()
+        private val TOGGLE_DEV_BADGE_ICON = InuUtils.generateId()
         private val TOGGLE_LOGS_ENABLED = InuUtils.generateId()
         private val TOGGLE_LOGS_REDACT = InuUtils.generateId()
         private val BUTTON_CHECK_UPDATES = InuUtils.generateId()
@@ -550,6 +564,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 SearchRegistry.Entry("logs-enabled", R.string.InuLogsEnabled, TOGGLE_LOGS_ENABLED),
                 SearchRegistry.Entry("logs-redact", R.string.InuLogsRedact, TOGGLE_LOGS_REDACT),
                 SearchRegistry.Entry("hide-dev-badges", R.string.InuHideDevBadges, TOGGLE_HIDE_DEV_BADGES),
+                SearchRegistry.Entry("dev-badge-icon", R.string.InuDevBadgeIcon, TOGGLE_DEV_BADGE_ICON),
                 SearchRegistry.Entry("updates-include-beta", R.string.InuUpdatesIncludeBeta, TOGGLE_UPDATES_INCLUDE_BETA,
                     visible = { InuConfig.UPDATES_ENABLED.value }),
                 SearchRegistry.Entry("settings-web-links", R.string.InuSettingsWebLinks, TOGGLE_SETTINGS_WEB_LINKS),

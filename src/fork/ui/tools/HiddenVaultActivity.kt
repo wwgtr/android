@@ -37,12 +37,20 @@ class HiddenVaultActivity : SettingsPageActivity() {
             items.add(UItem.asShadow(LocaleController.getString(R.string.InuSecretHideVaultInfo)))
         }
         items.add(UItem.asButton(ROW_CHANGE_CODE, R.drawable.msg_permissions, LocaleController.getString(R.string.InuSecretHideChangeCode)))
-        items.add(UItem.asShadow(null))
+        if (desu.inugram.helpers.security.BiometricHelper.isSupported()) {
+            items.add(UItem.asCheck(ROW_BIOMETRIC, LocaleController.getString(R.string.InuSecretHideBiometric)).setChecked(desu.inugram.InuConfig.SECRET_HIDE_BIOMETRIC.value))
+        }
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuSecretHideBiometricInfo)))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id == ROW_CHANGE_CODE) {
             SecretHideHelper.setCode(this) {}
+            return
+        }
+        if (item.id == ROW_BIOMETRIC) {
+            desu.inugram.InuConfig.SECRET_HIDE_BIOMETRIC.value = !desu.inugram.InuConfig.SECRET_HIDE_BIOMETRIC.value
+            listView?.adapter?.update(true)
             return
         }
         val id = ids().getOrNull(item.id - ROW_BASE) ?: return
@@ -69,5 +77,6 @@ class HiddenVaultActivity : SettingsPageActivity() {
     companion object {
         private const val ROW_BASE = 35000
         private const val ROW_CHANGE_CODE = 34999
+        private const val ROW_BIOMETRIC = 34998
     }
 }

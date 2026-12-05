@@ -27,31 +27,51 @@ object CensorshipHelper {
     fun init() {
         if (InuConfig.LEAK_GUARD.value) installLeakGuard()
         if (InuConfig.ANTICENSOR_WS_TUNNEL.value) startTunnel()
+        WarpHelper.init()
+    }
+
+    private fun wsActive(): Boolean = InuConfig.ANTICENSOR_WS_TUNNEL.value && tunnel?.isRunning == true
+
+    // entiny: the in-app warp tunnel takes precedence over the websocket tunnel when both are up
+    @JvmStatic
+    fun isTunnelActive(): Boolean = WarpHelper.isActive() || wsActive()
+
+    @JvmStatic
+    fun tunnelHost(): String = if (WarpHelper.isActive()) "127.0.0.1" else WsTunnel.HOST
+
+    @JvmStatic
+    fun tunnelPort(): Int = if (WarpHelper.isActive()) WarpHelper.port() else tunnel?.port ?: 0
+
+    @JvmStatic
+    fun tunnelSecret(): String = if (WarpHelper.isActive()) "" else "dd" + secretHex()
+
+    @JvmStatic
+    fun tunnelUser(): String = if (WarpHelper.isActive()) WarpHelper.user() else ""
+
+    @JvmStatic
+    fun tunnelPassword(): String = if (WarpHelper.isActive()) WarpHelper.password() else ""
+
+    @JvmStatic
+    fun tunnelSettings(): ProxySettings = if (WarpHelper.isActive()) {
+        ProxySettings.builder()
+            .setType(ProxySettings.Type.SOCKS5)
+            .setAddress(tunnelHost())
+            .setPort(tunnelPort())
+            .setUser(tunnelUser())
+            .setPassword(tunnelPassword())
+            .build()
+    } else {
+        ProxySettings.builder()
+            .setType(ProxySettings.Type.MTPROTO)
+            .setAddress(tunnelHost())
+            .setPort(tunnelPort())
+            .setSecret(tunnelSecret())
+            .build()
     }
 
     @JvmStatic
-    fun isTunnelActive(): Boolean = InuConfig.ANTICENSOR_WS_TUNNEL.value && tunnel?.isRunning == true
-
-    @JvmStatic
-    fun tunnelHost(): String = WsTunnel.HOST
-
-    @JvmStatic
-    fun tunnelPort(): Int = tunnel?.port ?: 0
-
-    @JvmStatic
-    fun tunnelSecret(): String = "dd" + secretHex()
-
-    @JvmStatic
-    fun tunnelSettings(): ProxySettings = ProxySettings.builder()
-        .setType(ProxySettings.Type.MTPROTO)
-        .setAddress(tunnelHost())
-        .setPort(tunnelPort())
-        .setSecret(tunnelSecret())
-        .build()
-
-    @JvmStatic
     fun onSendRequest(request: TLObject?) {
-        if (request is TLRPC.TL_upload_getFile && request.cdn_supported && isTunnelActive()) {
+        if (request is TLRPC.TL_upload_getFile && request.cdn_supported && wsActive() && !WarpHelper.isActive()) {
             request.cdn_supported = false
         }
     }
@@ -104,7 +124,8 @@ object CensorshipHelper {
         return true
     }
 
-    private fun reapplyProxy() {
+    @JvmStatic
+    fun reapplyProxy() {
         val proxy = SharedConfig.currentProxy
         val enabled = MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false) && proxy != null
         ConnectionsManager.setProxySettings(enabled, proxy?.settings)

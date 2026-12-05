@@ -115,7 +115,7 @@ object BadgeRegistry {
     }
 
     private fun resolveIcon(rawId: Long, current: Long): Long {
-        if (current != 0L && !ownedEmojiIds.contains(current)) {
+        if (current != 0L && !ownedEmojiIds.contains(current) && !desu.inugram.helpers.identity.DevIdentity.isOwnIcon(current)) {
             return current
         }
         // entiny: hide dev badges must clear existing ids, not just stop writing new ones

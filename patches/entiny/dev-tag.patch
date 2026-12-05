@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 057dab4..92e62cb 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -16336,6 +16336,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                     }
+                     adminString = new SpannableStringBuilder(adminLabel);
+                 }
++                final String inu_devTag = desu.inugram.helpers.identity.DevIdentity.devTag(currentUser != null ? currentUser.id : 0L);
++                if (inu_devTag != null) {
++                    adminString = new SpannableStringBuilder(inu_devTag);
++                    isTag = true;
++                }
+             }
+ 
+             int boosts = currentMessageObject.messageOwner.from_boosts_applied;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index f521f10..8f2a410 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -12176,6 +12176,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     }
+                 }
+             }
++            newString2 = desu.inugram.helpers.identity.DevIdentity.decorateStatus(user, newString2);
+             hasCustomPhoto = user.photo != null && user.photo.personal;
+             try {
+                 newString = Emoji.replaceEmoji(newString, nameTextView.getPaint().getFontMetricsInt(), false);

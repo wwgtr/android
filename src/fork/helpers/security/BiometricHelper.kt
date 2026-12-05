@@ -17,6 +17,22 @@ import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 
 object BiometricHelper {
+    @Volatile
+    private var guardUntil = 0L
+
+    @JvmStatic
+    fun beginAuth() {
+        guardUntil = android.os.SystemClock.elapsedRealtime() + 120_000L
+    }
+
+    @JvmStatic
+    fun endAuth() {
+        guardUntil = android.os.SystemClock.elapsedRealtime() + 2_500L
+    }
+
+    @JvmStatic
+    fun isAuthenticating(): Boolean = android.os.SystemClock.elapsedRealtime() < guardUntil
+
     fun canAuthenticate(): Boolean {
         val manager = BiometricManager.from(ApplicationLoader.applicationContext)
         if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS) {
@@ -61,10 +77,12 @@ object BiometricHelper {
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                endAuth()
                 onSuccess.run()
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                endAuth()
                 onCancel?.run()
             }
         })
@@ -77,8 +95,10 @@ object BiometricHelper {
             builder.setNegativeButtonText(LocaleController.getString(R.string.Cancel))
         }
         try {
+            beginAuth()
             prompt.authenticate(builder.build())
         } catch (e: Exception) {
+            endAuth()
             FileLog.e(e)
         }
     }

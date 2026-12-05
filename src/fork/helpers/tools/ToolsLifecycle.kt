@@ -70,7 +70,10 @@ object ToolsLifecycle {
     @JvmStatic
     fun onResume(activity: LaunchActivity) {
         activityRef = java.lang.ref.WeakReference(activity)
-        desu.inugram.ui.disguise.CalculatorLock.onResume(activity)
+        restoreMotionOnce()
+        // entiny: a fingerprint or device-credential prompt pauses the activity; relocking on that resume made every unlock fail
+        val authenticating = desu.inugram.helpers.security.BiometricHelper.isAuthenticating()
+        if (!authenticating) desu.inugram.ui.disguise.CalculatorLock.onResume(activity)
         applyRecents(activity)
         applyOneHand(activity)
         if (InuConfig.PANIC_SHAKE.value || InuConfig.LOCK_FACE_DOWN.value) registerShake(activity) else unregisterShake()
@@ -83,11 +86,31 @@ object ToolsLifecycle {
 
     @JvmStatic
     fun onPause(activity: LaunchActivity) {
-        desu.inugram.ui.disguise.CalculatorLock.onPause()
-        desu.inugram.helpers.security.ChatLockHelper.revokeAll()
+        if (!desu.inugram.helpers.security.BiometricHelper.isAuthenticating()) {
+            desu.inugram.ui.disguise.CalculatorLock.onPause()
+            desu.inugram.helpers.security.ChatLockHelper.revokeAll()
+        }
         unregisterShake()
         UsageTimerHelper.onPause()
         PrivacyPlusHelper.onPause(activity)
+    }
+
+    // entiny: the earlier builds left interface animations off for some users; turn them back on once, later choices stay theirs
+    private fun restoreMotionOnce() {
+        if (InuConfig.MOTION_RESTORED.value) return
+        InuConfig.MOTION_RESTORED.value = true
+        try {
+            org.telegram.messenger.MessagesController.getGlobalMainSettings().edit().putBoolean("view_animations", true).apply()
+            org.telegram.messenger.SharedConfig.setAnimationsEnabled(true)
+            val speed = InuConfig.ANIMATION_SPEED.value
+            if (speed >= 3f || speed <= 0f) {
+                InuConfig.ANIMATION_SPEED.value = 1f
+                desu.inugram.InuHooks.syncAnimationSpeed()
+            }
+            if (org.telegram.messenger.LiteMode.getValue(true) == 0) org.telegram.messenger.LiteMode.setAllFlags(org.telegram.messenger.LiteMode.PRESET_HIGH)
+        } catch (e: Throwable) {
+            org.telegram.messenger.FileLog.e(e)
+        }
     }
 
     private fun registerShake(activity: Activity) {

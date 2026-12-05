@@ -120,6 +120,9 @@ jobs:
           sudo swapon /mnt/swapfile
           free -h
 
+      - name: Build in-app WARP library
+        run: bash ci/build-warp.sh "${{ inputs.abi }}" worktree-pluginless
+
       - name: Install wallet engine Rust targets
         working-directory: worktree-pluginless/TMessagesProj/jni/gram-wallet
         run: rustup target add aarch64-linux-android armv7-linux-androideabi

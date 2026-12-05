@@ -79,7 +79,7 @@ object DevIdentity {
     // entiny: consulted before the downloaded manifest, so the owner and the two channels always carry this build's badge
     @JvmStatic
     fun badgeForUser(user: TLRPC.User?): BadgeRegistry.Badge? {
-        if (user == null || !isDev(user.id)) return null
+        if (user == null || !isDev(user.id) || !desu.inugram.InuConfig.DEV_BADGE_ICON.value) return null
         return badge(devLabel()).takeIf { devLabel().isNotEmpty() }
     }
 
@@ -97,12 +97,25 @@ object DevIdentity {
     @JvmStatic
     fun badgeForId(rawId: Long): BadgeRegistry.Badge? {
         if (rawId == 0L) return null
-        if (rawId > 0 && isDev(rawId)) return badge(devLabel()).takeIf { devLabel().isNotEmpty() }
+        if (rawId > 0 && isDev(rawId)) return if (desu.inugram.InuConfig.DEV_BADGE_ICON.value) badge(devLabel()).takeIf { devLabel().isNotEmpty() } else null
         var id = kotlin.math.abs(rawId)
         if (id > 1_000_000_000_000L) id -= 1_000_000_000_000L
         // entiny: never call MessagesController.getInstance here, it runs inside the controller's constructor and recursed until the stack overflowed
         return channelLabels[id]?.let { badge(it) }
     }
+
+    // entiny: shown where telegram puts an admin title, so the owner reads "developer of this build" in every group
+    @JvmStatic
+    fun devTag(userId: Long): String? = if (isDev(userId)) devLabel().takeIf { it.isNotEmpty() } else null
+
+    @JvmStatic
+    fun decorateStatus(user: TLRPC.User?, status: String?): String? {
+        val tag = devTag(user?.id ?: 0L) ?: return status
+        return if (status.isNullOrEmpty()) tag else "$tag · $status"
+    }
+
+    @JvmStatic
+    fun isOwnIcon(emojiId: Long): Boolean = emojiId == BADGE_EMOJI
 
     @JvmStatic
     fun tintName(paint: TextPaint, message: MessageObject?) {

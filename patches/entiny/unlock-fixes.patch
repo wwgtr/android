@@ -1,0 +1,71 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+index 325aa39..821c085 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+@@ -1384,6 +1384,10 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+         pinAnimator.start();
+     }
+ 
++    public void inu_checkFingerprint() {
++        checkFingerprint();
++    }
++
+     protected void checkFingerprint() {
+         if (dismissing) return;
+         if (Build.VERSION.SDK_INT < 23 || !SharedConfig.appLocked) {
+@@ -1398,12 +1402,14 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+                         @Override
+                         public void onAuthenticationError(int errMsgId, @NonNull CharSequence errString) {
+                             FileLog.d("PasscodeView onAuthenticationError " + errMsgId + " \"" + errString + "\"");
++                            desu.inugram.helpers.security.BiometricHelper.endAuth();
+                             showPin(true);
+                         }
+ 
+                         @Override
+                         public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                             FileLog.d("PasscodeView onAuthenticationSucceeded");
++                            desu.inugram.helpers.security.BiometricHelper.endAuth();
+                             processDone(true);
+                         }
+ 
+@@ -1419,6 +1425,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+                             .setConfirmationRequired(desu.inugram.InuConfig.BIOMETRIC_REQUIRE_CONFIRMATION_PASSCODE.getValue())
+                             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                             .build();
++                    desu.inugram.helpers.security.BiometricHelper.beginAuth();
+                     prompt.authenticate(promptInfo);
+                     showPin(false);
+                 }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index a6cbce6..b61c9e8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -1602,9 +1602,16 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     }
+ 
+     public boolean allowShowFingerprintDialog(PasscodeView passcodeView) {
++        if (desu.inugram.ui.disguise.CalculatorLock.isShowing()) return false;
+         return overlayPasscodeViews.isEmpty() && this.passcodeDialog != null ? passcodeView == this.passcodeDialog.passcodeView : overlayPasscodeViews.get(overlayPasscodeViews.size() - 1) == passcodeView;
+     }
+ 
++    public void inu_retryFingerprint() {
++        if (SharedConfig.appLocked && passcodeDialog != null && passcodeDialog.passcodeView.getVisibility() == View.VISIBLE) {
++            passcodeDialog.passcodeView.inu_checkFingerprint();
++        }
++    }
++
+     private boolean handleIntent(Intent intent, boolean isNew, boolean restore, boolean fromPassword) {
+         return handleIntent(intent, isNew, restore, fromPassword, null, true, false);
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+index 5c890c0..75113c7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+@@ -9,6 +9,7 @@ import org.telegram.messenger.R;
+ 
+ public class LauncherIconController {
+     public static void tryFixLauncherIconIfNeeded() {
++        if (desu.inugram.ui.disguise.CalculatorLock.ownsLauncher()) return;
+         for (LauncherIcon icon : LauncherIcon.values()) {
+             if (isEnabled(icon)) {
+                 return;

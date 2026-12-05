@@ -30,8 +30,19 @@ object FileDressHelper {
     class Dress(val key: String, val originalName: String) {
         var name: String? = null
         var iconPath: String? = null
-        fun shownName(): String = name ?: originalName
+        val originalBase: String = if (originalName.lastIndexOf('.') > 0) originalName.substringBeforeLast('.') else originalName
+        val originalExt: String = if (originalName.lastIndexOf('.') > 0) originalName.substringAfterLast('.') else ""
+        var base: String = originalBase
+        var ext: String = originalExt
     }
+
+    // entiny: one prompt per send; a second picker callback or a stale dialog can no longer send the same files twice
+    private class Session(val items: List<Dress>, val send: Runnable) {
+        var sent = false
+        var dialog: AlertDialog? = null
+    }
+
+    private var openSession: Session? = null
 
     private val pending = ConcurrentHashMap<String, Dress>()
 
@@ -50,10 +61,8 @@ object FileDressHelper {
         val key = keyOf(path, uri) ?: return
         val dress = pending.remove(key) ?: return
         try {
-            dress.name?.trim()?.takeIf { it.isNotEmpty() }?.let { wanted ->
+            dress.name?.trim()?.takeIf { it.isNotEmpty() }?.let { finalName ->
                 val attr = document.attributes.firstOrNull { it is TLRPC.TL_documentAttributeFilename } as? TLRPC.TL_documentAttributeFilename
-                val ext = dress.originalName.substringAfterLast('.', "")
-                val finalName = if (!wanted.contains('.') && ext.isNotEmpty()) "$wanted.$ext" else wanted
                 if (attr != null) attr.file_name = finalName else document.attributes.add(TLRPC.TL_documentAttributeFilename().apply { file_name = finalName })
             }
             dress.iconPath?.let { iconPath ->
@@ -96,18 +105,25 @@ object FileDressHelper {
         paths?.forEach { items.add(Dress(it, displayName(it, null))) }
         uris?.forEach { items.add(Dress(it.toString(), displayName(null, it))) }
         if (items.isEmpty()) return false
-        showList(fragment, items, send)
+        openSession?.dialog?.dismiss()
+        val session = Session(items, send)
+        openSession = session
+        showList(fragment, session)
         return true
     }
 
     // entiny: one card per file, icon on the side and the name editable in place, so nothing hides behind nested dialogs
-    private fun showList(fragment: BaseFragment, items: List<Dress>, send: Runnable) {
+    private fun showList(fragment: BaseFragment, session: Session) {
+        if (session.sent || openSession !== session) return
         val context = fragment.parentActivity ?: return
+        session.dialog?.dismiss()
+        val items = session.items
         val theme = fragment.resourceProvider
         val textColor = Theme.getColor(Theme.key_dialogTextBlack, theme)
         val gray = Theme.getColor(Theme.key_dialogTextGray2, theme)
         val accent = Theme.getColor(Theme.key_featuredStickers_addButton, theme)
         val fields = ArrayList<EditText>()
+        val extFields = ArrayList<EditText>()
         var dialog: AlertDialog? = null
 
         val list = LinearLayout(context).apply {
@@ -137,26 +153,50 @@ object FileDressHelper {
                     }
                 }
                 setOnClickListener {
-                    collect(items, fields)
+                    collect(items, fields, extFields)
                     dialog?.dismiss()
-                    pickIcon(fragment, { path -> dress.iconPath = path; showList(fragment, items, send) }, { showList(fragment, items, send) })
+                    pickIcon(fragment, { path -> dress.iconPath = path; showList(fragment, session) }, { showList(fragment, session) })
                 }
             }
             card.addView(icon, LinearLayout.LayoutParams(AndroidUtilities.dp(56f), AndroidUtilities.dp(56f)))
 
             val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            val nameRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
             val field = EditText(context).apply {
-                setText(dress.shownName())
+                setText(dress.base)
                 setTextColor(textColor)
                 setHintTextColor(gray)
-                hint = dress.originalName
+                hint = dress.originalBase
                 textSize = 15f
                 isSingleLine = true
                 background = null
                 setPadding(0, 0, 0, AndroidUtilities.dp(2f))
             }
             fields.add(field)
-            column.addView(field)
+            nameRow.addView(field, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            nameRow.addView(TextView(context).apply {
+                text = "."
+                setTextColor(gray)
+                textSize = 15f
+            })
+            val extField = EditText(context).apply {
+                setText(dress.ext)
+                setTextColor(accent)
+                setHintTextColor(gray)
+                hint = LocaleController.getString(R.string.InuFileDressExtHint)
+                textSize = 15f
+                isSingleLine = true
+                minWidth = AndroidUtilities.dp(36f)
+                background = Theme.createRoundRectDrawable(AndroidUtilities.dp(6f), Theme.multAlpha(accent, 0.10f))
+                setPadding(AndroidUtilities.dp(6f), AndroidUtilities.dp(2f), AndroidUtilities.dp(6f), AndroidUtilities.dp(2f))
+                filters = arrayOf(android.text.InputFilter.LengthFilter(12))
+            }
+            extFields.add(extField)
+            nameRow.addView(extField, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            column.addView(nameRow)
             val hint = TextView(context).apply {
                 text = LocaleController.getString(if (dress.iconPath != null) R.string.InuFileDressIconSet else R.string.InuFileDressIconHint)
                 setTextColor(if (dress.iconPath != null) accent else gray)
@@ -170,10 +210,10 @@ object FileDressHelper {
                     setImageResource(R.drawable.msg_close)
                     setColorFilter(gray)
                     setOnClickListener {
-                        collect(items, fields)
+                        collect(items, fields, extFields)
                         dress.iconPath = null
                         dialog?.dismiss()
-                        showList(fragment, items, send)
+                        showList(fragment, session)
                     }
                 }
                 card.addView(clear, LinearLayout.LayoutParams(AndroidUtilities.dp(28f), AndroidUtilities.dp(28f)))
@@ -186,18 +226,30 @@ object FileDressHelper {
             .setTitle(LocaleController.getString(R.string.InuFileDressTitle))
             .setView(scroll)
             .setPositiveButton(LocaleController.getString(R.string.Send)) { _, _ ->
-                collect(items, fields)
+                if (session.sent) return@setPositiveButton
+                session.sent = true
+                if (openSession === session) openSession = null
+                collect(items, fields, extFields)
                 for (d in items) if (d.name != null || d.iconPath != null) pending[d.key] = d
-                send.run()
+                session.send.run()
             }
-            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-            .show()
+            .setNegativeButton(LocaleController.getString(R.string.Cancel)) { _, _ ->
+                session.sent = true
+                if (openSession === session) openSession = null
+            }
+            .create()
+        session.dialog = dialog
+        dialog?.show()
     }
 
-    private fun collect(items: List<Dress>, fields: List<EditText>) {
+    private fun collect(items: List<Dress>, fields: List<EditText>, extFields: List<EditText>) {
         items.forEachIndexed { i, d ->
-            val typed = fields.getOrNull(i)?.text?.toString()?.trim().orEmpty()
-            d.name = typed.takeIf { it.isNotEmpty() && it != d.originalName }
+            val base = fields.getOrNull(i)?.text?.toString()?.trim().orEmpty().ifEmpty { d.originalBase }
+            val ext = extFields.getOrNull(i)?.text?.toString()?.trim()?.trimStart('.')?.replace(Regex("[\\\\/:*?\"<>|\\s]"), "").orEmpty()
+            d.base = base
+            d.ext = ext
+            val full = if (ext.isNotEmpty()) "$base.$ext" else base
+            d.name = full.takeIf { it != d.originalName }
         }
     }
 
@@ -223,6 +275,7 @@ object FileDressHelper {
         picker.setAllowSearchImages(false)
         picker.setDelegate(object : PhotoAlbumPickerActivity.PhotoAlbumPickerActivityDelegate {
             override fun didSelectPhotos(photos: ArrayList<SendMessagesHelper.SendingMediaInfo>, notify: Boolean, scheduleDate: Int) {
+                if (picked) return
                 val path = photos.firstOrNull()?.path ?: return
                 picked = true
                 AndroidUtilities.runOnUIThread({ done(path) }, 300)

@@ -49,7 +49,10 @@ object ToolsSchema {
             true
         }
         dialog?.setOnDismissListener {
-            if (!desu.inugram.ui.disguise.CalculatorGate.hasCode()) InuConfig.CALCULATOR_DISGUISE.value = false
+            if (!desu.inugram.ui.disguise.CalculatorGate.hasCode()) {
+                InuConfig.CALCULATOR_DISGUISE.value = false
+                desu.inugram.ui.disguise.CalculatorLock.restoreLauncher()
+            }
             page.refresh()
         }
     }
@@ -69,6 +72,7 @@ object ToolsSchema {
     val TOOLS = schema("extra-tools", R.string.InuExtraTools, R.drawable.msg_customize) {
         section(R.string.InuCalculatorDisguise, R.string.InuCalculatorFooter) {
             toggle(InuConfig.CALCULATOR_DISGUISE, R.string.InuCalculatorDisguise, R.string.InuCalculatorDisguiseInfo, onChange = { page, on ->
+                if (!on) desu.inugram.ui.disguise.CalculatorLock.restoreLauncher()
                 if (on && !desu.inugram.ui.disguise.CalculatorGate.hasCode()) askCalculatorCode(page) else page.refresh()
             })
             custom(
@@ -79,6 +83,7 @@ object ToolsSchema {
             choice(InuConfig.CALC_LOCK_AFTER, R.string.InuCalculatorLockAfter, listOf(R.string.InuCalculatorEveryOpen, R.string.InuMinutes1, R.string.InuMinutes5, R.string.InuMinutes15), intArrayOf(0, 1, 5, 15), visible = { InuConfig.CALCULATOR_DISGUISE.value })
             choice(InuConfig.CALC_THEME, R.string.InuCalculatorTheme, listOf(R.string.InuCalculatorThemeSystem, R.string.InuCalculatorThemeDark, R.string.InuCalculatorThemeLight), intArrayOf(0, 1, 2), visible = { InuConfig.CALCULATOR_DISGUISE.value })
             choice(InuConfig.CALC_ACCENT, R.string.InuCalculatorAccent, listOf(R.string.InuCalculatorAccentOrange, R.string.InuCalculatorAccentBlue, R.string.InuCalculatorAccentGreen, R.string.InuCalculatorAccentPurple), intArrayOf(0, 1, 2, 3), visible = { InuConfig.CALCULATOR_DISGUISE.value })
+            toggle(InuConfig.CALC_BIOMETRIC, R.string.InuCalculatorBiometric, R.string.InuCalculatorBiometricInfo, visible = { InuConfig.CALCULATOR_DISGUISE.value && desu.inugram.helpers.security.BiometricHelper.isSupported() })
             toggle(InuConfig.CALC_LAUNCHER, R.string.InuCalculatorLauncher, R.string.InuCalculatorLauncherInfo, visible = { InuConfig.CALCULATOR_DISGUISE.value }, onChange = { _, on ->
                 desu.inugram.ui.disguise.CalculatorLock.applyLauncher(on)
             })
@@ -90,6 +95,11 @@ object ToolsSchema {
         }
         section(R.string.InuToolsPrivacy) {
             link(R.string.InuDuress, R.drawable.msg_permissions, slug = "duress-open") { desu.inugram.ui.tools.DuressSettingsActivity() }
+            custom(
+                "hidden-vault-open", R.string.InuSecretHideVault,
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_archive_hide, LocaleController.getString(R.string.InuSecretHideVault)) },
+                click = { page, _ -> desu.inugram.helpers.dialogs.SecretHideHelper.openFromSettings(page) },
+            )
             toggle(InuConfig.INTRUDER_SELFIE, R.string.InuIntruderSelfie, R.string.InuIntruderSelfieInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuIntruderLog, R.drawable.msg_photos, visible = { InuConfig.INTRUDER_SELFIE.value }, slug = "intruder-log-open") { IntruderLogActivity() }
             toggle(InuConfig.PANIC_SHAKE, R.string.InuPanicShake, R.string.InuPanicShakeInfo, onChange = { page, _ -> page.refresh() })
