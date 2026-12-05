@@ -85,9 +85,21 @@ object SearchRegistry {
             Schemas.DIALOGS.page,
             Schemas.BOTTOM_TABS.page,
             Schemas.CHATS.page,
+            Schemas.CHATS_INPUT.page,
+            Schemas.CHATS_NAV.page,
+            Schemas.CHATS_LOOK.page,
+            Schemas.CHATS_LINKS.page,
+            Schemas.CHATS_SAFETY.page,
             Schemas.MEDIA.page,
             Schemas.PRIVACY.page,
+            Schemas.CHAT_HELPERS.page,
             desu.inugram.ui.settings.ToolsSchema.TOOLS.page,
+            desu.inugram.ui.settings.ToolsSchema.LOCKS.page,
+            desu.inugram.ui.settings.ToolsSchema.PRIVACY_PLUS.page,
+            desu.inugram.ui.settings.ToolsSchema.PRODUCTIVITY.page,
+            desu.inugram.ui.settings.ToolsSchema.ISLAMIC.page,
+            desu.inugram.ui.settings.ToolsSchema.ADMIN.page,
+            desu.inugram.ui.settings.ToolsSchema.INTERFACE.page,
             Schemas.RESTRICTED.page,
             Schemas.NETWORK.page,
             Schemas.PROXY.page,
@@ -281,6 +293,23 @@ object SearchRegistry {
         val fragment = target.page.factory()
         target.entry?.let { fragment.withHighlight(it.itemId) }
         activity.actionBarLayout.presentFragment(fragment)
+        return true
+    }
+
+    // entiny: the favourites page lists settings by slug and opens them the same way a settings link does
+    fun favouriteCandidates(): List<Pair<String, Int>> = targetBySlug.entries
+        .filter { (_, t) -> (t.entry?.titleRes ?: t.page.titleRes) != 0 }
+        .map { (slug, t) -> slug to (t.entry?.titleRes ?: t.page.titleRes) }
+        .distinctBy { it.first }
+
+    fun titleFor(slug: String): Int = (targetBySlug[slug] ?: collectedTargets[slug])?.let { it.entry?.titleRes ?: it.page.titleRes } ?: 0
+
+    fun open(fragment: org.telegram.ui.ActionBar.BaseFragment, slug: String): Boolean {
+        val target = targetBySlug[slug] ?: collectedTargets[slug] ?: return false
+        if (target.entry?.visible?.invoke() == false) return false
+        val page = target.page.factory()
+        target.entry?.let { page.withHighlight(it.itemId) }
+        fragment.presentFragment(page)
         return true
     }
 

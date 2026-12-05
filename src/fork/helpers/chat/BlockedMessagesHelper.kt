@@ -218,7 +218,8 @@ object BlockedMessagesHelper {
         original: ArrayList<TLRPC.MessageEntity>?,
         text: String?,
     ): ArrayList<TLRPC.MessageEntity>? {
-        if (!shouldSpoil(messageObject) || text.isNullOrEmpty()) return original
+        if (text.isNullOrEmpty()) return original
+        if (!shouldSpoil(messageObject)) return censor(original, text)
 
         val entities = if (original != null) ArrayList(original) else ArrayList()
         val spoiler = TLRPC.TL_messageEntitySpoiler()
@@ -227,6 +228,30 @@ object BlockedMessagesHelper {
         entities.add(spoiler)
 
         return entities
+    }
+
+    @Volatile
+    private var censorKey: Set<String>? = null
+    @Volatile
+    private var censorRegex: Regex? = null
+
+    // entiny: chosen words are covered with telegram's spoiler particles wherever they appear, a tap reveals them
+    private fun censor(original: ArrayList<TLRPC.MessageEntity>?, text: String): ArrayList<TLRPC.MessageEntity>? {
+        if (!desu.inugram.InuConfig.CENSOR_WORDS_ENABLED.value) return original
+        val words = desu.inugram.InuConfig.CENSOR_WORDS.value
+        if (words.isEmpty()) return original
+        if (censorKey != words) {
+            censorKey = words
+            censorRegex = Regex(words.filter { it.isNotBlank() }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it.trim()) }, RegexOption.IGNORE_CASE)
+        }
+        val regex = censorRegex ?: return original
+        var entities: ArrayList<TLRPC.MessageEntity>? = null
+        for (m in regex.findAll(text)) {
+            if (m.value.isEmpty()) continue
+            if (entities == null) entities = if (original != null) ArrayList(original) else ArrayList()
+            entities.add(TLRPC.TL_messageEntitySpoiler().apply { offset = m.range.first; length = m.value.length })
+        }
+        return entities ?: original
     }
 
     private class VisibleState {

@@ -73,7 +73,10 @@ object ToolsLifecycle {
         restoreMotionOnce()
         // entiny: a fingerprint or device-credential prompt pauses the activity; relocking on that resume made every unlock fail
         val authenticating = desu.inugram.helpers.security.BiometricHelper.isAuthenticating()
-        if (!authenticating) desu.inugram.ui.disguise.CalculatorLock.onResume(activity)
+        if (!authenticating) {
+            desu.inugram.ui.disguise.CalculatorLock.onResume(activity)
+            desu.inugram.ui.disguise.FakeCrashLock.onResume(activity)
+        }
         applyRecents(activity)
         applyOneHand(activity)
         if (InuConfig.PANIC_SHAKE.value || InuConfig.LOCK_FACE_DOWN.value) registerShake(activity) else unregisterShake()
@@ -88,6 +91,7 @@ object ToolsLifecycle {
     fun onPause(activity: LaunchActivity) {
         if (!desu.inugram.helpers.security.BiometricHelper.isAuthenticating()) {
             desu.inugram.ui.disguise.CalculatorLock.onPause()
+            desu.inugram.ui.disguise.FakeCrashLock.onPause()
             desu.inugram.helpers.security.ChatLockHelper.revokeAll()
         }
         unregisterShake()

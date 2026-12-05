@@ -1,0 +1,23 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index 80aa493..d133c37 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -149,6 +149,18 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+ 
+     private native void stopRecord();
+ 
++    public int inu_startRecord(String path, int sampleRate) {
++        return startRecord(path, sampleRate);
++    }
++
++    public int inu_writeFrame(ByteBuffer frame, int len) {
++        return writeFrame(frame, len);
++    }
++
++    public void inu_stopRecord() {
++        stopRecord();
++    }
++
+     public static native boolean cropOpusFile(String source, String destination, long startMs, long endMs);
+ 
+     public static native boolean joinOpusFiles(String file1, String file2, String dest);

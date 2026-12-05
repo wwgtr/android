@@ -198,6 +198,8 @@ object ChatHelper {
     const val OPTION_EXPORT_IMAGE = 541
     const val OPTION_AUTO_REACT_MEMBER = 542
     const val OPTION_MEMBER_MESSAGES = 543
+    const val OPTION_SEND_AS_VOICE = 544
+    const val OPTION_VOICE_VIDEO = 545
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -573,6 +575,18 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuExportImage))
             options.add(OPTION_EXPORT_IMAGE)
             icons.add(R.drawable.msg_gallery)
+        }
+
+        if (InuConfig.SEND_AS_VOICE.value && !noforwards && desu.inugram.helpers.media.VoiceNoteHelper.canConvert(selectedObject)) {
+            items.add(LocaleController.getString(R.string.InuVoiceConvert))
+            options.add(OPTION_SEND_AS_VOICE)
+            icons.add(R.drawable.msg_voicechat)
+        }
+
+        if (InuConfig.VOICE_VIDEO.value && !noforwards && (selectedObject.isVoice || selectedObject.isMusic) && desu.inugram.helpers.media.VoiceNoteHelper.sourcePath(selectedObject) != null) {
+            items.add(LocaleController.getString(R.string.InuVoiceVideo))
+            options.add(OPTION_VOICE_VIDEO)
+            icons.add(R.drawable.msg_videocall)
         }
 
         if (dialogId < 0 && selectedObject.fromChatId != 0L && selectedObject.fromChatId != dialogId && selectedObject.id > 0) {
@@ -1172,6 +1186,12 @@ object ChatHelper {
             }
 
             OPTION_EXPORT_IMAGE -> desu.inugram.helpers.tools.MessageImageExporter.prompt(activity, selectedObject, selectedObjectGroup)
+
+            OPTION_SEND_AS_VOICE -> desu.inugram.helpers.media.VoiceNoteHelper.sourcePath(selectedObject)?.let {
+                desu.inugram.helpers.media.VoiceNoteHelper.prompt(activity, it, selectedObject.dialogId, null)
+            }
+
+            OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)
 
             OPTION_MEMBER_MESSAGES -> activity.presentFragment(desu.inugram.ui.settings.MemberMessagesActivity(selectedObject.dialogId, selectedObject.fromChatId))
 

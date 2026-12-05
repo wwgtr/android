@@ -1,5 +1,6 @@
 package desu.inugram.helpers.tools
 
+import desu.inugram.InuConfig
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -21,58 +22,90 @@ import java.io.FileOutputStream
 
 // entiny: the message is captured exactly as drawn on screen, wallpaper, fonts, custom emoji, media and reactions included
 object MessageImageExporter {
-    private const val SAVE = 0
-    private const val SAVE_JPG = 1
-    private const val SHARE = 2
+    private const val PNG_CLEAN = 0
+    private const val PNG_BACKGROUND = 1
+    private const val JPG_BACKGROUND = 2
+    private const val SHARE = 3
 
     fun prompt(activity: ChatActivity, message: MessageObject, group: MessageObject.GroupedMessages?) {
         val ctx = activity.parentActivity ?: return
         val items = arrayOf<CharSequence>(
+            LocaleController.getString(R.string.InuExportImagePngClean),
             LocaleController.getString(R.string.InuExportImagePng),
             LocaleController.getString(R.string.InuExportImageJpg),
             LocaleController.getString(R.string.InuExportImageShare),
         )
+        val withPrevious = android.widget.CheckBox(ctx).apply {
+            text = LocaleController.getString(R.string.InuExportImageWithPrevious)
+            setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextBlack, activity.resourceProvider))
+            setPadding(AndroidUtilities.dp(4f), 0, 0, 0)
+        }
+        val holder = android.widget.FrameLayout(ctx).apply {
+            setPadding(AndroidUtilities.dp(20f), AndroidUtilities.dp(4f), AndroidUtilities.dp(20f), 0)
+            addView(withPrevious)
+        }
         AlertDialog.Builder(ctx, activity.resourceProvider)
             .setTitle(LocaleController.getString(R.string.InuExportImage))
+            .setView(holder)
             .setItems(items) { _, which ->
+                val extra = if (withPrevious.isChecked) 5 else 0
                 // entiny: the menu and its dim layer must be gone before the screen is captured
-                AndroidUtilities.runOnUIThread({ export(activity, message, group, which) }, 350)
+                AndroidUtilities.runOnUIThread({ export(activity, message, group, which, extra) }, 350)
             }
             .show()
     }
 
-    private fun export(activity: ChatActivity, message: MessageObject, group: MessageObject.GroupedMessages?, action: Int) {
+    // entiny: cells are drawn again into a scaled canvas, so text, emoji and bubbles come out sharp at 3x instead of a screenshot crop
+    private fun export(activity: ChatActivity, message: MessageObject, group: MessageObject.GroupedMessages?, action: Int, previous: Int) {
         val root = activity.fragmentView ?: return
         val list = activity.chatListView ?: return
-        val ids = group?.messages?.map { it.id }?.toSet() ?: setOf(message.id)
-        val bounds = Rect()
-        val rootPos = IntArray(2).also { root.getLocationInWindow(it) }
-        val cellPos = IntArray(2)
-        for (i in 0 until list.childCount) {
-            val cell = list.getChildAt(i) as? ChatMessageCell ?: continue
-            val obj = cell.messageObject ?: continue
-            if (obj.id !in ids) continue
-            cell.getLocationInWindow(cellPos)
-            val r = Rect(cellPos[0] - rootPos[0], cellPos[1] - rootPos[1], cellPos[0] - rootPos[0] + cell.width, cellPos[1] - rootPos[1] + cell.height)
-            if (bounds.isEmpty) bounds.set(r) else bounds.union(r)
+        val ids = HashSet(group?.messages?.map { it.id } ?: listOf(message.id))
+        val cells = ArrayList<ChatMessageCell>()
+        for (i in 0 until list.childCount) (list.getChildAt(i) as? ChatMessageCell)?.let { if (it.messageObject != null) cells.add(it) }
+        if (previous > 0) {
+            // entiny: older messages sit above the chosen one on screen, so the cells just above it are taken
+            val ordered = cells.sortedBy { it.top }
+            val at = ordered.indexOfFirst { it.messageObject!!.id in ids }
+            if (at > 0) for (k in maxOf(0, at - previous) until at) ids.add(ordered[k].messageObject!!.id)
         }
-        if (bounds.isEmpty) {
+        val chosen = cells.filter { it.messageObject!!.id in ids }.sortedBy { it.top }
+        if (chosen.isEmpty()) {
             BulletinFactory.of(activity).createErrorBulletin(LocaleController.getString(R.string.InuExportImageScroll)).show()
             return
+        }
+        val rootPos = IntArray(2).also { root.getLocationInWindow(it) }
+        val cellPos = IntArray(2)
+        val bounds = Rect()
+        val rects = chosen.map { cell ->
+            cell.getLocationInWindow(cellPos)
+            Rect(cellPos[0] - rootPos[0], cellPos[1] - rootPos[1], cellPos[0] - rootPos[0] + cell.width, cellPos[1] - rootPos[1] + cell.height).also {
+                if (bounds.isEmpty) bounds.set(it) else bounds.union(it)
+            }
         }
         val pad = AndroidUtilities.dp(8f)
         bounds.inset(-pad, -pad)
         if (!bounds.intersect(0, 0, root.width, root.height)) return
+        val scale = InuConfig.MESSAGE_IMAGE_SCALE.value.coerceIn(1, 4).toFloat()
         try {
-            val full = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-            root.draw(Canvas(full))
-            val crop = Bitmap.createBitmap(full, bounds.left, bounds.top, bounds.width(), bounds.height())
-            if (crop != full) full.recycle()
-            val jpg = action == SAVE_JPG
+            val bitmap = Bitmap.createBitmap((bounds.width() * scale).toInt(), (bounds.height() * scale).toInt(), Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.scale(scale, scale)
+            canvas.translate(-bounds.left.toFloat(), -bounds.top.toFloat())
+            if (action == PNG_CLEAN) {
+                chosen.forEachIndexed { i, cell ->
+                    canvas.save()
+                    canvas.translate(rects[i].left.toFloat(), rects[i].top.toFloat())
+                    cell.draw(canvas)
+                    canvas.restore()
+                }
+            } else {
+                root.draw(canvas)
+            }
+            val jpg = action == JPG_BACKGROUND
             val dir = File(ApplicationLoader.applicationContext.filesDir, "cache").apply { mkdirs() }
             val file = File(dir, "message_${message.id}_${System.currentTimeMillis()}." + if (jpg) "jpg" else "png")
-            FileOutputStream(file).use { crop.compress(if (jpg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, if (jpg) 95 else 100, it) }
-            crop.recycle()
+            FileOutputStream(file).use { bitmap.compress(if (jpg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, if (jpg) 95 else 100, it) }
+            bitmap.recycle()
             if (action == SHARE) share(activity, file) else save(activity, file, jpg)
         } catch (e: Throwable) {
             FileLog.e(e)

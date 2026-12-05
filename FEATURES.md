@@ -136,6 +136,16 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE246 | fingerprint everywhere | active | fingerprint prompts no longer get relocked; long press = on the calculator and an optional fingerprint step for hidden chats, plus a fingerprint entry in extra tools (2026-12-05) |
 | FE247 | file name and extension | active | file dress shows the extension in its own field and sends once per prompt (2026-12-05) |
 | FE248 | developer tag | active | the developer of this build is tagged in group messages and on the profile; the badge icon is opt-in (2026-12-05) |
+| FE249 | lock fixes | active | the real passcode is checked before duress and panic codes, the app can lock as soon as you leave it, and the fingerprint button falls back to any enrolled biometric (2026-12-05) |
+| FE250 | hidden chats entry and decoy | active | long press the new chat button for fingerprint or code, a decoy code opens an empty vault, hidden chats stay out of local search (2026-12-05) |
+| FE251 | audio to voice note | active | any audio, video or recording becomes a real voice message with trim and speed, sent here, to chosen chats, or shared to apps (2026-12-05) |
+| FE252 | voice message video | active | a voice message rendered as a 1080x1920 video with blurred backdrop, moving waveform and transcription subtitles, saved to downloads (2026-12-05) |
+| FE253 | message image, sharper | active | message images drawn again at up to 4x, clean png or with background, optionally with the five messages above (2026-12-05) |
+| FE254 | call recordings manager | active | group calls and live streams record too, recordings play in telegram's player, rename, share as voice, only chosen people, auto clean after days (2026-12-05) |
+| FE255 | auto reaction grid and timing | active | emojis picked side by side, several picked at random, random delay and active hours (2026-12-05) |
+| FE256 | hidden words | active | chosen words are covered with spoiler particles in every message (2026-12-05) |
+| FE257 | fake crash lock and favourites | active | a fake "app keeps stopping" cover for the lock screen, and a page of pinned favourite settings (2026-12-05) |
+| FE258 | settings regrouped | active | extra tools, chats and privacy pages split into themed sub-pages (2026-12-05) |
 
 ### unlocks & restrictions
 

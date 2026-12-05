@@ -69,7 +69,7 @@ object ToolsSchema {
         return !ChatObject.isChannelAndNotMegaGroup(chat)
     }
 
-    val TOOLS = schema("extra-tools", R.string.InuExtraTools, R.drawable.msg_customize) {
+    val LOCKS = schema("tools-locks", R.string.InuToolsLocks, R.drawable.msg_secret) {
         section(R.string.InuCalculatorDisguise, R.string.InuCalculatorFooter) {
             toggle(InuConfig.CALCULATOR_DISGUISE, R.string.InuCalculatorDisguise, R.string.InuCalculatorDisguiseInfo, onChange = { page, on ->
                 if (!on) desu.inugram.ui.disguise.CalculatorLock.restoreLauncher()
@@ -110,6 +110,12 @@ object ToolsSchema {
                 onChange = { page -> page.parentActivity?.let { ToolsLifecycle.applyRecents(it) } },
             )
             toggle(InuConfig.CALL_RECORDING, R.string.InuCallRecording, R.string.InuCallRecordingInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.CALL_RECORDING_GROUPS, R.string.InuCallRecordingGroups, R.string.InuCallRecordingGroupsInfo, visible = { InuConfig.CALL_RECORDING.value })
+            toggle(InuConfig.CALL_RECORDING_ONLY_CHOSEN, R.string.InuCallRecordingOnlyChosen, R.string.InuCallRecordingOnlyChosenInfo, visible = { InuConfig.CALL_RECORDING.value }, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuCallRecordingUsers, R.drawable.msg_contacts, value = { count(InuConfig.CALL_RECORDING_USERS) }, visible = { InuConfig.CALL_RECORDING.value && InuConfig.CALL_RECORDING_ONLY_CHOSEN.value }, slug = "call-recording-users-open") {
+                ConfigChatsActivity(InuConfig.CALL_RECORDING_USERS, R.string.InuCallRecordingUsers, R.string.InuCallRecordingOnlyChosenInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
+            }
+            choice(InuConfig.CALL_RECORDING_KEEP_DAYS, R.string.InuCallRecordingKeep, listOf(R.string.InuKeepForever, R.string.InuKeep7, R.string.InuKeep30), intArrayOf(0, 7, 30), visible = { InuConfig.CALL_RECORDING.value })
             link(R.string.InuCallRecordings, R.drawable.msg_voicechat, value = { desu.inugram.helpers.calls.CallRecorder.recordings().size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.CALL_RECORDING.value }, slug = "call-recordings-open") { desu.inugram.ui.tools.CallRecordingsActivity() }
             toggle(InuConfig.LINK_GUARD, R.string.InuLinkGuard, R.string.InuLinkGuardInfo)
             toggle(InuConfig.DANGEROUS_FILE_WARN, R.string.InuDangerousFile, R.string.InuDangerousFileInfo)
@@ -124,6 +130,9 @@ object ToolsSchema {
                 click = { _, _ -> AutoDeleteHelper.maybeRun(force = true) },
             )
         }
+    }
+
+    val PRIVACY_PLUS = schema("tools-privacy-plus", R.string.InuPrivacyPlus, R.drawable.msg_permissions) {
         section(R.string.InuPrivacyPlus, R.string.InuPrivacyPlusFooter) {
             toggle(InuConfig.SECURE_WHOLE_APP, R.string.InuSecureWholeApp, R.string.InuSecureWholeAppInfo)
             toggle(InuConfig.SECURE_CHATS_ENABLED, R.string.InuSecureChats, R.string.InuSecureChatsInfo, visible = { !InuConfig.SECURE_WHOLE_APP.value }, onChange = { page, _ -> page.refresh() })
@@ -135,6 +144,8 @@ object ToolsSchema {
             link(R.string.InuPrivacyBlurChats, R.drawable.msg_photos, value = { if (InuConfig.PRIVACY_BLUR_CHATS.value.isEmpty()) LocaleController.getString(R.string.InuAllChats) else count(InuConfig.PRIVACY_BLUR_CHATS) }, visible = { InuConfig.PRIVACY_BLUR.value }, slug = "privacy-blur-chats-open") {
                 ConfigChatsActivity(InuConfig.PRIVACY_BLUR_CHATS, R.string.InuPrivacyBlurChats, R.string.InuPrivacyBlurChatsInfo, R.string.InuAllChats, R.string.InuToolsAddChat)
             }
+            toggle(InuConfig.LOCK_ON_LEAVE, R.string.InuLockOnLeave, R.string.InuLockOnLeaveInfo)
+            toggle(InuConfig.FAKE_CRASH_LOCK, R.string.InuFakeCrashLock, R.string.InuFakeCrashLockInfo)
             toggle(InuConfig.LOCK_ON_SCREEN_OFF, R.string.InuLockScreenOff, R.string.InuLockNeedsPasscode)
             toggle(InuConfig.LOCK_FACE_DOWN, R.string.InuLockFaceDown, R.string.InuLockNeedsPasscode)
             toggle(InuConfig.CLIPBOARD_AUTO_CLEAR, R.string.InuClipboardClear, R.string.InuClipboardClearInfo, onChange = { page, _ -> page.refresh() })
@@ -155,6 +166,9 @@ object ToolsSchema {
             choice(InuConfig.WRONG_PASSCODE_ACTION, R.string.InuWrongPasscodeAction, listOf(R.string.InuWrongPasscodeDuress, R.string.InuWrongPasscodeLogout), intArrayOf(0, 1), visible = { InuConfig.WRONG_PASSCODE_LIMIT.value })
             toggle(InuConfig.NEW_LOGIN_ALERT, R.string.InuNewLoginAlert, R.string.InuNewLoginAlertInfo)
         }
+    }
+
+    val PRODUCTIVITY = schema("tools-productivity", R.string.InuToolsProductivity, R.drawable.msg_customize) {
         section(R.string.InuToolsProductivity) {
             toggle(InuConfig.AWAY_REPLY, R.string.InuAwayReply, R.string.InuAwayReplyInfo, onChange = { page, _ -> page.refresh() })
             textRow("away-text", R.string.InuAwayText, R.string.InuAwayTextHint, InuConfig.AWAY_TEXT, visible = { InuConfig.AWAY_REPLY.value })
@@ -169,7 +183,11 @@ object ToolsSchema {
             link(R.string.InuContactChangesLog, R.drawable.msg_log, visible = { InuConfig.CONTACT_CHANGES.value }, slug = "contact-changes-open") { ContactChangesActivity() }
             toggle(InuConfig.CHAT_STATS, R.string.InuChatStats, R.string.InuChatStatsToggleInfo)
             toggle(InuConfig.FILE_DRESS, R.string.InuFileDress, R.string.InuFileDressInfo)
-            toggle(InuConfig.MESSAGE_IMAGE_EXPORT, R.string.InuMessageImageExport, R.string.InuMessageImageExportInfo)
+            toggle(InuConfig.MESSAGE_IMAGE_EXPORT, R.string.InuMessageImageExport, R.string.InuMessageImageExportInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.MESSAGE_IMAGE_SCALE, R.string.InuMessageImageScale, listOf(R.string.InuScale1, R.string.InuScale2, R.string.InuScale3, R.string.InuScale4), intArrayOf(1, 2, 3, 4), visible = { InuConfig.MESSAGE_IMAGE_EXPORT.value })
+            toggle(InuConfig.SEND_AS_VOICE, R.string.InuSendAsVoiceSetting, R.string.InuSendAsVoiceSettingInfo)
+            toggle(InuConfig.VOICE_VIDEO, R.string.InuVoiceVideo, R.string.InuVoiceVideoInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.VOICE_VIDEO_SUBTITLES, R.string.InuVoiceVideoSubtitles, R.string.InuVoiceVideoSubtitlesInfo, visible = { InuConfig.VOICE_VIDEO.value })
             toggle(InuConfig.FOCUS_MODE, R.string.InuFocusMode, R.string.InuFocusModeInfo, onChange = { page, on -> if (!on) FocusModeHelper.stop(); page.refresh() })
             link(R.string.InuFocusChats, R.drawable.msg_pin, value = { count(InuConfig.FOCUS_CHATS) }, visible = { InuConfig.FOCUS_MODE.value }, slug = "focus-chats-open") {
                 ConfigChatsActivity(InuConfig.FOCUS_CHATS, R.string.InuFocusChats, R.string.InuFocusModeInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
@@ -190,6 +208,9 @@ object ToolsSchema {
                 build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuUsageTodayTitle), UsageTimerHelper.todayLabel()) },
             )
         }
+    }
+
+    val ISLAMIC = schema("tools-islamic", R.string.InuToolsIslamic, R.drawable.msg_calendar2) {
         section(R.string.InuToolsIslamic) {
             link(R.string.InuAdhkarMorning, R.drawable.msg_message, slug = "adhkar-morning-open") { AdhkarActivity(false) }
             link(R.string.InuAdhkarEvening, R.drawable.menu_night_mode_24, slug = "adhkar-evening-open") { AdhkarActivity(true) }
@@ -200,6 +221,9 @@ object ToolsSchema {
             toggle(InuConfig.DAILY_VERSE, R.string.InuDailyVerse, R.string.InuDailyVerseInfo)
             toggle(InuConfig.OCCASIONS_NOTIFY, R.string.InuOccasionsNotify, R.string.InuOccasionsNotifyInfo)
         }
+    }
+
+    val ADMIN = schema("tools-admin", R.string.InuToolsAdmin, R.drawable.msg_admins) {
         section(R.string.InuToolsAdmin) {
             toggle(InuConfig.POST_TO_CHANNELS, R.string.InuPostToChannels, R.string.InuPostToChannelsInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuPostChannelsList, R.drawable.msg_channel, value = { count(InuConfig.POST_CHANNELS) }, visible = { InuConfig.POST_TO_CHANNELS.value }, slug = "post-channels-open") {
@@ -212,10 +236,31 @@ object ToolsSchema {
             }
             toggle(InuConfig.SAVE_CHAT_MEDIA, R.string.InuSaveChatMedia, R.string.InuSaveChatMediaInfo)
         }
+    }
+
+    val INTERFACE = schema("tools-interface", R.string.InuToolsInterface, R.drawable.msg_theme) {
         section(R.string.InuToolsInterface) {
             toggle(InuConfig.ONE_HAND_MODE, R.string.InuOneHand, R.string.InuOneHandInfo, onChange = { page, _ -> page.parentActivity?.let { ToolsLifecycle.applyOneHand(it) }; page.refresh() })
             slider(InuConfig.ONE_HAND_PERCENT, R.string.InuOneHandHeight, 15f, 45f, 5f, format = { "${it.toInt()}%" }, visible = { InuConfig.ONE_HAND_MODE.value }, onReleased = { page -> page.parentActivity?.let { ToolsLifecycle.applyOneHand(it) } })
             toggle(InuConfig.SENDER_COLORS, R.string.InuSenderColors, R.string.InuSenderColorsInfo)
+        }
+    }
+
+    // entiny: the tools are split by kind into their own pages, this page only lists them
+    val TOOLS = schema("extra-tools", R.string.InuExtraTools, R.drawable.msg_customize) {
+        section(R.string.InuExtraTools) {
+            link(R.string.InuFavoriteSettings, R.drawable.msg_fave, value = { InuConfig.SETTINGS_FAVORITES.value.size.takeIf { it > 0 }?.toString() }, slug = "favorite-settings-open") { desu.inugram.ui.tools.FavoriteSettingsActivity() }
+            link(R.string.InuToolsLocks, R.drawable.msg_secret, slug = "tools-locks-open") { SchemaPageActivity(LOCKS) }
+            link(R.string.InuPrivacyPlus, R.drawable.msg_permissions, slug = "tools-privacy-plus-open") { SchemaPageActivity(PRIVACY_PLUS) }
+            link(R.string.InuToolsProductivity, R.drawable.msg_customize, slug = "tools-productivity-open") { SchemaPageActivity(PRODUCTIVITY) }
+            link(R.string.InuToolsIslamic, R.drawable.msg_calendar2, slug = "tools-islamic-open") { SchemaPageActivity(ISLAMIC) }
+            link(R.string.InuToolsAdmin, R.drawable.msg_admins, slug = "tools-admin-open") { SchemaPageActivity(ADMIN) }
+            link(R.string.InuToolsInterface, R.drawable.msg_theme, slug = "tools-interface-open") { SchemaPageActivity(INTERFACE) }
+            custom(
+                "hidden-vault-hub", R.string.InuSecretHideVault,
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_archive_hide, LocaleController.getString(R.string.InuSecretHideVault)) },
+                click = { page, _ -> desu.inugram.helpers.dialogs.SecretHideHelper.openFromSettings(page) },
+            )
         }
     }
 }

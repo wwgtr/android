@@ -480,6 +480,18 @@ object InuConfig {
     @JvmField
     val CALC_BIOMETRIC = BoolItem("calc_biometric", true)
 
+    @JvmField
+    val LOCK_ON_LEAVE = BoolItem("lock_on_leave", true)
+
+    @JvmField
+    val SECRET_HIDE_FAB = BoolItem("secret_hide_fab", true)
+
+    @JvmField
+    val SECRET_HIDE_STRICT = BoolItem("secret_hide_strict", true)
+
+    @JvmField
+    val SECRET_HIDE_DECOY_CODE = StringItem("secret_hide_decoy_code", "", exportable = false)
+
     // entiny: the badge icon next to the owner's name collided with the premium emoji status, so it is opt-in and the text tag carries the mark
     @JvmField
     val DEV_BADGE_ICON = BoolItem("dev_badge_icon", false)
@@ -2616,6 +2628,51 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val MESSAGE_IMAGE_EXPORT = BoolItem("message_image_export", false)
+
+    @JvmField
+    val MESSAGE_IMAGE_SCALE = IntItem("message_image_scale", 3)
+
+    @JvmField
+    val SEND_AS_VOICE = BoolItem("send_as_voice", true)
+
+    @JvmField
+    val SETTINGS_FAVORITES = StringSetItem("settings_favorites", emptySet())
+
+    @JvmField
+    val FAKE_CRASH_LOCK = BoolItem("fake_crash_lock", false)
+
+    @JvmField
+    val CENSOR_WORDS_ENABLED = BoolItem("censor_words_enabled", false)
+
+    @JvmField
+    val CENSOR_WORDS = StringSetItem("censor_words", emptySet())
+
+    @JvmField
+    val AUTO_REACTION_RANDOM_DELAY = BoolItem("auto_reaction_random_delay", false)
+
+    @JvmField
+    val AUTO_REACTION_FROM_HOUR = IntItem("auto_reaction_from_hour", -1)
+
+    @JvmField
+    val AUTO_REACTION_TO_HOUR = IntItem("auto_reaction_to_hour", -1)
+
+    @JvmField
+    val CALL_RECORDING_GROUPS = BoolItem("call_recording_groups", true)
+
+    @JvmField
+    val CALL_RECORDING_ONLY_CHOSEN = BoolItem("call_recording_only_chosen", false)
+
+    @JvmField
+    val CALL_RECORDING_USERS = StringSetItem("call_recording_users", emptySet())
+
+    @JvmField
+    val CALL_RECORDING_KEEP_DAYS = IntItem("call_recording_keep_days", 0)
+
+    @JvmField
+    val VOICE_VIDEO = BoolItem("voice_video", true)
+
+    @JvmField
+    val VOICE_VIDEO_SUBTITLES = BoolItem("voice_video_subtitles", true)
 
     @JvmField
     val CALL_RECORDING = BoolItem("call_recording", false)

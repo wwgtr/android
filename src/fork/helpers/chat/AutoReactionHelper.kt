@@ -52,28 +52,66 @@ object AutoReactionHelper {
         InuConfig.AUTO_REACTION_MEMBERS.value = next
     }
 
+    // entiny: the emojis sit side by side in a grid; several can be picked and one of them is chosen at random for each reaction
     fun pickEmoji(fragment: org.telegram.ui.ActionBar.BaseFragment, allowDefault: Boolean, done: (String?) -> Unit) {
         val ctx = fragment.parentActivity ?: return
-        val labels = ArrayList<CharSequence>()
-        if (allowDefault) labels.add(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactDefaultEmoji))
-        labels.addAll(PRESETS)
-        labels.add(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactOtherEmoji))
-        org.telegram.ui.ActionBar.AlertDialog.Builder(ctx, fragment.resourceProvider)
-            .setTitle(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactChooseEmoji))
-            .setItems(labels.toTypedArray()) { _, which ->
-                val index = if (allowDefault) which - 1 else which
-                when {
-                    allowDefault && which == 0 -> done(null)
-                    index in PRESETS.indices -> done(PRESETS[index])
-                    else -> desu.inugram.ui.showInputDialog(fragment, org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactOtherEmoji), null) { text ->
-                        val e = text.trim()
-                        if (e.isEmpty()) return@showInputDialog false
-                        done(e)
-                        true
-                    }
+        val theme = fragment.resourceProvider
+        val accent = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_featuredStickers_addButton, theme)
+        val selected = LinkedHashSet<String>()
+        val grid = android.widget.GridLayout(ctx).apply {
+            columnCount = 7
+            setPadding(org.telegram.messenger.AndroidUtilities.dp(16f), org.telegram.messenger.AndroidUtilities.dp(8f), org.telegram.messenger.AndroidUtilities.dp(16f), 0)
+        }
+        val size = org.telegram.messenger.AndroidUtilities.dp(42f)
+        for (emoji in PRESETS) {
+            val cell = android.widget.TextView(ctx).apply {
+                text = emoji
+                textSize = 24f
+                gravity = android.view.Gravity.CENTER
+                setOnClickListener {
+                    if (!selected.add(emoji)) selected.remove(emoji)
+                    background = if (selected.contains(emoji)) org.telegram.ui.ActionBar.Theme.createRoundRectDrawable(org.telegram.messenger.AndroidUtilities.dp(10f), org.telegram.ui.ActionBar.Theme.multAlpha(accent, 0.25f)) else null
                 }
             }
-            .show()
+            grid.addView(cell, android.widget.GridLayout.LayoutParams().apply { width = size; height = size })
+        }
+        val hint = android.widget.TextView(ctx).apply {
+            text = org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactPickHint)
+            textSize = 13f
+            setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextGray2, theme))
+            setPadding(org.telegram.messenger.AndroidUtilities.dp(22f), org.telegram.messenger.AndroidUtilities.dp(6f), org.telegram.messenger.AndroidUtilities.dp(22f), 0)
+        }
+        val column = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            addView(grid)
+            addView(hint)
+        }
+        val builder = org.telegram.ui.ActionBar.AlertDialog.Builder(ctx, theme)
+            .setTitle(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactChooseEmoji))
+            .setView(column)
+            .setPositiveButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.OK)) { _, _ ->
+                if (selected.isNotEmpty()) done(selected.joinToString(" "))
+            }
+            .setNeutralButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactOtherEmoji)) { _, _ ->
+                desu.inugram.ui.showInputDialog(fragment, org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactOtherEmoji), null) { text ->
+                    val e = text.trim()
+                    if (e.isEmpty()) return@showInputDialog false
+                    done(e)
+                    true
+                }
+            }
+        if (allowDefault) builder.setNegativeButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuAutoReactDefaultEmoji)) { _, _ -> done(null) }
+        builder.show()
+    }
+
+    private fun pick(raw: String): String = raw.split(' ').filter { it.isNotBlank() }.randomOrNull() ?: raw
+
+    private fun inSchedule(): Boolean {
+        val from = InuConfig.AUTO_REACTION_FROM_HOUR.value
+        val to = InuConfig.AUTO_REACTION_TO_HOUR.value
+        if (from < 0 || to < 0 || from == to) return true
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return if (from < to) hour in from until to else hour >= from || hour < to
     }
 
     fun toggleMember(fragment: org.telegram.ui.ActionBar.BaseFragment, dialogId: Long, userId: Long) {
@@ -96,11 +134,17 @@ object AutoReactionHelper {
         if (!InuConfig.AUTO_REACTION.value) return
         if (message.isOutOwner) return
         val dialogId = message.dialogId
-        val emoji = emojiFor(dialogId, message.fromChatId) ?: return
+        val emoji = emojiFor(dialogId, message.fromChatId)?.let { pick(it) } ?: return
         val messageId = message.id
         if (messageId <= 0) return
+        if (!inSchedule()) return
         if (!allow()) return
-        send(account, dialogId, messageId, emoji)
+        // entiny: a random pause makes the reaction look typed by hand rather than instant
+        if (InuConfig.AUTO_REACTION_RANDOM_DELAY.value) {
+            org.telegram.messenger.AndroidUtilities.runOnUIThread({ send(account, dialogId, messageId, emoji) }, (2_000L..25_000L).random())
+        } else {
+            send(account, dialogId, messageId, emoji)
+        }
     }
 
     private fun targets(): Set<Long> =

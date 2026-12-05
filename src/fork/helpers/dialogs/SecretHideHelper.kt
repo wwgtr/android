@@ -43,6 +43,84 @@ object SecretHideHelper {
         }
     }
 
+    private fun hasDecoy(): Boolean = InuConfig.SECRET_HIDE_DECOY_CODE.value.isNotEmpty()
+
+    private fun matchesDecoy(code: String): Boolean = hasDecoy() && hash("decoy:" + code.trim()) == InuConfig.SECRET_HIDE_DECOY_CODE.value
+
+    // entiny: a second code that opens an empty vault, for when someone makes you open the hidden chats
+    fun setDecoyCode(fragment: BaseFragment, done: () -> Unit) {
+        showInputDialog(
+            fragment, LocaleController.getString(R.string.InuSecretHideDecoy), LocaleController.getString(R.string.InuSecretHideCodeHint),
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+        ) { code ->
+            val c = code.trim()
+            if (c.isEmpty()) {
+                InuConfig.SECRET_HIDE_DECOY_CODE.value = ""
+                done()
+                return@showInputDialog true
+            }
+            if (c.length < 4) return@showInputDialog false
+            if (matches(c)) {
+                BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.InuSecretHideDecoySame)).show()
+                return@showInputDialog false
+            }
+            InuConfig.SECRET_HIDE_DECOY_CODE.value = hash("decoy:$c")
+            done()
+            true
+        }
+    }
+
+    private fun openVault(fragment: BaseFragment, decoy: Boolean) {
+        fragment.presentFragment(HiddenVaultActivity.create(decoy))
+    }
+
+    private fun askCode(fragment: BaseFragment) {
+        showInputDialog(
+            fragment, LocaleController.getString(R.string.InuSecretHideVault), LocaleController.getString(R.string.InuSecretHideCodeHint),
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
+        ) { code ->
+            when {
+                matches(code) -> openVault(fragment, false)
+                matchesDecoy(code) -> openVault(fragment, true)
+                else -> return@showInputDialog false
+            }
+            true
+        }
+    }
+
+    // entiny: long press on the new chat button; the fingerprint opens the vault, cancelling it falls back to the code
+    @JvmStatic
+    fun onFabLongPress(fragment: BaseFragment): Boolean {
+        if (!InuConfig.SECRET_HIDE_FAB.value || !hasCode()) return false
+        val activity = fragment.parentActivity ?: return false
+        if (activity is androidx.fragment.app.FragmentActivity && desu.inugram.helpers.security.BiometricHelper.canAuthenticate()) {
+            desu.inugram.helpers.security.BiometricHelper.gate(activity, true, { openVault(fragment, false) }, { askCode(fragment) })
+        } else {
+            askCode(fragment)
+        }
+        return true
+    }
+
+    // entiny: hidden chats are taken out of the local search results so a name search cannot reveal them
+    @JvmStatic
+    fun filterSearch(account: Int, result: java.util.ArrayList<Any>?, names: java.util.ArrayList<CharSequence>?) {
+        if (result == null || !InuConfig.SECRET_HIDE_STRICT.value) return
+        val hidden = ManualHideHelper.hidden(account)
+        if (hidden.isEmpty()) return
+        for (i in result.indices.reversed()) {
+            val id = when (val o = result[i]) {
+                is org.telegram.tgnet.TLRPC.User -> o.id
+                is org.telegram.tgnet.TLRPC.Chat -> -o.id
+                is org.telegram.tgnet.TLRPC.EncryptedChat -> org.telegram.messenger.DialogObject.makeEncryptedDialogId(o.id.toLong())
+                else -> continue
+            }
+            if (hidden.contains(id)) {
+                result.removeAt(i)
+                if (names != null && i < names.size) names.removeAt(i)
+            }
+        }
+    }
+
     @JvmStatic
     fun hideSelected(fragment: BaseFragment, dialogs: List<Long>) {
         if (dialogs.isEmpty()) return
@@ -62,6 +140,15 @@ object SecretHideHelper {
     // entiny: the code never reaches the server search, the field is cleared before the vault opens
     @JvmStatic
     fun onSearchText(fragment: BaseFragment, field: EditText?, text: String): Boolean {
+        if (text.length >= 4 && matchesDecoy(text)) {
+            AndroidUtilities.runOnUIThread {
+                field?.setText("")
+                AndroidUtilities.hideKeyboard(field)
+                fragment.getActionBar()?.closeSearchField()
+                openVault(fragment, true)
+            }
+            return true
+        }
         if (text.length < 4 || !matches(text)) return false
         AndroidUtilities.runOnUIThread {
             field?.setText("")

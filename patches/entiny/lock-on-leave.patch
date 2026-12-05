@@ -1,0 +1,65 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+index b39e766..1b4f534 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+@@ -3605,7 +3605,7 @@ public class AndroidUtilities {
+         }
+         return SharedConfig.passcodeHash.length() > 0 && wasInBackground &&
+                 (SharedConfig.appLocked ||
+-                        SharedConfig.autoLockIn != 0 && SharedConfig.lastPauseTime != 0 && !SharedConfig.appLocked && (SharedConfig.lastPauseTime + SharedConfig.autoLockIn) <= uptime ||
++                        desu.inugram.helpers.security.PasscodeHelper.autoLockIn() != 0 && SharedConfig.lastPauseTime != 0 && !SharedConfig.appLocked && (SharedConfig.lastPauseTime + desu.inugram.helpers.security.PasscodeHelper.autoLockIn()) <= uptime ||
+                         uptime + 5 < SharedConfig.lastPauseTime);
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+index 821c085..fa711e6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+@@ -1388,6 +1388,10 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+         checkFingerprint();
+     }
+ 
++    public void inu_fingerprintDone() {
++        processDone(true);
++    }
++
+     protected void checkFingerprint() {
+         if (dismissing) return;
+         if (Build.VERSION.SDK_INT < 23 || !SharedConfig.appLocked) {
+@@ -1428,6 +1432,8 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+                     desu.inugram.helpers.security.BiometricHelper.beginAuth();
+                     prompt.authenticate(promptInfo);
+                     showPin(false);
++                } else {
++                    desu.inugram.helpers.security.PasscodeHelper.fingerprintFallback(parentActivity, this);
+                 }
+             } catch (Exception e) {
+                 FileLog.e(e);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index b61c9e8..fafcec4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -1602,7 +1602,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     }
+ 
+     public boolean allowShowFingerprintDialog(PasscodeView passcodeView) {
+-        if (desu.inugram.ui.disguise.CalculatorLock.isShowing()) return false;
++        if (desu.inugram.ui.disguise.CalculatorLock.isShowing() || desu.inugram.ui.disguise.FakeCrashLock.isShowing()) return false;
+         return overlayPasscodeViews.isEmpty() && this.passcodeDialog != null ? passcodeView == this.passcodeDialog.passcodeView : overlayPasscodeViews.get(overlayPasscodeViews.size() - 1) == passcodeView;
+     }
+ 
+@@ -8530,11 +8530,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+                 if (BuildVars.LOGS_ENABLED) {
+                     FileLog.d("schedule app lock in " + 1000);
+                 }
+-            } else if (SharedConfig.autoLockIn != 0) {
++            } else if (desu.inugram.helpers.security.PasscodeHelper.autoLockIn() != 0) {
+                 if (BuildVars.LOGS_ENABLED) {
+-                    FileLog.d("schedule app lock in " + (((long) SharedConfig.autoLockIn) * 1000 + 1000));
++                    FileLog.d("schedule app lock in " + (((long) desu.inugram.helpers.security.PasscodeHelper.autoLockIn()) * 1000 + 1000));
+                 }
+-                AndroidUtilities.runOnUIThread(lockRunnable, ((long) SharedConfig.autoLockIn) * 1000 + 1000);
++                AndroidUtilities.runOnUIThread(lockRunnable, ((long) desu.inugram.helpers.security.PasscodeHelper.autoLockIn()) * 1000 + 1000);
+             }
+         } else {
+             SharedConfig.lastPauseTime = 0;

@@ -35,7 +35,10 @@ object BiometricHelper {
 
     fun canAuthenticate(): Boolean {
         val manager = BiometricManager.from(ApplicationLoader.applicationContext)
-        if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS) {
+        // entiny: the prompt itself accepts weak sensors, so requiring a strong one here left many phones without any fingerprint unlock
+        if (manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS ||
+            manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
+        ) {
             return true
         }
         if (InuConfig.BIOMETRIC_ALLOW_DEVICE_CREDENTIAL.value && Build.VERSION.SDK_INT >= 30) {

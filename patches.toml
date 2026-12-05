@@ -3694,3 +3694,18 @@ message = "Keep fingerprint prompts and the calculator launcher from being undon
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T20:02:00+03:00"
 message = "Show the developer tag in group messages and on the profile."
+
+[patches."entiny/lock-on-leave.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T22:00:00+03:00"
+message = "Lock on leave, fall back to any biometric on the passcode screen, and respect the fake crash cover."
+
+[patches."entiny/hidden-vault-entry.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T22:01:00+03:00"
+message = "Open hidden chats with a long press on the new chat button and keep them out of local search."
+
+[patches."entiny/voice-encoder.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T22:02:00+03:00"
+message = "Expose the opus voice encoder for audio to voice conversion."

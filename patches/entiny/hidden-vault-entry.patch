@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+index 371ba83..9ed09d1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+@@ -1013,6 +1013,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+                 return;
+             }
+             lastLocalSearchId = searchId;
++            desu.inugram.helpers.dialogs.SecretHideHelper.filterSearch(currentAccount, result, names);
+             if (lastGlobalSearchId != searchId) {
+                 searchAdapterHelper.clear();
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index b1cc14d..80d15c0 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -5003,6 +5003,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 DialogsFabHelper.perform(this, DialogsFabHelper.mainAction());
+             }
+         });
++        floatingButton3.setOnLongClickListener(v -> desu.inugram.helpers.dialogs.SecretHideHelper.onFabLongPress(this));
+ 
+         if (!isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+             if (MessagesController.getInstance(currentAccount).getMainSettings().getBoolean("storyhint", true)) {

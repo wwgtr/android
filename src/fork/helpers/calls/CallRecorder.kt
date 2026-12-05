@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
 
 // entiny: both sides of a private call, the mic from the sdk record callback and the peer from the playout loop, mixed to mono aac
 object CallRecorder {
-    private const val BITRATE = 64_000
+    private const val BITRATE = 128_000
     private const val MAX_LAG_FRAMES = 20
 
     private class Frame(val mic: Boolean, val pcm: ShortArray, val rate: Int)
@@ -35,7 +35,17 @@ object CallRecorder {
 
     fun dir(): File = File(ApplicationLoader.applicationContext.filesDir, "call_recordings").apply { mkdirs() }
 
-    fun recordings(): List<File> = dir().listFiles { f -> f.name.endsWith(".m4a") }?.sortedByDescending { it.lastModified() } ?: emptyList()
+    fun recordings(): List<File> {
+        val keepDays = InuConfig.CALL_RECORDING_KEEP_DAYS.value
+        val files = dir().listFiles { f -> f.name.endsWith(".m4a") }?.toMutableList() ?: return emptyList()
+        if (keepDays > 0) {
+            val limit = System.currentTimeMillis() - keepDays * 86_400_000L
+            files.removeAll { f -> (f.lastModified() < limit && !isActive(f)).also { old -> if (old) f.delete() } }
+        }
+        return files.sortedByDescending { it.lastModified() }
+    }
+
+    private fun isActive(f: File): Boolean = session?.let { it.file == f } == true
 
     fun isRecording(): Boolean = session != null
 
@@ -44,7 +54,8 @@ object CallRecorder {
 
     @JvmStatic
     fun onState(service: VoIPService, state: Int) {
-        if (service.groupCall != null) return
+        // entiny: group calls and channel live streams record too, unless that is switched off
+        if (service.groupCall != null && !InuConfig.CALL_RECORDING_GROUPS.value) return
         when (state) {
             VoIPService.STATE_ESTABLISHED -> if (InuConfig.CALL_RECORDING.value && session == null) start(service)
             VoIPService.STATE_ENDED, VoIPService.STATE_HANGING_UP, VoIPService.STATE_FAILED, VoIPService.STATE_BUSY -> stop()
@@ -83,7 +94,8 @@ object CallRecorder {
 
     private fun start(service: VoIPService) {
         val user = service.user
-        val name = (user?.let { UserObject.getUserName(it) } ?: "call").replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "call" }
+        if (user != null && InuConfig.CALL_RECORDING_ONLY_CHOSEN.value && !InuConfig.CALL_RECORDING_USERS.value.contains(user.id.toString())) return
+        val name = (user?.let { UserObject.getUserName(it) } ?: service.chat?.title ?: "call").replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifEmpty { "call" }
         val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
         val file = File(dir(), "${name}_$stamp.m4a")
         val s = Session(file)

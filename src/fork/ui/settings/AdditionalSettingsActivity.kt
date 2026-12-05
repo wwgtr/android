@@ -65,14 +65,6 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         if (devIdentity.fontsChannel().isNotEmpty()) {
             items.add(UItem.asButton(BUTTON_FONTS_CHANNEL, R.drawable.msg_text_outlined, devIdentity.fontsLabel(), "@" + devIdentity.fontsChannel()))
         }
-        items.add(
-            UItem.asButton(
-                BUTTON_GITHUB,
-                R.drawable.entiny_github,
-                LocaleController.getString(R.string.InuAboutGitHub),
-                "entinyGram/android"
-            )
-        )
         items.add(UItem.asShadow(null))
         items.add(
             mkTwoLineCheckItem(
@@ -560,7 +552,6 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
             entries = listOf(
                 SearchRegistry.Entry("copy-system-info", R.string.InuLogsCopySystemInfo, BUTTON_COPY_SYSINFO),
                 SearchRegistry.Entry("channel", R.string.InuAboutChannel, BUTTON_CHANNEL_LINK),
-                SearchRegistry.Entry("github", R.string.InuAboutGitHub, BUTTON_GITHUB),
                 SearchRegistry.Entry("logs-enabled", R.string.InuLogsEnabled, TOGGLE_LOGS_ENABLED),
                 SearchRegistry.Entry("logs-redact", R.string.InuLogsRedact, TOGGLE_LOGS_REDACT),
                 SearchRegistry.Entry("hide-dev-badges", R.string.InuHideDevBadges, TOGGLE_HIDE_DEV_BADGES),

@@ -20,8 +20,19 @@ object PasscodeHelper {
         InuPrefs.of("inugram_passcode")
     }
 
+    // entiny: the real passcode is checked before the duress and panic codes, so a duress or panic code that equals it can never wipe or log out on a normal unlock
     @JvmStatic
     fun check(activity: Any?, passcode: String): Boolean {
+        if (activity is LaunchActivity) {
+            for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+                if (!UserConfig.getInstance(a).isClientActivated) continue
+                if (hasPasscodeForAccount(a) && verify(a, passcode)) {
+                    activity.switchToAccount(a, true)
+                    return true
+                }
+            }
+        }
+        if (SharedConfig.checkPasscode(passcode)) return true
         if (DuressHelper.matches(passcode)) {
             DuressHelper.trigger()
             return true
@@ -34,16 +45,18 @@ object PasscodeHelper {
             }
             return false
         }
-        if (activity is LaunchActivity) {
-            for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-                if (!UserConfig.getInstance(a).isClientActivated) continue
-                if (hasPasscodeForAccount(a) && verify(a, passcode)) {
-                    activity.switchToAccount(a, true)
-                    return true
-                }
-            }
-        }
-        return SharedConfig.checkPasscode(passcode)
+        return false
+    }
+
+    // entiny: with lock on leave the app locks a second after it goes to the background, whatever the auto-lock delay says
+    @JvmStatic
+    fun autoLockIn(): Int = if (desu.inugram.InuConfig.LOCK_ON_LEAVE.value) 1 else SharedConfig.autoLockIn
+
+    // entiny: telegram only offers the fingerprint with a strong sensor and a ready keystore key; otherwise the button did nothing, so any enrolled biometric is accepted
+    @JvmStatic
+    fun fingerprintFallback(activity: android.app.Activity?, view: org.telegram.ui.Components.PasscodeView) {
+        if (activity !is androidx.fragment.app.FragmentActivity || !BiometricHelper.canAuthenticate()) return
+        BiometricHelper.gate(activity, true, { view.inu_fingerprintDone() }, null)
     }
 
     private fun verify(account: Int, passcode: String): Boolean =
