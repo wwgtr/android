@@ -41,6 +41,7 @@ import desu.inugram.helpers.dialogs.RecentChatsHelper
 import desu.inugram.helpers.maps.MapsHelper
 import desu.inugram.helpers.prayer.PrayerHelper
 import desu.inugram.helpers.security.ChatLockHelper
+import desu.inugram.helpers.theme.ChatThemeOverrideHelper
 import desu.inugram.ui.BookmarksManagerActivity
 import desu.inugram.ui.disguise.CalculatorGate
 import desu.inugram.ui.showInputDialog
@@ -586,10 +587,8 @@ object Schemas {
             link(R.string.InuQuickRepliesManage, R.drawable.msg_message, value = { InuConfig.QUICK_REPLIES.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.QUICK_REPLIES_ENABLED.value }, slug = "quick-replies-open") { QuickRepliesActivity() }
         }
         section(R.string.InuPerChatTheme) {
-            toggle(InuConfig.PER_CHAT_THEME, R.string.InuPerChatTheme, R.string.InuPerChatThemeInfo)
-        }
-        section(R.string.InuRuleActions) {
-            toggle(InuConfig.RULE_ACTIONS, R.string.InuRuleActions, R.string.InuRuleActionsInfo)
+            toggle(InuConfig.PER_CHAT_THEME, R.string.InuPerChatTheme, R.string.InuPerChatThemeInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuPerChatThemeManage, R.drawable.msg_theme, value = { ChatThemeOverrideHelper.count().takeIf { it > 0 }?.toString() }, visible = { InuConfig.PER_CHAT_THEME.value }, slug = "per-chat-theme-open") { PerChatThemeActivity() }
         }
         section(R.string.InuPrayerQuiet, visible = { InuConfig.PRAYER_TIMES.value }) {
             toggle(InuConfig.PRAYER_QUIET, R.string.InuPrayerQuiet, R.string.InuPrayerQuietInfo, onChange = { page, _ -> page.refresh() })

@@ -61,4 +61,15 @@ object QuickReplyHelper {
 
     @JvmStatic
     fun isEnabled(): Boolean = InuConfig.QUICK_REPLIES_ENABLED.value && InuConfig.QUICK_REPLIES.value.isNotEmpty()
+
+    // entiny: "!title" typed alone in the input is replaced by that template before sending
+    @JvmStatic
+    fun expandShortcut(account: Int, dialogId: Long, text: CharSequence?): CharSequence? {
+        if (text == null || !isEnabled()) return text
+        val raw = text.toString().trim()
+        if (raw.length < 2 || raw[0] != '!') return text
+        val key = raw.substring(1).trim()
+        val template = all().firstOrNull { it.title.equals(key, ignoreCase = true) } ?: return text
+        return expand(account, dialogId, template.body)
+    }
 }

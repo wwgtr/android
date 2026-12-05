@@ -28,6 +28,7 @@ import desu.inugram.ui.settings.RegexFilterSettingsActivity
 import desu.inugram.ui.settings.SettingsPageActivity
 import desu.inugram.ui.settings.TranslatorSettingsActivity
 import desu.inugram.ui.settings.AutoReactionChatsActivity
+import desu.inugram.ui.settings.PerChatThemeActivity
 import desu.inugram.ui.settings.HiddenChatsActivity
 import desu.inugram.ui.settings.LockedChatsActivity
 import desu.inugram.ui.settings.MassDeleteActivity
@@ -106,6 +107,7 @@ object SearchRegistry {
             LockedChatsActivity.PAGE,
             HiddenChatsActivity.PAGE,
             AutoReactionChatsActivity.PAGE,
+            PerChatThemeActivity.PAGE,
             MassDeleteActivity.PAGE,
             QuickRepliesActivity.PAGE,
             AntiDeletionSettingsActivity.PAGE,

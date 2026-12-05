@@ -3634,3 +3634,8 @@ message = "Restore Ghost Mode controls and support anonymous live joins."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T01:45:00+03:00"
 message = "Hook the new privacy, dialog and prayer helpers into stock."
+
+[patches."entiny/chat-hooks.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T14:00:00+03:00"
+message = "Hook hijri chat dates, per-chat local themes and quick reply shortcuts into stock."

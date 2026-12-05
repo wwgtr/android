@@ -1,0 +1,81 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
+index 5b2533a..3decc83 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
+@@ -324,6 +324,9 @@ public class ChatThemeController extends BaseController {
+ 
+     public EmojiThemes getDialogTheme(long dialogId) {
+         if (desu.inugram.helpers.chat.ChatHelper.shouldRemoveTheme(currentAccount, dialogId)) return null;
++        String inu_local = desu.inugram.helpers.theme.ChatThemeOverrideHelper.themeFor(dialogId);
++        EmojiThemes inu_theme = inu_local == null ? null : getTheme(ThemeKey.fromSavedString(inu_local));
++        if (inu_theme != null) return inu_theme;
+         ThemeKey themeKey = dialogEmoticonsMap.get(dialogId);
+         if (themeKey == null) {
+             themeKey = ThemeKey.fromSavedString(getEmojiSharedPreferences().getString("chatTheme_" + currentAccount + "_" + dialogId, null));
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java
+index e4b01d7..dbde1ea 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java
+@@ -595,7 +595,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
+                 newText = formatString("MessageScheduledOn", R.string.MessageScheduledOn, LocaleController.formatDateChat(date));
+             }
+         } else {
+-            newText = LocaleController.formatDateChat(date);
++            newText = desu.inugram.helpers.prayer.HijriDate.decorateChatDate(date, LocaleController.formatDateChat(date));
+         }
+         customDate = date;
+         if (customText != null && TextUtils.equals(newText, customText)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 919c767..d07e4f1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -9901,7 +9901,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+     private void putFilteredDate(int index, MessageObject baseMsg) {
+         TLRPC.Message dateMsg = new TLRPC.TL_message();
+-        dateMsg.message = LocaleController.formatDateChat(baseMsg.messageOwner.date);
++        dateMsg.message = desu.inugram.helpers.prayer.HijriDate.decorateChatDate(baseMsg.messageOwner.date, LocaleController.formatDateChat(baseMsg.messageOwner.date));
+         dateMsg.id = 0;
+         Calendar calendar = Calendar.getInstance();
+         calendar.setTimeInMillis(((long) baseMsg.messageOwner.date) * 1000);
+@@ -23161,7 +23161,7 @@ public class ChatActivity extends BaseFragment implements
+                             dateMsg.message = LocaleController.formatString(R.string.MessageScheduledOn, LocaleController.formatDateChat(obj.messageOwner.date, true));
+                         }
+                     } else {
+-                        dateMsg.message = LocaleController.formatDateChat(obj.messageOwner.date);
++                        dateMsg.message = desu.inugram.helpers.prayer.HijriDate.decorateChatDate(obj.messageOwner.date, LocaleController.formatDateChat(obj.messageOwner.date));
+                     }
+                     dateMsg.id = 0;
+                     if (chatMode == MODE_SCHEDULED && obj.messageOwner.date == 0x7ffffffe) {
+@@ -28172,7 +28172,7 @@ public class ChatActivity extends BaseFragment implements
+                                 dateMsg.message = LocaleController.formatString(R.string.MessageScheduledOn, LocaleController.formatDateChat(obj.messageOwner.date, true));
+                             }
+                         } else {
+-                            dateMsg.message = LocaleController.formatDateChat(obj.messageOwner.date);
++                            dateMsg.message = desu.inugram.helpers.prayer.HijriDate.decorateChatDate(obj.messageOwner.date, LocaleController.formatDateChat(obj.messageOwner.date));
+                         }
+                         dateMsg.id = 0;
+                         Calendar calendar = Calendar.getInstance();
+@@ -28445,7 +28445,7 @@ public class ChatActivity extends BaseFragment implements
+         obj.stableId = lastStableId++;
+ 
+         TLRPC.Message dateMsg = new TLRPC.TL_message();
+-        dateMsg.message = LocaleController.formatDateChat(obj.messageOwner.date);
++        dateMsg.message = desu.inugram.helpers.prayer.HijriDate.decorateChatDate(obj.messageOwner.date, LocaleController.formatDateChat(obj.messageOwner.date));
+         dateMsg.id = 0;
+         Calendar calendar = Calendar.getInstance();
+         calendar.setTimeInMillis(((long) obj.messageOwner.date) * 1000);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 74a8e09..651d522 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -12193,6 +12193,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+     }
+ 
+     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
++        CharSequence inu_field = getFieldText();
++        CharSequence inu_quick = desu.inugram.helpers.chat.QuickReplyHelper.expandShortcut(currentAccount, dialog_id, inu_field);
++        if (inu_quick != inu_field) setFieldText(inu_quick);
+         final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
+ 
+         final Runnable send = () -> {
