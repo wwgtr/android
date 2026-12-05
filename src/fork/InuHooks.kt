@@ -17,10 +17,10 @@ import desu.inugram.helpers.dialogs.DrawerHelper
 import desu.inugram.helpers.dialogs.LinkedChatsHelper
 import desu.inugram.helpers.font.FontHelper
 import desu.inugram.helpers.maps.MapsHelper
+import desu.inugram.helpers.prayer.AdhanScheduler
 // #if PLUGINS
 import desu.inugram.helpers.plugins.PluginManager
 import desu.inugram.helpers.plugins.platform.PluginNotifications
-import desu.inugram.helpers.prayer.AdhanScheduler
 import desu.inugram.ui.settings.PluginReposActivity
 // #endif
 import desu.inugram.helpers.security.PasscodeHelper

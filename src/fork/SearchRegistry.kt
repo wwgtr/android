@@ -27,6 +27,11 @@ import desu.inugram.ui.settings.ParanoiaActivity
 import desu.inugram.ui.settings.RegexFilterSettingsActivity
 import desu.inugram.ui.settings.SettingsPageActivity
 import desu.inugram.ui.settings.TranslatorSettingsActivity
+import desu.inugram.ui.settings.AutoReactionChatsActivity
+import desu.inugram.ui.settings.HiddenChatsActivity
+import desu.inugram.ui.settings.LockedChatsActivity
+import desu.inugram.ui.settings.MassDeleteActivity
+import desu.inugram.ui.settings.PrayerSettingsActivity
 import desu.inugram.ui.settings.WeatherLocationActivity
 import desu.inugram.ui.settings.fonts.FontStackActivity
 import desu.inugram.ui.settings.fonts.FontsSettingsActivity
