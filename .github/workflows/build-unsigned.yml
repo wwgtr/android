@@ -13,7 +13,7 @@ on:
           - armeabi-v7a
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -150,3 +150,12 @@ jobs:
           path: out/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      # entiny: the apk is also attached to a rolling "latest" release, so one fixed link always downloads the newest build
+      - name: Publish latest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "out/entinygram-${{ inputs.abi }}.apk" "out/entinygram-unsigned-${{ inputs.abi }}.apk"
+          gh release delete latest-build --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create latest-build "out/entinygram-unsigned-${{ inputs.abi }}.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Latest build" --notes "Unsigned ${{ inputs.abi }} build of ${GITHUB_SHA::8}"
