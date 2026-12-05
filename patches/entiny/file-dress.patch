@@ -1,0 +1,59 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 3338b90..87303f2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -9673,7 +9673,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                 attributeAudio.voice = true;
+             }
+         }
+-        boolean sendNew = false;
++        boolean sendNew = desu.inugram.helpers.tools.FileDressHelper.has(path, uri);
+         if (originalPath != null) {
+             if (originalPath.endsWith("attheme")) {
+                 sendNew = true;
+@@ -9803,6 +9803,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                 }
+             }
+         }
++        desu.inugram.helpers.tools.FileDressHelper.apply(document, path, uri, isEncrypted);
+         final boolean inu_sendMp4DocumentAsVideo = desu.inugram.helpers.media.MediaSendHelper.prepareMp4Document(document, path, isEncrypted, forceDocument && inu_mp4AsVideo);
+         final String captionFinal = caption != null ? caption.toString() : "";
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index d07e4f1..795a04d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -15252,8 +15252,12 @@ public class ChatActivity extends BaseFragment implements
+                 caption = null;
+             }
+             getSendMessagesHelper().sendMessage(fmessages, dialog_id, false, false, true, 0, 0, null, -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+-            SendMessagesHelper.prepareSendingDocuments(getAccountInstance(), files, files, null, caption, captionEntities, null, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, editingMessageObject, notify, scheduleDate, scheduleRepeatPeriod, null, getMessageChatSendParams(), effectId, invertMedia, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+-            afterMessageSend();
++            final String inu_caption = caption;
++            final Runnable inu_send = () -> {
++                SendMessagesHelper.prepareSendingDocuments(getAccountInstance(), files, files, null, inu_caption, captionEntities, null, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, editingMessageObject, notify, scheduleDate, scheduleRepeatPeriod, null, getMessageChatSendParams(), effectId, invertMedia, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
++                afterMessageSend();
++            };
++            if (!desu.inugram.helpers.tools.FileDressHelper.prompt(this, files, null, inu_send)) inu_send.run();
+         }
+     }
+ 
+@@ -22283,8 +22287,16 @@ public class ChatActivity extends BaseFragment implements
+         }
+         fillEditingMediaWithFieldText();
+         // send all picked files in one call, so that they are grouped into a single album
+-        SendMessagesHelper.prepareSendingDocuments(getAccountInstance(), paths, originalPaths, sendUris, null, null, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, editingMessageObject, notify, schedule_date, null, getMessageChatSendParams(), 0, false, 0);
+-        hideFieldPanel(false);
++        final ArrayList<String> inu_paths = paths;
++        final ArrayList<String> inu_originalPaths = originalPaths;
++        final ArrayList<Uri> inu_uris = sendUris;
++        final boolean inu_notify = notify;
++        final int inu_schedule = schedule_date;
++        final Runnable inu_send = () -> {
++            SendMessagesHelper.prepareSendingDocuments(getAccountInstance(), inu_paths, inu_originalPaths, inu_uris, null, null, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, editingMessageObject, inu_notify, inu_schedule, null, getMessageChatSendParams(), 0, false, 0);
++            hideFieldPanel(false);
++        };
++        if (!desu.inugram.helpers.tools.FileDressHelper.prompt(this, inu_paths, inu_uris, inu_send)) inu_send.run();
+     }
+ 
+     @Override

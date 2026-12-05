@@ -50,7 +50,7 @@ class PerChatThemeActivity : ChatSelectionActivity() {
     companion object {
         @JvmField
         val PAGE = SearchRegistry.Page(
-            slug = "per-chat-theme",
+            slug = "per-chat-theme-chats",
             titleRes = R.string.InuPerChatTheme,
             iconRes = R.drawable.msg_theme,
             factory = ::PerChatThemeActivity,

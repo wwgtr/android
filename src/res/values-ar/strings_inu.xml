@@ -2832,4 +2832,10 @@
     <string name="InuWordActionDeleteAllInfo">يحذف الرسالة عند الجميع في المجموعات التي تملك فيها صلاحية الحذف.</string>
     <string name="InuWordActionKick">حذف وحظر</string>
     <string name="InuWordActionKickInfo">يحذف الرسالة ويحظر المرسل في المجموعات التي تملك فيها صلاحية الحظر.</string>
+    <string name="InuFileDress">الاسم والأيقونة قبل الإرسال</string>
+    <string name="InuFileDressInfo">عند إرسال الملفات تختار لكل ملف اسماً جديداً وصورة أيقونة قبل الإرسال.</string>
+    <string name="InuFileDressTitle">اضغط على ملف لتغيير اسمه أو أيقونته</string>
+    <string name="InuFileDressRename">تغيير الاسم</string>
+    <string name="InuFileDressIcon">اختيار أيقونة</string>
+    <string name="InuFileDressReset">إلغاء التغييرات</string>
 </resources>

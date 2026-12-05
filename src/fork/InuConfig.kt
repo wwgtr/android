@@ -2574,4 +2574,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val SENDER_COLORS = BoolItem("sender_colors", false)
+
+    @JvmField
+    val FILE_DRESS = BoolItem("file_dress", false)
 }

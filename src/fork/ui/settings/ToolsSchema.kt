@@ -86,6 +86,7 @@ object ToolsSchema {
             toggle(InuConfig.CONTACT_CHANGES, R.string.InuContactChanges, R.string.InuContactChangesInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuContactChangesLog, R.drawable.msg_log, visible = { InuConfig.CONTACT_CHANGES.value }, slug = "contact-changes-open") { ContactChangesActivity() }
             toggle(InuConfig.CHAT_STATS, R.string.InuChatStats, R.string.InuChatStatsToggleInfo)
+            toggle(InuConfig.FILE_DRESS, R.string.InuFileDress, R.string.InuFileDressInfo)
             toggle(InuConfig.FOCUS_MODE, R.string.InuFocusMode, R.string.InuFocusModeInfo, onChange = { page, on -> if (!on) FocusModeHelper.stop(); page.refresh() })
             link(R.string.InuFocusChats, R.drawable.msg_pin, value = { count(InuConfig.FOCUS_CHATS) }, visible = { InuConfig.FOCUS_MODE.value }, slug = "focus-chats-open") {
                 ConfigChatsActivity(InuConfig.FOCUS_CHATS, R.string.InuFocusChats, R.string.InuFocusModeInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)

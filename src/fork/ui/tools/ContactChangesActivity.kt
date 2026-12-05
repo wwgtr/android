@@ -1,7 +1,7 @@
 package desu.inugram.ui.tools
 
 import android.view.View
-import desu.inugram.helpers.tools.ContactChangesHelper
+import desu.inugram.helpers.tools.ContactAlertsHelper
 import desu.inugram.ui.settings.SettingsPageActivity
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessagesController
@@ -14,7 +14,7 @@ class ContactChangesActivity : SettingsPageActivity() {
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuContactChanges)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
-        val log = ContactChangesHelper.log()
+        val log = ContactAlertsHelper.log()
         if (log.isEmpty()) {
             items.add(UItem.asShadow(LocaleController.getString(R.string.InuContactChangesEmpty)))
             return
@@ -32,7 +32,7 @@ class ContactChangesActivity : SettingsPageActivity() {
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (item.id == ROW_CLEAR) {
-            ContactChangesHelper.clear()
+            ContactAlertsHelper.clear()
             listView?.adapter?.update(true)
         }
     }

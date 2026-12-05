@@ -192,7 +192,7 @@ object InuHooks {
             desu.inugram.helpers.security.PresenceHelper.onStatusUpdate(update, account)
             desu.inugram.helpers.tools.OnlineWatchHelper.onStatusUpdate(update, account)
         }
-        desu.inugram.helpers.tools.ContactChangesHelper.onUpdate(update, account)
+        desu.inugram.helpers.tools.ContactAlertsHelper.onUpdate(update, account)
         LoginHelper.onUpdate(update, account)
     }
 

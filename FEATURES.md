@@ -114,6 +114,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE224 | save chat media | active | chat menu item saving the latest 300 photos and videos through the stock saver |
 | FE225 | one-hand mode | active | shifts the app content down by a set share of the screen |
 | FE226 | sender bubble colours | active | a light per-sender tint on incoming group bubbles |
+| FE227 | file name and icon | active | before files are sent, each can get a new name and a custom thumbnail picked from the gallery |
 
 ### unlocks & restrictions
 

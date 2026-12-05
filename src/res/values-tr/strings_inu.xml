@@ -2819,4 +2819,10 @@
     <string name="InuWordActionDeleteAllInfo">Deletes the message for everyone in groups where you can delete messages.</string>
     <string name="InuWordActionKick">Delete and ban</string>
     <string name="InuWordActionKickInfo">Deletes the message and bans the sender in groups where you can ban members.</string>
+    <string name="InuFileDress">Name and icon before sending</string>
+    <string name="InuFileDressInfo">When you send files, choose a new name and a thumbnail image for each one first.</string>
+    <string name="InuFileDressTitle">Tap a file to rename it or set its icon</string>
+    <string name="InuFileDressRename">Rename</string>
+    <string name="InuFileDressIcon">Choose icon</string>
+    <string name="InuFileDressReset">Undo changes</string>
 </resources>

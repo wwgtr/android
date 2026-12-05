@@ -11,7 +11,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 // entiny: keeps the last name and username seen for each contact and logs what changed
-object ContactChangesHelper {
+object ContactAlertsHelper {
     private const val MAX_LOG = 200
     private val prefs by lazy { InuPrefs.of("inugram_contact_changes") }
 
