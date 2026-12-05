@@ -15,6 +15,7 @@ import desu.inugram.helpers.font.FontConfig.FontMode
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLog
 import org.lsposed.hiddenapibypass.HiddenApiBypass
+import org.telegram.ui.ActionBar.INavigationLayout
 import org.telegram.ui.ActionBar.Theme
 import java.lang.reflect.Field
 import java.util.Hashtable
@@ -291,6 +292,52 @@ object FontHelper {
         FontLibrary.getTypefaceFor(FontConfig.MONO_FONT.value)?.let { mono ->
             installStatic(typefaceMonospaceField, mono)
             map?.put("monospace", mono)
+        }
+    }
+
+    // entiny: swaps the running font without a restart; only custom fonts, stock modes still need a restart
+    fun applyLive(layout: INavigationLayout?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        if (getAppliedMode() !is FontMode.Custom) return false
+        return try {
+            val oldRegular = HashSet<Typeface>()
+            val oldBold = HashSet<Typeface>()
+            (typefaceDefaultField.get(null) as? Typeface)?.let { oldRegular.add(it) }
+            (typefaceSansSerifField.get(null) as? Typeface)?.let { oldRegular.add(it) }
+            oldRegular.add(stockDefault)
+            (typefaceDefaultBoldField.get(null) as? Typeface)?.let { oldBold.add(it) }
+            AndroidUtilities.mediumTypeface?.let { oldBold.add(it) }
+            compositeCache.clear()
+            installGlobal()
+            val regular = resolve(400, false) ?: return false
+            val medium = resolve(500, false) ?: regular
+            AndroidUtilities.mediumTypeface = medium
+            for (field in Theme::class.java.declaredFields) {
+                if (!java.lang.reflect.Modifier.isStatic(field.modifiers)) continue
+                val value = try {
+                    field.isAccessible = true
+                    field.get(null)
+                } catch (_: Throwable) {
+                    null
+                } ?: continue
+                when (value) {
+                    is TextPaint -> swapPaint(value, oldRegular, oldBold, regular, medium)
+                    is Array<*> -> for (item in value) if (item is TextPaint) swapPaint(item, oldRegular, oldBold, regular, medium)
+                }
+            }
+            layout?.rebuildAllFragmentViews(false, false)
+            true
+        } catch (e: Throwable) {
+            FileLog.e("$TAG: live apply failed", e)
+            false
+        }
+    }
+
+    private fun swapPaint(p: TextPaint, oldRegular: Set<Typeface>, oldBold: Set<Typeface>, regular: Typeface, medium: Typeface) {
+        val tf = p.typeface
+        when {
+            tf == null || tf in oldRegular -> p.typeface = regular
+            tf in oldBold || tf.isBold -> p.typeface = medium
         }
     }
 

@@ -36,6 +36,7 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.messenger.Utilities
+import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.ItemOptions
@@ -111,6 +112,8 @@ class FontStackActivity : SettingsPageActivity() {
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         preview?.let { items.add(UItem.asCustom(BUTTON_PREVIEW, it)) }
 
+        items.add(UItem.asButton(BUTTON_LIVE, R.drawable.msg_text_outlined, LocaleController.getString(R.string.InuFontLiveApply)))
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuFontLiveApplyInfo)))
         items.add(UItem.asButton(BUTTON_MONO, LocaleController.getString(R.string.InuMonoFont), monoValue()))
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuMonoFontInfo)))
 
@@ -154,6 +157,7 @@ class FontStackActivity : SettingsPageActivity() {
         when (item.id) {
             BUTTON_ADD -> showAddDialog()
             BUTTON_MONO -> showMonoDialog()
+            BUTTON_LIVE -> applyLive()
             else -> {
                 val token = item.`object` as? String ?: return
                 if (isSentinel(token)) return
@@ -376,6 +380,27 @@ class FontStackActivity : SettingsPageActivity() {
     }
 
     private fun apply() {
+        save()
+        val activity = parentActivity ?: return
+        InuUtils.restartApp(activity)
+    }
+
+    // entiny: forced app-wide apply without restart; falls back to a restart for stock modes
+    private fun applyLive() {
+        val activity = parentActivity ?: return
+        save()
+        if (!FontHelper.applyLive(parentLayout)) {
+            InuUtils.restartApp(activity)
+            return
+        }
+        BulletinFactory.of(this).createSimpleBulletin(
+            R.raw.contact_check,
+            LocaleController.getString(R.string.InuFontLiveApplied),
+            LocaleController.getString(R.string.InuFontLiveRestart),
+        ) { InuUtils.restartApp(activity) }.show()
+    }
+
+    private fun save() {
         val primary = draftPrimary()
         val fallbacks = currentFallbacks()
 
@@ -396,8 +421,6 @@ class FontStackActivity : SettingsPageActivity() {
             FontConfig.FONT.unsafeSet(mode, this)
             FontConfig.MONO_FONT.unsafeSet(draftMono, this)
         }
-        val activity = parentActivity ?: return
-        InuUtils.restartApp(activity)
     }
 
     companion object {
@@ -405,6 +428,7 @@ class FontStackActivity : SettingsPageActivity() {
 
         private val BUTTON_PREVIEW = InuUtils.generateId()
         private val BUTTON_MONO = InuUtils.generateId()
+        private val BUTTON_LIVE = InuUtils.generateId()
         private val BUTTON_ADD = InuUtils.generateId()
         private val WARNINGS_ROW = InuUtils.generateId()
 
