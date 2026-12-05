@@ -3278,4 +3278,17 @@ Anche concedendoli, un plugin può comunque:</string>
     <string name="InuZakatInfo">Enter the nisab in the same currency, as your authority defines it</string>
     <string name="InuZakatNisab">Nisab value</string>
     <string name="InuZakatSavings">Savings held for a year</string>
+    <string name="InuBannerNewMessage">New message</string>
+    <string name="InuCodeClash">This code is already used by another lock, choose a different one</string>
+    <string name="InuLockLayers">Lock layers</string>
+    <string name="InuLockLayersWarn">%1$d lock layers are on. Stacking many locks makes opening slow and easy to get stuck; keep two at most.</string>
+    <string name="InuActiveRoute">Active route</string>
+    <string name="InuRouteTunnel">WebSocket tunnel</string>
+    <string name="InuRouteProxy">Your proxy</string>
+    <string name="InuRouteVpn">Device VPN</string>
+    <string name="InuRouteDirect">Direct</string>
+    <string name="InuNotifyHighlightGeneric">Off while generic notifications hide the text</string>
+    <string name="InuSecretHideAllowForward">Show in forward search</string>
+    <string name="InuAutoReactGhost">React in ghost mode</string>
+    <string name="InuAutoReactGhostInfo">Off by default: a reaction shows you are online, so it waits while ghost mode covers the chat</string>
 </resources>

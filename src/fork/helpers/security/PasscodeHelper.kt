@@ -50,7 +50,20 @@ object PasscodeHelper {
 
     // entiny: with lock on leave the app locks a second after it goes to the background, whatever the auto-lock delay says
     @JvmStatic
-    fun autoLockIn(): Int = if (desu.inugram.InuConfig.LOCK_ON_LEAVE.value) 1 else SharedConfig.autoLockIn
+    fun autoLockIn(): Int {
+        if (!desu.inugram.InuConfig.LOCK_ON_LEAVE.value) return SharedConfig.autoLockIn
+        // entiny: leaving to pick a photo or file gives a 30 second grace so the app does not lock mid attach
+        val picking = pickAt > 0 && android.os.SystemClock.elapsedRealtime() - pickAt < 120_000
+        return if (picking) 30 else 1
+    }
+
+    @Volatile
+    private var pickAt = 0L
+
+    @JvmStatic
+    fun onExternalPick() {
+        pickAt = android.os.SystemClock.elapsedRealtime()
+    }
 
     // entiny: telegram only offers the fingerprint with a strong sensor and a ready keystore key; otherwise the button did nothing, so any enrolled biometric is accepted
     @JvmStatic
@@ -59,12 +72,17 @@ object PasscodeHelper {
         BiometricHelper.gate(activity, true, { view.inu_fingerprintDone() }, null)
     }
 
+    @JvmStatic
+    fun matchesAccount(account: Int, passcode: String): Boolean = hasPasscodeForAccount(account) && verify(account, passcode)
+
     private fun verify(account: Int, passcode: String): Boolean =
         SecretHash.verify(prefs, "passcodeHash$account", "passcodeSalt$account", passcode)
 
     @JvmStatic
     fun handleSetupSubmit(activity: PasscodeActivity, passcode: String): Boolean {
         if (activity.inu_account == -1) return false
+        val kind = if (activity.inu_account == PANIC_ACCOUNT) CodeClash.Kind.PANIC else CodeClash.Kind.ACCOUNT
+        if (CodeClash.reject(activity, passcode, kind, activity.inu_account)) return true
         setForAccount(passcode, activity.inu_account)
         AndroidUtilities.hideKeyboard(activity.fragmentView)
         activity.finishFragment()

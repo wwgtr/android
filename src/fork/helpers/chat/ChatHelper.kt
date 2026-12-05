@@ -583,7 +583,7 @@ object ChatHelper {
             icons.add(R.drawable.msg_voicechat)
         }
 
-        if (InuConfig.VOICE_VIDEO.value && !noforwards && (selectedObject.isVoice || selectedObject.isMusic) && desu.inugram.helpers.media.VoiceNoteHelper.sourcePath(selectedObject) != null) {
+        if (InuConfig.VOICE_VIDEO.value && !noforwards && (selectedObject.isVoice || selectedObject.isMusic) && (desu.inugram.helpers.media.VoiceNoteHelper.sourcePath(selectedObject) != null || desu.inugram.helpers.media.MediaFetch.downloadable(selectedObject))) {
             items.add(LocaleController.getString(R.string.InuVoiceVideo))
             options.add(OPTION_VOICE_VIDEO)
             icons.add(R.drawable.msg_videocall)
@@ -1187,11 +1187,13 @@ object ChatHelper {
 
             OPTION_EXPORT_IMAGE -> desu.inugram.helpers.tools.MessageImageExporter.prompt(activity, selectedObject, selectedObjectGroup)
 
-            OPTION_SEND_AS_VOICE -> desu.inugram.helpers.media.VoiceNoteHelper.sourcePath(selectedObject)?.let {
+            OPTION_SEND_AS_VOICE -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
                 desu.inugram.helpers.media.VoiceNoteHelper.prompt(activity, it, selectedObject.dialogId, null)
             }
 
-            OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)
+            OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
+                desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)
+            }
 
             OPTION_MEMBER_MESSAGES -> activity.presentFragment(desu.inugram.ui.settings.MemberMessagesActivity(selectedObject.dialogId, selectedObject.fromChatId, selectedObject.id))
 

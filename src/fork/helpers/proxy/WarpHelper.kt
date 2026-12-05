@@ -332,8 +332,26 @@ object WarpHelper {
             } catch (e: Throwable) {
                 FileLog.e(e)
             }
-            handler.postDelayed(this, 5_000)
+            // entiny: a stable connection is checked every 20 seconds to save battery, otherwise every 5
+            handler.postDelayed(this, if (connected() && (active || !InuConfig.WARP_ENABLED.value)) 20_000 else 5_000)
         }
+    }
+
+    // entiny: another vpn on the phone already routes traffic, smart connect stays out of its way
+    private fun externalVpn(): Boolean = try {
+        val cm = ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+    } catch (_: Throwable) {
+        false
+    }
+
+    // entiny: which way telegram goes out right now, shown in the proxy page
+    fun routeText(): String = when {
+        isActive() -> "WARP"
+        CensorshipHelper.isTunnelActive() -> LocaleController.getString(R.string.InuRouteTunnel)
+        org.telegram.messenger.SharedConfig.isProxyEnabled() -> LocaleController.getString(R.string.InuRouteProxy)
+        externalVpn() -> LocaleController.getString(R.string.InuRouteVpn)
+        else -> LocaleController.getString(R.string.InuRouteDirect)
     }
 
     private fun tick() {
@@ -352,7 +370,7 @@ object WarpHelper {
             return
         }
         if (!InuConfig.SMART_CONNECT.value || smartTried) return
-        if (connected() || !online()) {
+        if (connected() || !online() || externalVpn()) {
             stuckSince = 0L
             return
         }

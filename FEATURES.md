@@ -150,6 +150,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE260 | notification style | active | colours per type and chat or from the theme, highlighted mentions, ringed avatars, an in-app glass banner with look and size, and a test button (2026-12-05) |
 | FE261 | quran and qibla | active | quran reader and player with reciters, resume, sleep timer and daily wird; qibla compass with alignment tick (2026-12-05) |
 | FE262 | islamic tools | active | hijri calendar with converter, day duas with reminders, shared khatma, qada counter, zakat and khums calculator, greeting cards, silent at the mosque, prayer home screen widget (2026-12-05) |
+| FE263 | feature conflict fixes | active | private in-app banner, censored words stay hidden with spoilers shown, lock on leave default off with 30 second pick grace, unique secret codes, lock layer note, calculator holds icon changes, active route row, smart connect yields to device vpn, adaptive warp watchdog, highlight note under generic notifications, mosque keeps manual ringer, voice tools download missing media, export lifts privacy blur, hidden chats in forward search option, auto reaction waits in ghost mode, away reply quiet during prayer, call recording java path only when recording (2026-12-06) |
 
 ### unlocks & restrictions
 

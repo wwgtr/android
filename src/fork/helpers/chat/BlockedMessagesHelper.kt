@@ -236,6 +236,17 @@ object BlockedMessagesHelper {
     private var censorRegex: Regex? = null
 
     // entiny: chosen words are covered with telegram's spoiler particles wherever they appear, a tap reveals them
+    // entiny: show spoilers directly skips spoiler drawing, but a text holding a censored word keeps them so censoring is never undone
+    @JvmStatic
+    fun skipSpoilers(text: CharSequence?): Boolean {
+        if (!desu.inugram.InuConfig.SHOW_SPOILERS_DIRECTLY.value) return false
+        if (text == null || !desu.inugram.InuConfig.CENSOR_WORDS_ENABLED.value) return true
+        val words = desu.inugram.InuConfig.CENSOR_WORDS.value
+        if (words.isEmpty()) return true
+        val str = text.toString()
+        return words.none { it.isNotBlank() && str.contains(it.trim(), ignoreCase = true) }
+    }
+
     private fun censor(original: ArrayList<TLRPC.MessageEntity>?, text: String): ArrayList<TLRPC.MessageEntity>? {
         if (!desu.inugram.InuConfig.CENSOR_WORDS_ENABLED.value) return original
         val words = desu.inugram.InuConfig.CENSOR_WORDS.value

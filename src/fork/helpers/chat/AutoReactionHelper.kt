@@ -138,6 +138,8 @@ object AutoReactionHelper {
         val messageId = message.id
         if (messageId <= 0) return
         if (!inSchedule()) return
+        // entiny: a reaction reveals you are online, so it waits while ghost mode hides this chat unless allowed
+        if (!InuConfig.AUTO_REACTION_IN_GHOST.value && runCatching { desu.inugram.helpers.security.GhostHelper.isGhostActiveForDialog(dialogId) }.getOrDefault(false)) return
         if (!allow()) return
         // entiny: a random pause makes the reaction look typed by hand rather than instant
         if (InuConfig.AUTO_REACTION_RANDOM_DELAY.value) {

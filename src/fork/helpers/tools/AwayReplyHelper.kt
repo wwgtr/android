@@ -16,6 +16,8 @@ object AwayReplyHelper {
     @JvmStatic
     fun onNewMessage(message: MessageObject, account: Int) {
         if (!InuConfig.AWAY_REPLY.value) return
+        // entiny: during prayer quiet the away reply stays silent so two automatic answers never stack
+        if (runCatching { desu.inugram.helpers.prayer.PrayerQuietHelper.isQuietNow() }.getOrDefault(false)) return
         val text = InuConfig.AWAY_TEXT.value.trim()
         if (text.isEmpty() || message.isOut || message.messageOwner?.action != null) return
         val dialogId = message.dialogId

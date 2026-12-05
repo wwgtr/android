@@ -43,6 +43,9 @@ class HiddenVaultActivity : SettingsPageActivity() {
         items.add(UItem.asButton(ROW_DECOY, R.drawable.msg_secret, LocaleController.getString(R.string.InuSecretHideDecoy), LocaleController.getString(if (desu.inugram.InuConfig.SECRET_HIDE_DECOY_CODE.value.isNotEmpty()) R.string.InuDuressStepDone else R.string.InuDuressStepTodo)))
         items.add(UItem.asCheck(ROW_FAB, LocaleController.getString(R.string.InuSecretHideFab)).setChecked(desu.inugram.InuConfig.SECRET_HIDE_FAB.value))
         items.add(UItem.asCheck(ROW_STRICT, LocaleController.getString(R.string.InuSecretHideStrict)).setChecked(desu.inugram.InuConfig.SECRET_HIDE_STRICT.value))
+        if (desu.inugram.InuConfig.SECRET_HIDE_STRICT.value) {
+            items.add(UItem.asCheck(ROW_FORWARD, LocaleController.getString(R.string.InuSecretHideAllowForward)).setChecked(desu.inugram.InuConfig.SECRET_HIDE_ALLOW_FORWARD.value))
+        }
         if (desu.inugram.helpers.security.BiometricHelper.isSupported()) {
             items.add(UItem.asCheck(ROW_BIOMETRIC, LocaleController.getString(R.string.InuSecretHideBiometric)).setChecked(desu.inugram.InuConfig.SECRET_HIDE_BIOMETRIC.value))
         }
@@ -65,6 +68,11 @@ class HiddenVaultActivity : SettingsPageActivity() {
         }
         if (item.id == ROW_STRICT) {
             desu.inugram.InuConfig.SECRET_HIDE_STRICT.value = !desu.inugram.InuConfig.SECRET_HIDE_STRICT.value
+            listView?.adapter?.update(true)
+            return
+        }
+        if (item.id == ROW_FORWARD) {
+            desu.inugram.InuConfig.SECRET_HIDE_ALLOW_FORWARD.value = !desu.inugram.InuConfig.SECRET_HIDE_ALLOW_FORWARD.value
             listView?.adapter?.update(true)
             return
         }
@@ -101,6 +109,7 @@ class HiddenVaultActivity : SettingsPageActivity() {
         private const val ROW_DECOY = 34997
         private const val ROW_FAB = 34996
         private const val ROW_STRICT = 34995
+        private const val ROW_FORWARD = 34994
 
         fun create(decoy: Boolean): HiddenVaultActivity = HiddenVaultActivity().also { it.decoy = decoy }
     }

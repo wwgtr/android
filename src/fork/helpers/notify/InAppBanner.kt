@@ -49,9 +49,22 @@ object InAppBanner {
             }
             val sender = if (!DialogObject.isUserDialog(dialogId)) controller.getUser(message.senderId)?.let { UserObject.getFirstName(it) } else null
             val body = (message.messageText ?: message.messageOwner?.message ?: "").toString().replace('\n', ' ')
+            // entiny: privacy wins over the banner, generic notifications, hidden text, locked or hidden chats show a neutral line only
+            if (masked(message, account, dialogId)) {
+                show(activity, null, org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuBannerNewMessage), "") { openChat(activity, dialogId) }
+                return@runOnUIThread
+            }
             show(activity, peer, title, if (sender != null) "$sender: $body" else body) { openChat(activity, dialogId) }
         }
     }
+
+    private fun masked(message: MessageObject, account: Int, dialogId: Long): Boolean =
+        runCatching {
+            desu.inugram.helpers.tools.PrivacyPlusHelper.hideText(message) ||
+                desu.inugram.helpers.security.ChatLockHelper.shouldMaskPreview(account, dialogId) ||
+                desu.inugram.helpers.dialogs.ManualHideHelper.isHidden(account, dialogId) ||
+                desu.inugram.helpers.dialogs.ManualHideHelper.shouldMaskPreview(account, dialogId)
+        }.getOrDefault(true)
 
     private fun openChat(activity: LaunchActivity, dialogId: Long) {
         val args = Bundle()

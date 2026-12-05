@@ -37,6 +37,15 @@ object ToolsSchema {
         )
     }
 
+    fun lockLayers(): Int = listOf(
+        org.telegram.messenger.SharedConfig.passcodeHash.isNotEmpty(),
+        desu.inugram.ui.disguise.CalculatorGate.isEnabled(),
+        InuConfig.FAKE_CRASH_LOCK.value,
+        InuConfig.CHAT_LOCK.value,
+        InuConfig.LOCK_ON_LEAVE.value,
+        desu.inugram.helpers.security.ParanoiaHelper.isParanoia(),
+    ).count { it }
+
     private fun askCalculatorCode(page: SchemaPageActivity) {
         val dialog = showInputDialog(
             page, LocaleController.getString(R.string.InuCalculatorCode), LocaleController.getString(R.string.InuCalculatorCodeHint),
@@ -44,6 +53,7 @@ object ToolsSchema {
         ) { text ->
             val code = text.trim()
             if (code.length < 3 || !code.all { it.isDigit() }) return@showInputDialog false
+            if (desu.inugram.helpers.security.CodeClash.reject(page, code, desu.inugram.helpers.security.CodeClash.Kind.CALCULATOR)) return@showInputDialog false
             desu.inugram.ui.disguise.CalculatorGate.setCode(code)
             page.refresh()
             true
@@ -70,6 +80,14 @@ object ToolsSchema {
     }
 
     val LOCKS = schema("tools-locks", R.string.InuToolsLocks, R.drawable.msg_secret) {
+        // entiny: stacking many lock layers makes every open slow and confusing, a note appears once more than two are on
+        section(R.string.InuLockLayers, visible = { lockLayers() > 2 }) {
+            custom(
+                "lock-layers-warning", R.string.InuLockLayers, visible = { lockLayers() > 2 },
+                build = { _, id -> UItem.asShadow(LocaleController.formatString(R.string.InuLockLayersWarn, lockLayers())).also { it.id = id } },
+                click = { _, _ -> },
+            )
+        }
         section(R.string.InuCalculatorDisguise, R.string.InuCalculatorFooter) {
             toggle(InuConfig.CALCULATOR_DISGUISE, R.string.InuCalculatorDisguise, R.string.InuCalculatorDisguiseInfo, onChange = { page, on ->
                 if (!on) desu.inugram.ui.disguise.CalculatorLock.restoreLauncher()
@@ -298,7 +316,13 @@ object ToolsSchema {
             choice(InuConfig.NOTIFY_COLOR_GROUP, R.string.InuNotifyColorGroup, listOf(R.string.InuColorBlue, R.string.InuColorGreen, R.string.InuColorYellow, R.string.InuColorRed, R.string.InuColorPurple, R.string.InuColorPink, R.string.InuColorTeal, R.string.InuColorGray), intArrayOf(0, 1, 2, 3, 4, 5, 6, 7), visible = { InuConfig.NOTIFY_STYLE.value && !InuConfig.NOTIFY_THEME_COLORS.value })
             choice(InuConfig.NOTIFY_COLOR_CHANNEL, R.string.InuNotifyColorChannel, listOf(R.string.InuColorBlue, R.string.InuColorGreen, R.string.InuColorYellow, R.string.InuColorRed, R.string.InuColorPurple, R.string.InuColorPink, R.string.InuColorTeal, R.string.InuColorGray), intArrayOf(0, 1, 2, 3, 4, 5, 6, 7), visible = { InuConfig.NOTIFY_STYLE.value && !InuConfig.NOTIFY_THEME_COLORS.value })
             link(R.string.InuNotifyChatColors, R.drawable.msg_groups, value = { InuConfig.NOTIFY_CHAT_COLORS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.NOTIFY_STYLE.value }, slug = "notify-chat-colors-open") { desu.inugram.ui.tools.NotifyChatColorsActivity() }
-            toggle(InuConfig.NOTIFY_HIGHLIGHT, R.string.InuNotifyHighlight, R.string.InuNotifyHighlightInfo, visible = { InuConfig.NOTIFY_STYLE.value })
+            toggle(InuConfig.NOTIFY_HIGHLIGHT, R.string.InuNotifyHighlight, R.string.InuNotifyHighlightInfo, visible = { InuConfig.NOTIFY_STYLE.value && !InuConfig.GENERIC_NOTIFICATIONS.value })
+            // entiny: generic notifications hide the text, so there is nothing to highlight; the row explains why instead of silently doing nothing
+            custom(
+                "notify-highlight-generic", R.string.InuNotifyHighlight, visible = { InuConfig.NOTIFY_STYLE.value && InuConfig.GENERIC_NOTIFICATIONS.value },
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuNotifyHighlight), LocaleController.getString(R.string.InuNotifyHighlightGeneric)) },
+                click = { _, _ -> },
+            )
             toggle(InuConfig.NOTIFY_AVATAR_RING, R.string.InuNotifyAvatarRing, R.string.InuNotifyAvatarRingInfo, visible = { InuConfig.NOTIFY_STYLE.value })
         }
         section(R.string.InuNotifyBanner, R.string.InuNotifyBannerFooter) {

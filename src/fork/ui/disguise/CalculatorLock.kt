@@ -215,6 +215,14 @@ object CalculatorLock {
     @JvmStatic
     fun ownsLauncher(): Boolean = InuConfig.CALCULATOR_DISGUISE.value && InuConfig.CALC_LAUNCHER.value && aliasEnabled()
 
+    // entiny: while the calculator owns the launcher an app icon change is remembered and applied when the calculator is turned off
+    @JvmStatic
+    fun interceptIcon(icon: LauncherIconController.LauncherIcon): Boolean {
+        if (!ownsLauncher()) return false
+        InuConfig.CALC_PREVIOUS_ICON.value = icon.name
+        return true
+    }
+
     private fun aliasEnabled(): Boolean = try {
         val ctx = ApplicationLoader.applicationContext
         ctx.packageManager.getComponentEnabledSetting(ComponentName(ctx.packageName, ALIAS)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED

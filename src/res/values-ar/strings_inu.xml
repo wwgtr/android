@@ -3268,4 +3268,17 @@
     <string name="InuZakatInfo">أدخل النصاب بنفس العملة، حسب ما يحدده مرجعك</string>
     <string name="InuZakatNisab">قيمة النصاب</string>
     <string name="InuZakatSavings">المدّخرات اللي مرّ عليها سنة</string>
+    <string name="InuBannerNewMessage">رسالة جديدة</string>
+    <string name="InuCodeClash">هذا الرمز مستخدم لقفل آخر، اختر رمزاً مختلفاً</string>
+    <string name="InuLockLayers">طبقات القفل</string>
+    <string name="InuLockLayersWarn">مفعّل %1$d طبقات قفل. كثرة الأقفال تبطّئ الفتح وقد تعلق بينها؛ يفضّل طبقتين كحد أقصى.</string>
+    <string name="InuActiveRoute">المسار الحالي</string>
+    <string name="InuRouteTunnel">نفق WebSocket</string>
+    <string name="InuRouteProxy">البروكسي الخاص بك</string>
+    <string name="InuRouteVpn">VPN الجهاز</string>
+    <string name="InuRouteDirect">مباشر</string>
+    <string name="InuNotifyHighlightGeneric">متوقف لأن الإشعارات العامة تخفي النص</string>
+    <string name="InuSecretHideAllowForward">إظهارها في بحث إعادة التوجيه</string>
+    <string name="InuAutoReactGhost">التفاعل أثناء وضع الشبح</string>
+    <string name="InuAutoReactGhostInfo">متوقف افتراضياً: التفاعل يكشف أنك متصل، لذلك ينتظر ما دام وضع الشبح يغطي المحادثة</string>
 </resources>

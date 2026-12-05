@@ -481,13 +481,19 @@ object InuConfig {
     val CALC_BIOMETRIC = BoolItem("calc_biometric", true)
 
     @JvmField
-    val LOCK_ON_LEAVE = BoolItem("lock_on_leave", true)
+    val LOCK_ON_LEAVE = BoolItem("lock_on_leave", false)
 
     @JvmField
     val SECRET_HIDE_FAB = BoolItem("secret_hide_fab", true)
 
     @JvmField
     val SECRET_HIDE_STRICT = BoolItem("secret_hide_strict", true)
+
+    @JvmField
+    val SECRET_HIDE_ALLOW_FORWARD = BoolItem("secret_hide_allow_forward", false)
+
+    @JvmField
+    val AUTO_REACTION_IN_GHOST = BoolItem("auto_reaction_in_ghost", false)
 
     @JvmField
     val SECRET_HIDE_DECOY_CODE = StringItem("secret_hide_decoy_code", "", exportable = false)

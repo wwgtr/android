@@ -593,6 +593,7 @@ object Schemas {
             link(R.string.InuAutoReactionChats, R.drawable.msg_emoji_smiles, value = { InuConfig.AUTO_REACTION_CHATS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-chats-open") { AutoReactionChatsActivity() }
             link(R.string.InuAutoReactMembers, R.drawable.msg_reactions2, value = { InuConfig.AUTO_REACTION_MEMBERS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-members-open") { AutoReactMembersActivity() }
             toggle(InuConfig.AUTO_REACTION_RANDOM_DELAY, R.string.InuAutoReactDelay, R.string.InuAutoReactDelayInfo, visible = { InuConfig.AUTO_REACTION.value })
+            toggle(InuConfig.AUTO_REACTION_IN_GHOST, R.string.InuAutoReactGhost, R.string.InuAutoReactGhostInfo, visible = { InuConfig.AUTO_REACTION.value })
             choice(InuConfig.AUTO_REACTION_FROM_HOUR, R.string.InuAutoReactFrom, listOf(R.string.InuAlways, R.string.InuHour0, R.string.InuHour1, R.string.InuHour2, R.string.InuHour3, R.string.InuHour4, R.string.InuHour5, R.string.InuHour6, R.string.InuHour7, R.string.InuHour8, R.string.InuHour9, R.string.InuHour10, R.string.InuHour11, R.string.InuHour12, R.string.InuHour13, R.string.InuHour14, R.string.InuHour15, R.string.InuHour16, R.string.InuHour17, R.string.InuHour18, R.string.InuHour19, R.string.InuHour20, R.string.InuHour21, R.string.InuHour22, R.string.InuHour23), (-1..23).toList().toIntArray(), visible = { InuConfig.AUTO_REACTION.value })
             choice(InuConfig.AUTO_REACTION_TO_HOUR, R.string.InuAutoReactTo, listOf(R.string.InuAlways, R.string.InuHour0, R.string.InuHour1, R.string.InuHour2, R.string.InuHour3, R.string.InuHour4, R.string.InuHour5, R.string.InuHour6, R.string.InuHour7, R.string.InuHour8, R.string.InuHour9, R.string.InuHour10, R.string.InuHour11, R.string.InuHour12, R.string.InuHour13, R.string.InuHour14, R.string.InuHour15, R.string.InuHour16, R.string.InuHour17, R.string.InuHour18, R.string.InuHour19, R.string.InuHour20, R.string.InuHour21, R.string.InuHour22, R.string.InuHour23), (-1..23).toList().toIntArray(), visible = { InuConfig.AUTO_REACTION.value && InuConfig.AUTO_REACTION_FROM_HOUR.value >= 0 })
         }
@@ -1345,6 +1346,11 @@ object Schemas {
             custom(
                 "warp-status", R.string.InuWarpStatus,
                 build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuWarpStatus), desu.inugram.helpers.proxy.WarpHelper.statusText()) },
+                click = { page, _ -> page.refresh() },
+            )
+            custom(
+                "active-route", R.string.InuActiveRoute,
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuActiveRoute), desu.inugram.helpers.proxy.WarpHelper.routeText()) },
                 click = { page, _ -> page.refresh() },
             )
             custom(

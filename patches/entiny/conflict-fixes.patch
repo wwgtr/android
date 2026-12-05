@@ -1,0 +1,66 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+index 9ed09d1..bee9741 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
+@@ -1013,7 +1013,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
+                 return;
+             }
+             lastLocalSearchId = searchId;
+-            desu.inugram.helpers.dialogs.SecretHideHelper.filterSearch(currentAccount, result, names);
++            desu.inugram.helpers.dialogs.SecretHideHelper.filterSearch(currentAccount, result, names, dialogsType);
+             if (lastGlobalSearchId != searchId) {
+                 searchAdapterHelper.clear();
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java
+index 77808ac..3491b54 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java
+@@ -632,7 +632,7 @@ public class SpoilerEffect extends Drawable {
+      * @param spoilers     Spoilers list to populate
+      */
+     public static void addSpoilers(@Nullable View v, Layout textLayout, @Nullable Stack<SpoilerEffect> spoilersPool, List<SpoilerEffect> spoilers) {
+-        if (desu.inugram.InuConfig.SHOW_SPOILERS_DIRECTLY.getValue()) {
++        if (desu.inugram.helpers.chat.BlockedMessagesHelper.skipSpoilers(textLayout.getText())) {
+             return;
+         }
+         if (textLayout.getText() instanceof Spanned) {
+@@ -641,7 +641,7 @@ public class SpoilerEffect extends Drawable {
+     }
+ 
+     public static void addSpoilers(@Nullable View v, Layout textLayout, int left, int right, @Nullable Stack<SpoilerEffect> spoilersPool, List<SpoilerEffect> spoilers) {
+-        if (desu.inugram.InuConfig.SHOW_SPOILERS_DIRECTLY.getValue()) {
++        if (desu.inugram.helpers.chat.BlockedMessagesHelper.skipSpoilers(textLayout.getText())) {
+             return;
+         }
+         if (textLayout.getText() instanceof Spanned) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index fafcec4..4d4321a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -6874,6 +6874,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+         return rightActionBarLayout;
+     }
+ 
++    @Override
++    public void startActivityForResult(Intent intent, int requestCode, @Nullable Bundle options) {
++        desu.inugram.helpers.security.PasscodeHelper.onExternalPick();
++        super.startActivityForResult(intent, requestCode, options);
++    }
++
+     @Override
+     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+         if (SharedConfig.passcodeHash.length() != 0 && SharedConfig.lastPauseTime != 0) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+index 75113c7..f8b16c5 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
+@@ -26,6 +26,9 @@ public class LauncherIconController {
+     }
+ 
+     public static void setIcon(LauncherIcon icon) {
++        if (desu.inugram.ui.disguise.CalculatorLock.interceptIcon(icon)) {
++            return;
++        }
+         Context ctx = ApplicationLoader.applicationContext;
+         PackageManager pm = ctx.getPackageManager();
+         for (LauncherIcon i : LauncherIcon.values()) {

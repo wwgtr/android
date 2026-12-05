@@ -91,7 +91,7 @@ object MessageImageExporter {
             val canvas = Canvas(bitmap)
             canvas.scale(scale, scale)
             canvas.translate(-bounds.left.toFloat(), -bounds.top.toFloat())
-            if (action == PNG_CLEAN) {
+            desu.inugram.helpers.tools.PrivacyPlusHelper.withoutBlur { if (action == PNG_CLEAN) {
                 chosen.forEachIndexed { i, cell ->
                     canvas.save()
                     canvas.translate(rects[i].left.toFloat(), rects[i].top.toFloat())
@@ -100,7 +100,7 @@ object MessageImageExporter {
                 }
             } else {
                 root.draw(canvas)
-            }
+            } }
             val jpg = action == JPG_BACKGROUND
             val dir = File(ApplicationLoader.applicationContext.filesDir, "cache").apply { mkdirs() }
             val file = File(dir, "message_${message.id}_${System.currentTimeMillis()}." + if (jpg) "jpg" else "png")

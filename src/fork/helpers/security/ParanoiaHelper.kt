@@ -333,6 +333,8 @@ object ParanoiaHelper {
         return ids.any { isHidden(account, it) }
     }
 
+    fun matchesExitCodeAlways(code: String): Boolean = hasExitCode() && SecretHash.verify(prefs, "exitHash", "exitSalt", code.trim())
+
     @JvmStatic
     fun matchesExitCode(query: String?): Boolean {
         if (!isParanoia() || query.isNullOrBlank()) return false

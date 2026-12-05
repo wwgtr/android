@@ -226,6 +226,7 @@ class ParanoiaActivity : SettingsPageActivity() {
                     .show()
                 return@showInputDialog false
             }
+            if (desu.inugram.helpers.security.CodeClash.reject(this, code, desu.inugram.helpers.security.CodeClash.Kind.PARANOIA_EXIT)) return@showInputDialog false
             ParanoiaHelper.setExitCode(code)
             listView.adapter.update(true)
             syncShortcut()

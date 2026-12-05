@@ -27,6 +27,7 @@ object SecretHideHelper {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
         ) { first ->
             if (first.trim().length < 4) return@showInputDialog false
+            if (desu.inugram.helpers.security.CodeClash.reject(fragment, first, desu.inugram.helpers.security.CodeClash.Kind.HIDDEN)) return@showInputDialog false
             showInputDialog(
                 fragment, LocaleController.getString(R.string.InuSecretHideRepeatCode), null,
                 inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD,
@@ -47,6 +48,8 @@ object SecretHideHelper {
 
     private fun matchesDecoy(code: String): Boolean = hasDecoy() && hash("decoy:" + code.trim()) == InuConfig.SECRET_HIDE_DECOY_CODE.value
 
+    fun matchesDecoyCode(code: String): Boolean = matchesDecoy(code)
+
     // entiny: a second code that opens an empty vault, for when someone makes you open the hidden chats
     fun setDecoyCode(fragment: BaseFragment, done: () -> Unit) {
         showInputDialog(
@@ -60,6 +63,7 @@ object SecretHideHelper {
                 return@showInputDialog true
             }
             if (c.length < 4) return@showInputDialog false
+            if (desu.inugram.helpers.security.CodeClash.reject(fragment, c, desu.inugram.helpers.security.CodeClash.Kind.DECOY)) return@showInputDialog false
             if (matches(c)) {
                 BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.InuSecretHideDecoySame)).show()
                 return@showInputDialog false
@@ -103,8 +107,10 @@ object SecretHideHelper {
 
     // entiny: hidden chats are taken out of the local search results so a name search cannot reveal them
     @JvmStatic
-    fun filterSearch(account: Int, result: java.util.ArrayList<Any>?, names: java.util.ArrayList<CharSequence>?) {
+    fun filterSearch(account: Int, result: java.util.ArrayList<Any>?, names: java.util.ArrayList<CharSequence>?, dialogsType: Int) {
         if (result == null || !InuConfig.SECRET_HIDE_STRICT.value) return
+        // entiny: the forward picker may still find hidden chats by name when the user allows it
+        if (dialogsType == org.telegram.ui.DialogsActivity.DIALOGS_TYPE_FORWARD && InuConfig.SECRET_HIDE_ALLOW_FORWARD.value) return
         val hidden = ManualHideHelper.hidden(account)
         if (hidden.isEmpty()) return
         for (i in result.indices.reversed()) {

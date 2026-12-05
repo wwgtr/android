@@ -64,7 +64,14 @@ object CallRecorder {
     fun isRecording(): Boolean = session != null
 
     @JvmStatic
-    fun forceJava(): Boolean = InuConfig.CALL_RECORDING.value
+    // entiny: the java audio path is only forced when this call will really be recorded, other calls keep the native path
+    fun forceJava(): Boolean {
+        if (!InuConfig.CALL_RECORDING.value) return false
+        val service = VoIPService.getSharedInstance() ?: return true
+        if (service.groupCall != null) return InuConfig.CALL_RECORDING_GROUPS.value
+        val user = service.user ?: return true
+        return !InuConfig.CALL_RECORDING_ONLY_CHOSEN.value || InuConfig.CALL_RECORDING_USERS.value.contains(user.id.toString())
+    }
 
     @JvmStatic
     fun onState(service: VoIPService, state: Int) {

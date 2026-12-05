@@ -58,6 +58,7 @@ class DuressSettingsActivity : SettingsPageActivity() {
                 BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.InuDuressSameAsReal)).show()
                 return@showInputDialog false
             }
+            if (desu.inugram.helpers.security.CodeClash.reject(this, code, desu.inugram.helpers.security.CodeClash.Kind.DURESS)) return@showInputDialog false
             DuressHelper.setCode(code)
             listView?.adapter?.update(true)
             true

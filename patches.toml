@@ -3719,3 +3719,8 @@ message = "Let notification colour, mention highlight and avatar rings come from
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T23:31:00+03:00"
 message = "Register the prayer widget and mosque silence receivers with their permissions."
+
+[patches."entiny/conflict-fixes.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-06T10:00:00+03:00"
+message = "Keep censored spoilers, give file picking a lock grace, hold icon changes under the calculator and let forward search reach hidden chats."

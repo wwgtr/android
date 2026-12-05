@@ -57,11 +57,15 @@ object MosqueSilent {
             if (entering) {
                 if (!prefs.contains("previous")) prefs.edit().putInt("previous", audio.ringerMode).apply()
                 val silentAllowed = nm?.isNotificationPolicyAccessGranted == true
-                audio.ringerMode = if (silentAllowed) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
+                val mode = if (silentAllowed) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_VIBRATE
+                audio.ringerMode = mode
+                prefs.edit().putInt("applied", mode).apply()
             } else {
                 val previous = prefs.getInt("previous", AudioManager.RINGER_MODE_NORMAL)
-                prefs.edit().remove("previous").apply()
-                audio.ringerMode = previous
+                val applied = prefs.getInt("applied", -1)
+                prefs.edit().remove("previous").remove("applied").apply()
+                // entiny: if the ringer was changed by hand while inside the mosque, that choice is kept instead of being overwritten
+                if (applied == -1 || audio.ringerMode == applied) audio.ringerMode = previous
             }
         } catch (e: Throwable) {
             FileLog.e(e)

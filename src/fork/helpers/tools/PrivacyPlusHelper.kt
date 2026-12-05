@@ -67,6 +67,21 @@ object PrivacyPlusHelper {
     private var revealUntil = 0L
     private val reblur = Runnable { applyBlur(true) }
 
+    // entiny: exporting a message as an image lifts the privacy blur for the capture and puts it back right after
+    @JvmStatic
+    fun <T> withoutBlur(block: () -> T): T {
+        val had = blurredView != null
+        if (had) {
+            AndroidUtilities.cancelRunOnUIThread(reblur)
+            applyBlur(false)
+        }
+        try {
+            return block()
+        } finally {
+            if (had) applyBlur(true)
+        }
+    }
+
     private fun wantsBlur(fragment: BaseFragment?): Boolean {
         val chat = fragment as? ChatActivity ?: return false
         if (!InuConfig.PRIVACY_BLUR.value || Build.VERSION.SDK_INT < 31) return false

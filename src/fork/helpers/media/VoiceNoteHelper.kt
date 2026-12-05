@@ -47,7 +47,7 @@ object VoiceNoteHelper {
     fun canConvert(message: MessageObject?): Boolean {
         if (message == null || message.messageOwner?.media == null) return false
         if (!(message.isMusic || message.isVoice || message.isVideo || message.isRoundVideo || isAudioDocument(message))) return false
-        return sourcePath(message) != null
+        return sourcePath(message) != null || MediaFetch.downloadable(message)
     }
 
     private fun isAudioDocument(message: MessageObject): Boolean =
