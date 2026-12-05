@@ -114,11 +114,11 @@ object UpdateHelper {
     fun isSnoozed(versionCode: Int): Boolean =
         InuConfig.UPDATE_SNOOZE_CODE.value == versionCode && System.currentTimeMillis() < InuConfig.UPDATE_SNOOZE_UNTIL_MS.value
 
-    @JvmStatic
     // entiny: this fork ships through its own channel, so every server update prompt stays off
     @JvmStatic
     fun isServerUpdateDisabled(): Boolean = true
 
+    @JvmStatic
     fun revealPendingUpdate() {
         if (isServerUpdateDisabled()) { clearPending(); return }
         // entiny: a stale pending entry for the installed version must never pop up
