@@ -3664,3 +3664,8 @@ message = "Tap the call microphone and playout so private calls can be recorded.
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T16:30:00+03:00"
 message = "Keep the build owner's identity in the native library and mark the owner in chats."
+
+[patches."entiny/calculator-launcher.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T17:00:00+03:00"
+message = "Add a calculator launcher entry for the calculator lock."

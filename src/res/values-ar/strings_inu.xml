@@ -2557,8 +2557,8 @@
     <string name="InuFilterDeletedAccounts">إخفاء الحسابات المحذوفة</string>
     <string name="InuFilterDeletedAccountsInfo">الحسابات التي حذفها أصحابها تختفي من قوائم جهات الاتصال والمحادثات.</string>
     <string name="InuFilterBlockedContacts">إخفاء جهات الاتصال المحظورة</string>
-    <string name="InuCalculatorDisguise">تمويه الحاسبة</string>
-    <string name="InuCalculatorDisguiseInfo">تفتح الأيقونة حاسبة تعمل فعلاً. اكتب رمزك واضغط = ليفتح التطبيق. من يفتح إعدادات التطبيقات في النظام يرى التطبيق الحقيقي.</string>
+    <string name="InuCalculatorDisguise">قفل الآلة الحاسبة</string>
+    <string name="InuCalculatorDisguiseInfo">يفتح التطبيق كآلة حاسبة تعمل فعلاً. اكتب رمزك واضغط = للدخول. الرمز الخاطئ يُحسب كعملية عادية.</string>
     <string name="InuAutoReaction">التفاعل التلقائي</string>
     <string name="InuAutoReactionInfo">تفاعل تلقائياً مع المنشورات الجديدة في المحادثات التي تختارها. الإرسال متباعد لتفادي حد السيرفر.</string>
     <string name="InuAutoReactionEmoji">التفاعل</string>
@@ -2898,4 +2898,26 @@
     <string name="InuCallRecordingStarted">بدأ تسجيل المكالمة</string>
     <string name="InuCallRecordingSaved">حُفظ تسجيل المكالمة</string>
     <string name="InuAboutDeveloperInfo">راسل مطوّر هذه النسخة</string>
+    <string name="InuCalculatorFooter">زر الرجوع على الحاسبة يخرج من التطبيق. من يفتح إعدادات التطبيقات في النظام يرى التطبيق الحقيقي.</string>
+    <string name="InuCalculatorCode">الرمز السري</string>
+    <string name="InuCalculatorCodeSet">محدد</string>
+    <string name="InuCalculatorCodeHint">أرقام فقط، 3 على الأقل</string>
+    <string name="InuCalculatorLockAfter">إظهار الحاسبة</string>
+    <string name="InuCalculatorEveryOpen">كل مرة يُفتح التطبيق</string>
+    <string name="InuMinutes1">بعد دقيقة من الخروج</string>
+    <string name="InuMinutes5">بعد 5 دقائق من الخروج</string>
+    <string name="InuMinutes15">بعد 15 دقيقة من الخروج</string>
+    <string name="InuCalculatorTheme">شكل الحاسبة</string>
+    <string name="InuCalculatorThemeSystem">حسب الهاتف</string>
+    <string name="InuCalculatorThemeDark">داكن</string>
+    <string name="InuCalculatorThemeLight">فاتح</string>
+    <string name="InuCalculatorAccent">لون الأزرار</string>
+    <string name="InuCalculatorAccentOrange">برتقالي</string>
+    <string name="InuCalculatorAccentBlue">أزرق</string>
+    <string name="InuCalculatorAccentGreen">أخضر</string>
+    <string name="InuCalculatorAccentPurple">بنفسجي</string>
+    <string name="InuCalculatorLauncher">أيقونة واسم الحاسبة</string>
+    <string name="InuCalculatorLauncherInfo">تظهر في الشاشة الرئيسية أيقونة آلة حاسبة باسم «الآلة الحاسبة» بدل التطبيق. بعض الواجهات تحتاج لحظات لتتحدث.</string>
+    <string name="InuCalculatorPreview">جرّبها الآن</string>
+    <string name="InuCalculatorAppName">الآلة الحاسبة</string>
 </resources>

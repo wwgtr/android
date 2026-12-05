@@ -73,7 +73,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE183 | auto reaction | active | react automatically to new posts in chosen chats, with a minimum gap and a per-minute cap so the server does not flood-limit the account |
 | FE184 | mass delete | active | clear your side of many chats in one run, chunked and paced, honouring the server's own flood-wait and resumable after a stop |
 | FE185 | member messages | active | a member's messages inside a chat, filtered by media, documents, links or voice, searched on the server by sender |
-| FE186 | calculator disguise | active | the launcher opens a working calculator; the code plus = opens the app. the system app settings still show the real app, so it hides a glance and not an inspection |
+| FE186 | calculator disguise | removed | the gate had no screen or hook, so it never showed; replaced by FE237 (2026-12-05) |
 | FE187 | qibla direction | active | great-circle bearing to the kaaba from the point already saved for prayer times, with the distance |
 | FE188 | hijri date | active | the hijri date beside the gregorian one, tabular calendar with a one-day adjustment either way |
 | FE189 | quiet at prayer time | active | for a set number of minutes after each call to prayer, presence is hidden through ghost mode and notifications stay silent. a time window, so a missed alarm cannot leave the app stuck quiet |
@@ -124,6 +124,8 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE234 | no support row | active | the support entry is gone from the about page |
 | FE235 | private call recording | active | both sides of a private call mixed to an m4a file, forcing the java audio device while on, with a recordings page |
 | FE236 | build owner identity | active | the owner id, the updates and fonts channels and their labels live in the native library; the owner gets a badge, a gold name and bubble edge in groups, the channels get badges, and about links to all three |
+| FE237 | calculator lock | active | a working calculator covers the app until the code and = are typed, with lock delay, light or dark look, button colour, calculator launcher icon and name, and a preview |
+| FE238 | owner-only badges | active | upstream developer and tester badges are no longer fetched or shown, only this build's owner and channels |
 
 ### unlocks & restrictions
 

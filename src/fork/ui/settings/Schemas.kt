@@ -43,7 +43,6 @@ import desu.inugram.helpers.prayer.PrayerHelper
 import desu.inugram.helpers.security.ChatLockHelper
 import desu.inugram.helpers.theme.ChatThemeOverrideHelper
 import desu.inugram.ui.BookmarksManagerActivity
-import desu.inugram.ui.disguise.CalculatorGate
 import desu.inugram.ui.showInputDialog
 import desu.inugram.ui.spoof.DeviceSpoofSettingsActivity
 import org.telegram.messenger.AndroidUtilities
@@ -607,9 +606,6 @@ object Schemas {
         section(R.string.InuContactFilters) {
             toggle(InuConfig.FILTER_DELETED_ACCOUNTS, R.string.InuFilterDeletedAccounts, R.string.InuFilterDeletedAccountsInfo)
             toggle(InuConfig.FILTER_BLOCKED_CONTACTS, R.string.InuFilterBlockedContacts)
-        }
-        section(R.string.InuCalculatorDisguise, visible = { CalculatorGate.hasCode() || InuConfig.CALCULATOR_DISGUISE.value }) {
-            toggle(InuConfig.CALCULATOR_DISGUISE, R.string.InuCalculatorDisguise, R.string.InuCalculatorDisguiseInfo)
         }
         section(R.string.InuChatLock, visible = { BiometricHelper.isSupported() }) {
             toggle(InuConfig.CHAT_LOCK, R.string.InuChatLock, R.string.InuChatLockInfo, onChange = { page, _ -> page.refresh() })

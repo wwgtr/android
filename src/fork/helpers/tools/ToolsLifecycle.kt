@@ -54,6 +54,7 @@ object ToolsLifecycle {
     @JvmStatic
     fun onResume(activity: LaunchActivity) {
         activityRef = java.lang.ref.WeakReference(activity)
+        desu.inugram.ui.disguise.CalculatorLock.onResume(activity)
         applyRecents(activity)
         applyOneHand(activity)
         if (InuConfig.PANIC_SHAKE.value) registerShake(activity) else unregisterShake()
@@ -65,6 +66,7 @@ object ToolsLifecycle {
 
     @JvmStatic
     fun onPause(activity: LaunchActivity) {
+        desu.inugram.ui.disguise.CalculatorLock.onPause()
         unregisterShake()
         UsageTimerHelper.onPause()
     }

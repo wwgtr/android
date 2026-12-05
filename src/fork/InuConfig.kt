@@ -2595,4 +2595,19 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val CALL_RECORDING = BoolItem("call_recording", false)
+
+    @JvmField
+    val CALC_THEME = IntItem("calc_theme", 0)
+
+    @JvmField
+    val CALC_ACCENT = IntItem("calc_accent", 0)
+
+    @JvmField
+    val CALC_LOCK_AFTER = IntItem("calc_lock_after", 0)
+
+    @JvmField
+    val CALC_LAUNCHER = BoolItem("calc_launcher", false)
+
+    @JvmField
+    val CALC_PREVIOUS_ICON = StringItem("calc_previous_icon", "", exportable = false)
 }

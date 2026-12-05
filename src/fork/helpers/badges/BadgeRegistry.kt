@@ -29,6 +29,7 @@ object BadgeRegistry {
         val emojiId: Long,
     )
 
+    private const val REMOTE_MANIFEST = false
     private const val ENDPOINT = "https://entaytion.is-a.dev/api/entinygram/badges"
     private const val TTL_MS = 60L * 60 * 1000 // 1 hour, matches Vercel edge max-age=3600
 
@@ -39,11 +40,12 @@ object BadgeRegistry {
     // entiny: retain all historical badge emoji ids so revoked badges can still be recognized and cleared
     private const val KV_OWNED_IDS = "badges:owned_ids"
 
+    // entiny: this build shows only its owner's badge; upstream holders are dropped, their emoji ids kept so old marks get cleared
     @Volatile
-    private var holders: Map<Long, Badge> = bundledHolders()
+    private var holders: Map<Long, Badge> = emptyMap()
 
     @Volatile
-    private var ownedEmojiIds: Set<Long> = holders.values.mapNotNull { it.emojiId.takeIf { id -> id != 0L } }.toSet()
+    private var ownedEmojiIds: Set<Long> = bundledHolders().values.mapNotNull { it.emojiId.takeIf { id -> id != 0L } }.toSet()
 
     @Volatile
     private var loaded = false
@@ -162,6 +164,7 @@ object BadgeRegistry {
     }
 
     private fun refresh(account: Int, etag: String?) {
+        if (!REMOTE_MANIFEST) return
         val (status, body, newEtag) = runCatching { fetch(etag) }.getOrElse {
             return
         }
@@ -203,7 +206,6 @@ object BadgeRegistry {
         val ids = mergeOwned(owned, parsed.values.map { it.emojiId })
         AndroidUtilities.runOnUIThread {
             ownedEmojiIds = ids
-            holders = parsed
         }
     }
 

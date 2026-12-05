@@ -37,6 +37,23 @@ object ToolsSchema {
         )
     }
 
+    private fun askCalculatorCode(page: SchemaPageActivity) {
+        val dialog = showInputDialog(
+            page, LocaleController.getString(R.string.InuCalculatorCode), LocaleController.getString(R.string.InuCalculatorCodeHint),
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER,
+        ) { text ->
+            val code = text.trim()
+            if (code.length < 3 || !code.all { it.isDigit() }) return@showInputDialog false
+            desu.inugram.ui.disguise.CalculatorGate.setCode(code)
+            page.refresh()
+            true
+        }
+        dialog?.setOnDismissListener {
+            if (!desu.inugram.ui.disguise.CalculatorGate.hasCode()) InuConfig.CALCULATOR_DISGUISE.value = false
+            page.refresh()
+        }
+    }
+
     private fun isChannel(dialogId: Long): Boolean {
         if (dialogId >= 0) return false
         val chat = MessagesController.getInstance(UserConfig.selectedAccount).getChat(-dialogId) ?: return false
@@ -50,6 +67,27 @@ object ToolsSchema {
     }
 
     val TOOLS = schema("extra-tools", R.string.InuExtraTools, R.drawable.msg_customize) {
+        section(R.string.InuCalculatorDisguise, R.string.InuCalculatorFooter) {
+            toggle(InuConfig.CALCULATOR_DISGUISE, R.string.InuCalculatorDisguise, R.string.InuCalculatorDisguiseInfo, onChange = { page, on ->
+                if (on && !desu.inugram.ui.disguise.CalculatorGate.hasCode()) askCalculatorCode(page) else page.refresh()
+            })
+            custom(
+                "calculator-code", R.string.InuCalculatorCode, visible = { InuConfig.CALCULATOR_DISGUISE.value },
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuCalculatorCode), LocaleController.getString(if (desu.inugram.ui.disguise.CalculatorGate.hasCode()) R.string.InuCalculatorCodeSet else R.string.InuToolsNotSet)) },
+                click = { page, _ -> askCalculatorCode(page) },
+            )
+            choice(InuConfig.CALC_LOCK_AFTER, R.string.InuCalculatorLockAfter, listOf(R.string.InuCalculatorEveryOpen, R.string.InuMinutes1, R.string.InuMinutes5, R.string.InuMinutes15), intArrayOf(0, 1, 5, 15), visible = { InuConfig.CALCULATOR_DISGUISE.value })
+            choice(InuConfig.CALC_THEME, R.string.InuCalculatorTheme, listOf(R.string.InuCalculatorThemeSystem, R.string.InuCalculatorThemeDark, R.string.InuCalculatorThemeLight), intArrayOf(0, 1, 2), visible = { InuConfig.CALCULATOR_DISGUISE.value })
+            choice(InuConfig.CALC_ACCENT, R.string.InuCalculatorAccent, listOf(R.string.InuCalculatorAccentOrange, R.string.InuCalculatorAccentBlue, R.string.InuCalculatorAccentGreen, R.string.InuCalculatorAccentPurple), intArrayOf(0, 1, 2, 3), visible = { InuConfig.CALCULATOR_DISGUISE.value })
+            toggle(InuConfig.CALC_LAUNCHER, R.string.InuCalculatorLauncher, R.string.InuCalculatorLauncherInfo, visible = { InuConfig.CALCULATOR_DISGUISE.value }, onChange = { _, on ->
+                desu.inugram.ui.disguise.CalculatorLock.applyLauncher(on)
+            })
+            custom(
+                "calculator-preview", R.string.InuCalculatorPreview, visible = { InuConfig.CALCULATOR_DISGUISE.value && desu.inugram.ui.disguise.CalculatorGate.hasCode() },
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuCalculatorPreview)) },
+                click = { page, _ -> page.parentActivity?.let { desu.inugram.ui.disguise.CalculatorLock.preview(it) } },
+            )
+        }
         section(R.string.InuToolsPrivacy) {
             toggle(InuConfig.INTRUDER_SELFIE, R.string.InuIntruderSelfie, R.string.InuIntruderSelfieInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuIntruderLog, R.drawable.msg_photos, visible = { InuConfig.INTRUDER_SELFIE.value }, slug = "intruder-log-open") { IntruderLogActivity() }

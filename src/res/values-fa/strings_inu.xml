@@ -2887,4 +2887,26 @@
     <string name="InuCallRecordingStarted">Call recording started</string>
     <string name="InuCallRecordingSaved">Call recording saved</string>
     <string name="InuAboutDeveloperInfo">Message the developer of this build</string>
+    <string name="InuCalculatorFooter">Back on the calculator leaves the app. Anyone who opens the system app settings still sees the real app.</string>
+    <string name="InuCalculatorCode">Secret code</string>
+    <string name="InuCalculatorCodeSet">Set</string>
+    <string name="InuCalculatorCodeHint">Digits only, at least 3</string>
+    <string name="InuCalculatorLockAfter">Show the calculator</string>
+    <string name="InuCalculatorEveryOpen">Every time the app opens</string>
+    <string name="InuMinutes1">After 1 minute away</string>
+    <string name="InuMinutes5">After 5 minutes away</string>
+    <string name="InuMinutes15">After 15 minutes away</string>
+    <string name="InuCalculatorTheme">Calculator look</string>
+    <string name="InuCalculatorThemeSystem">Follow the phone</string>
+    <string name="InuCalculatorThemeDark">Dark</string>
+    <string name="InuCalculatorThemeLight">Light</string>
+    <string name="InuCalculatorAccent">Button colour</string>
+    <string name="InuCalculatorAccentOrange">Orange</string>
+    <string name="InuCalculatorAccentBlue">Blue</string>
+    <string name="InuCalculatorAccentGreen">Green</string>
+    <string name="InuCalculatorAccentPurple">Purple</string>
+    <string name="InuCalculatorLauncher">Calculator icon and name</string>
+    <string name="InuCalculatorLauncherInfo">The home screen shows a calculator icon named Calculator instead of the app. Some launchers take a moment to update.</string>
+    <string name="InuCalculatorPreview">Try it now</string>
+    <string name="InuCalculatorAppName">Calculator</string>
 </resources>

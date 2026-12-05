@@ -2547,8 +2547,8 @@
     <string name="InuFilterDeletedAccounts">Hide deleted accounts</string>
     <string name="InuFilterDeletedAccountsInfo">Accounts the other side deleted leave the contact and chat lists.</string>
     <string name="InuFilterBlockedContacts">Hide blocked contacts</string>
-    <string name="InuCalculatorDisguise">Calculator disguise</string>
-    <string name="InuCalculatorDisguiseInfo">The launcher opens a working calculator. Type your code and press = to open the app. Anyone who checks the system app settings still sees the real app.</string>
+    <string name="InuCalculatorDisguise">Calculator lock</string>
+    <string name="InuCalculatorDisguiseInfo">The app opens as a working calculator. Type your code and press = to get in. A wrong code just calculates.</string>
     <string name="InuAutoReaction">Auto reaction</string>
     <string name="InuAutoReactionInfo">React automatically to new posts in the chats you pick. Sends are spaced out to avoid a server flood limit.</string>
     <string name="InuAutoReactionEmoji">Reaction</string>
@@ -2888,4 +2888,26 @@
     <string name="InuCallRecordingStarted">Call recording started</string>
     <string name="InuCallRecordingSaved">Call recording saved</string>
     <string name="InuAboutDeveloperInfo">Message the developer of this build</string>
+    <string name="InuCalculatorFooter">Back on the calculator leaves the app. Anyone who opens the system app settings still sees the real app.</string>
+    <string name="InuCalculatorCode">Secret code</string>
+    <string name="InuCalculatorCodeSet">Set</string>
+    <string name="InuCalculatorCodeHint">Digits only, at least 3</string>
+    <string name="InuCalculatorLockAfter">Show the calculator</string>
+    <string name="InuCalculatorEveryOpen">Every time the app opens</string>
+    <string name="InuMinutes1">After 1 minute away</string>
+    <string name="InuMinutes5">After 5 minutes away</string>
+    <string name="InuMinutes15">After 15 minutes away</string>
+    <string name="InuCalculatorTheme">Calculator look</string>
+    <string name="InuCalculatorThemeSystem">Follow the phone</string>
+    <string name="InuCalculatorThemeDark">Dark</string>
+    <string name="InuCalculatorThemeLight">Light</string>
+    <string name="InuCalculatorAccent">Button colour</string>
+    <string name="InuCalculatorAccentOrange">Orange</string>
+    <string name="InuCalculatorAccentBlue">Blue</string>
+    <string name="InuCalculatorAccentGreen">Green</string>
+    <string name="InuCalculatorAccentPurple">Purple</string>
+    <string name="InuCalculatorLauncher">Calculator icon and name</string>
+    <string name="InuCalculatorLauncherInfo">The home screen shows a calculator icon named Calculator instead of the app. Some launchers take a moment to update.</string>
+    <string name="InuCalculatorPreview">Try it now</string>
+    <string name="InuCalculatorAppName">Calculator</string>
 </resources>
