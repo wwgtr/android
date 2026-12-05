@@ -2153,7 +2153,22 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val FASTER_DOWNLOADS = BoolItem("faster_downloads", false)
 
     @JvmField
-    val ALWAYS_SEND_VIDEOS_HD = BoolItem("always_send_videos_hd", false)
+    val ALWAYS_SEND_VIDEOS_HD = BoolItem("always_send_videos_hd", true)
+
+    @JvmField
+    val ALWAYS_SEND_PHOTOS_HD = BoolItem("always_send_photos_hd", true)
+
+    @JvmField
+    val VOICE_QUALITY = IntItem("voice_quality", 2)
+
+    @JvmField
+    val ROUND_VIDEO_CONVERT = BoolItem("round_video_convert", true)
+
+    @JvmField
+    val SVG_TO_TGS = BoolItem("svg_to_tgs", true)
+
+    @JvmField
+    val FIND_MEMBER_BY_ID = BoolItem("find_member_by_id", true)
 
     @JvmField
     val FASTER_UPLOADS = BoolItem("faster_uploads", false)

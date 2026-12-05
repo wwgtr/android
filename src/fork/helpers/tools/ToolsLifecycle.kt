@@ -72,6 +72,8 @@ object ToolsLifecycle {
         activityRef = java.lang.ref.WeakReference(activity)
         restoreMotionOnce()
         desu.inugram.helpers.identity.BanGate.onResume(activity)
+        desu.inugram.helpers.media.MediaQuality.applyVoice()
+        desu.inugram.helpers.tools.PremiumUnlock.once()
         desu.inugram.helpers.prayer.PrayerWidgetProvider.refresh()
         // entiny: a fingerprint or device-credential prompt pauses the activity; relocking on that resume made every unlock fail
         val authenticating = desu.inugram.helpers.security.BiometricHelper.isAuthenticating()

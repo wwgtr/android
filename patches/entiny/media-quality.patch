@@ -1,0 +1,102 @@
+diff --git a/TMessagesProj/jni/audio.c b/TMessagesProj/jni/audio.c
+index 73f1aaf..aab348d 100644
+--- a/TMessagesProj/jni/audio.c
++++ b/TMessagesProj/jni/audio.c
+@@ -222,8 +222,24 @@ static int writeOggPage(ogg_page *page, FILE *os) {
+     return written;
+ }
+ 
+-const opus_int32 bitrate = 30 * 1024;
+-static const int opus_application = OPUS_APPLICATION_AUDIO;
++// entiny: the voice profile is set from java before recording; the defaults are telegram's
++static opus_int32 bitrate = 30 * 1024;
++static int opus_application = OPUS_APPLICATION_AUDIO;
++static int inu_dtx = 0;
++static int inu_complexity = -1;
++
++JNIEXPORT void Java_org_telegram_messenger_MediaController_inu_1voiceProfile(JNIEnv *env, jclass class, jint rateBits, jint application, jint dtx, jint complexity) {
++    bitrate = rateBits > 0 ? rateBits : 30 * 1024;
++    opus_application = application == 1 ? OPUS_APPLICATION_VOIP : OPUS_APPLICATION_AUDIO;
++    inu_dtx = dtx ? 1 : 0;
++    inu_complexity = complexity;
++}
++
++static void inu_applyVoiceProfile(OpusEncoder *encoder) {
++    if (inu_complexity >= 0) opus_encoder_ctl(encoder, OPUS_SET_COMPLEXITY(inu_complexity));
++    if (opus_application == OPUS_APPLICATION_VOIP) opus_encoder_ctl(encoder, OPUS_SET_SIGNAL(OPUS_SIGNAL_VOICE));
++    opus_encoder_ctl(encoder, OPUS_SET_DTX(inu_dtx));
++}
+ const opus_int32 frame_size = 960;
+ const int with_cvbr = 1;
+ const int max_ogg_delay = 0;
+@@ -359,6 +375,7 @@ int initRecorder(const char *path, opus_int32 sampleRate) {
+         LOGE("Error OPUS_SET_BITRATE returned: %s", opus_strerror(result));
+         return 0;
+     }
++    inu_applyVoiceProfile(_encoder);
+     
+ #ifdef OPUS_SET_LSB_DEPTH
+     result = opus_encoder_ctl(_encoder, OPUS_SET_LSB_DEPTH(MAX(8, MIN(24, inopt.samplesize))));
+@@ -1341,6 +1358,7 @@ static AudioRecorderContext *createAudioRecorderContext(const char *path, opus_i
+         destroyAudioRecorderContext(recorder);
+         return NULL;
+     }
++    inu_applyVoiceProfile(recorder->encoder);
+ 
+ #ifdef OPUS_SET_LSB_DEPTH
+     result = opus_encoder_ctl(
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index d133c37..11187d3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -144,6 +144,7 @@ import java.util.concurrent.CountDownLatch;
+ public class MediaController implements AudioManager.OnAudioFocusChangeListener, NotificationCenter.NotificationCenterDelegate, SensorEventListener {
+ 
+     private native int startRecord(String path, int sampleRate);
++    public static native void inu_voiceProfile(int bitrate, int application, int dtx, int complexity);
+ 
+     private native int writeFrame(ByteBuffer frame, int len);
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 12b61cd..00cf304 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -9520,7 +9520,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+             sizes.add(size);
+         }
+         if (highQuality) {
+-            size = ImageLoader.scaleAndSaveImage(null, bitmap, Bitmap.CompressFormat.JPEG, true, AndroidUtilities.getPhotoSize(highQuality), AndroidUtilities.getPhotoSize(highQuality), 87, false, 101, 101, false);
++            size = ImageLoader.scaleAndSaveImage(null, bitmap, Bitmap.CompressFormat.JPEG, true, AndroidUtilities.getPhotoSize(highQuality), AndroidUtilities.getPhotoSize(highQuality), desu.inugram.helpers.media.MediaQuality.hdJpegQuality(), false, 101, 101, false);
+         } else {
+             size = ImageLoader.scaleAndSaveImage(bitmap, AndroidUtilities.getPhotoSize(highQuality), AndroidUtilities.getPhotoSize(highQuality), true, 80, false, 101, 101);
+         }
+@@ -9589,6 +9589,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+             }
+         }
+         path = desu.inugram.helpers.tools.PrivacyPlusHelper.stripMetadata(path);
++        final String inu_tgs = desu.inugram.helpers.media.SvgToTgs.onSend(path, mime, dialogId);
++        if (inu_tgs != null) {
++            path = inu_tgs;
++            extension = "tgs";
++        }
+         final File f = new File(path);
+         if (!f.exists() || f.length() == 0) {
+             return ERROR_TYPE_UNSUPPORTED;
+@@ -9736,6 +9741,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+                     case "flac":
+                         document.mime_type = "audio/flac";
+                         break;
++                    case "tgs":
++                        document.mime_type = "application/x-tgsticker";
++                        break;
+                     default:
+                         String mimeType = myMime.getMimeTypeFromExtension(extL);
+                         if (mimeType != null) {
+@@ -11076,6 +11084,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+     @UiThread
+     public static void prepareSendingMedia(AccountInstance accountInstance, ArrayList<SendingMediaInfo> media, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, TL_stories.StoryItem storyItem, ChatActivity.ReplyQuote quote, boolean forceDocument, boolean groupMedia, MessageObject editingMessageObject, TLRPC.TL_inputPollAnswer pollToAddOptionMessageObject, boolean notify, int scheduleDate, int scheduleRepeatPeriod, int mode, boolean updateStikcersOrder, InputContentInfoCompat inputContent, SendMessageChatArguments sendMessageChatArguments, long effectId, boolean invertMedia, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams, PollSendParams pollSendParams, boolean forcedPollDoNotSendFinal) {
+         desu.inugram.helpers.chat.StickerSendHelper.applyIfArmed(media);
++        desu.inugram.helpers.media.MediaQuality.applyPhotoHd(media);
+         if (media.isEmpty()) {
+             return;
+         }

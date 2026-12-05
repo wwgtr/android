@@ -200,6 +200,8 @@ object ChatHelper {
     const val OPTION_MEMBER_MESSAGES = 543
     const val OPTION_SEND_AS_VOICE = 544
     const val OPTION_VOICE_VIDEO = 545
+    const val OPTION_ROUND_VIDEO = 546
+    const val OPTION_SVG_TGS = 547
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -587,6 +589,18 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuVoiceVideo))
             options.add(OPTION_VOICE_VIDEO)
             icons.add(R.drawable.msg_videocall)
+        }
+
+        if (InuConfig.ROUND_VIDEO_CONVERT.value && !noforwards && desu.inugram.helpers.media.RoundVideoMaker.canMake(selectedObject)) {
+            items.add(LocaleController.getString(R.string.InuRoundVideoSend))
+            options.add(OPTION_ROUND_VIDEO)
+            icons.add(R.drawable.msg_camera)
+        }
+
+        if (InuConfig.SVG_TO_TGS.value && !noforwards && desu.inugram.helpers.media.SvgToTgs.isSvgMessage(selectedObject)) {
+            items.add(LocaleController.getString(R.string.InuSvgToTgs))
+            options.add(OPTION_SVG_TGS)
+            icons.add(R.drawable.msg_sticker)
         }
 
         if (dialogId < 0 && selectedObject.fromChatId != 0L && selectedObject.fromChatId != dialogId && selectedObject.id > 0) {
@@ -1190,6 +1204,10 @@ object ChatHelper {
             OPTION_SEND_AS_VOICE -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
                 desu.inugram.helpers.media.VoiceNoteHelper.prompt(activity, it, selectedObject.dialogId, null)
             }
+
+            OPTION_ROUND_VIDEO -> desu.inugram.helpers.media.RoundVideoMaker.start(activity, selectedObject)
+
+            OPTION_SVG_TGS -> desu.inugram.helpers.media.SvgToTgs.sendFromMessage(activity, selectedObject)
 
             OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
                 desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)

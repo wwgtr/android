@@ -180,7 +180,7 @@ object VoiceNoteHelper {
 
     // ---- sending and sharing
 
-    fun send(account: Int, dialogId: Long, result: Result, replyTo: MessageObject?) {
+    fun send(account: Int, dialogId: Long, result: Result, replyTo: MessageObject?, once: Boolean = false) {
         val document = TLRPC.TL_document()
         document.file_reference = ByteArray(0)
         document.dc_id = Int.MIN_VALUE
@@ -198,7 +198,7 @@ object VoiceNoteHelper {
         document.attributes.add(attribute)
         val params = SendMessagesHelper.SendMessageParams.of(
             document, null, result.file.absolutePath, dialogId, replyTo, null, null, null, null, null,
-            true, 0, 0, 0, null, null, false,
+            true, 0, 0, if (once) 0x7FFFFFFF else 0, null, null, false,
         )
         SendMessagesHelper.getInstance(account).sendMessage(params)
     }
@@ -271,11 +271,15 @@ object VoiceNoteHelper {
             })
         }
         column.addView(group)
-        val actions = arrayOf(
-            LocaleController.getString(R.string.InuVoiceSendHere),
-            LocaleController.getString(R.string.InuVoiceSendTo),
-            LocaleController.getString(R.string.InuVoiceShare),
-        )
+        // entiny: view once voice notes exist only in private chats, so the option shows there
+        val canOnce = dialogId > 0 && dialogId != UserConfig.getInstance(fragment.currentAccount).clientUserId
+        val actions = ArrayList<CharSequence>().apply {
+            add(LocaleController.getString(R.string.InuVoiceSendHere))
+            if (canOnce) add(LocaleController.getString(R.string.InuVoiceSendOnce))
+            add(LocaleController.getString(R.string.InuVoiceSendTo))
+            add(LocaleController.getString(R.string.InuVoiceShare))
+        }.toTypedArray()
+        val codes = ArrayList<Int>().apply { add(0); if (canOnce) add(3); add(1); add(2) }
         AlertDialog.Builder(context)
             .setTitle(LocaleController.getString(R.string.InuVoiceConvert))
             .setView(column)
@@ -284,8 +288,9 @@ object VoiceNoteHelper {
                 val endMs = ((end.text.toString().toFloatOrNull() ?: 0f) * 1000).toLong()
                 val speed = speeds.getOrElse(group.checkedRadioButtonId - 7100) { 1f }
                 run(fragment, source, startMs, endMs, speed) { result ->
-                    when (which) {
+                    when (codes[which]) {
                         0 -> send(fragment.currentAccount, dialogId, result, replyTo)
+                        3 -> send(fragment.currentAccount, dialogId, result, replyTo, once = true)
                         1 -> pickChats(fragment, result)
                         else -> share(context, result.file)
                     }

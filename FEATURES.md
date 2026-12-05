@@ -154,6 +154,13 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE264 | royal owner profile | active | vector icons only, no emoji; the owner account gets a gold crown bar on its profile, a crown button in the private chat and a royal card with message, share, channels and copy id buttons for anyone who opens it (2026-12-06) |
 | FE265 | barred accounts | active | listed accounts that insult islam see only one line of text over the whole app, notifications hide their content (2026-12-06) |
 | FE266 | owner signature | active | the owner name from his own vector artwork at the top of the about page, tinted with the theme (2026-12-06) |
+| FE267 | media quality | active | photos and videos go out in hd by default, voice notes get five opus profiles with a smart one that keeps long notes small (2026-12-06) |
+| FE268 | svg to tgs | active | an svg sent to the stickers bot becomes a 512 px lottie .tgs under 64 kb, other svg files get a convert option (2026-12-06) |
+| FE269 | find member by id | active | group menu entry that finds a member by numeric account id (2026-12-06) |
+| FE270 | video to round message | active | message option that cuts a video to its centre square and first minute and sends it as a round video (2026-12-06) |
+| FE271 | view once converted voice | active | converted voice notes can be sent as view once in private chats (2026-12-06) |
+| FE272 | font preview card | active | the font page preview is a card with headline, bubbles, weights, digits and code (2026-12-06) |
+| FE273 | premium unlocked by default | active | local premium, custom emoji, reactions and unlimited pins, favourites and folder chats are switched on once (2026-12-06) |
 
 ### unlocks & restrictions
 

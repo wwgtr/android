@@ -230,9 +230,10 @@ object RoyalProfile {
             if (fonts.isNotEmpty()) views.add(pill(context, R.drawable.msg_text_outlined, DevIdentity.fontsLabel().ifEmpty { fonts }) { close(); openLink(fragment, fonts) })
             root.addView(row(*views.toTypedArray()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
         }
-        root.addView(row(
-            pill(context, R.drawable.msg_copy, LocaleController.getString(R.string.InuRoyalCopyId)) { copyId(fragment) },
-        ), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
+        val lastRow = ArrayList<View>()
+        lastRow.add(pill(context, R.drawable.msg_copy, LocaleController.getString(R.string.InuRoyalCopyId)) { copyId(fragment) })
+        if (!isSelf(account)) lastRow.add(pill(context, R.drawable.msg_contacts, LocaleController.getString(R.string.InuRoyalVisit)) { close(); leaveVisit(fragment) })
+        root.addView(row(*lastRow.toTypedArray()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
         return root
     }
 
@@ -278,6 +279,14 @@ object RoyalProfile {
     private fun openLink(fragment: BaseFragment, username: String) {
         val context = fragment.parentActivity ?: return
         Browser.openUrl(context, "https://t.me/$username")
+    }
+
+    // entiny: telegram tells nobody who opened a profile, so a visit reaches the owner only when the visitor taps this and sends it himself
+    private fun leaveVisit(fragment: BaseFragment) {
+        val text = LocaleController.getString(R.string.InuRoyalVisitText)
+        val params = org.telegram.messenger.SendMessagesHelper.SendMessageParams.of(text, DevIdentity.devId)
+        org.telegram.messenger.SendMessagesHelper.getInstance(fragment.currentAccount).sendMessage(params)
+        runCatching { BulletinFactory.of(fragment).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.InuRoyalVisitSent)).show() }
     }
 
     private fun copyId(fragment: BaseFragment) {

@@ -1315,6 +1315,12 @@ object Schemas {
                 onChange = { _, _ -> ProxyVpnHelper.reconcile() },
             )
             toggle(InuConfig.ALWAYS_SEND_VIDEOS_HD, R.string.InuAlwaysSendVideosHd, R.string.InuAlwaysSendVideosHdInfo)
+            toggle(InuConfig.ALWAYS_SEND_PHOTOS_HD, R.string.InuAlwaysSendPhotosHd, R.string.InuAlwaysSendPhotosHdInfo)
+            choice(
+                InuConfig.VOICE_QUALITY, R.string.InuVoiceQuality,
+                listOf(R.string.InuVoiceQualityStock, R.string.InuVoiceQualityClear, R.string.InuVoiceQualitySmart, R.string.InuVoiceQualityHigh, R.string.InuVoiceQualityStudio), intArrayOf(0, 1, 2, 3, 4),
+                onChange = { _ -> desu.inugram.helpers.media.MediaQuality.applyVoice() },
+            )
             custom(
                 "download-directory", R.string.InuDownloadDirectory,
                 build = { _, id ->
