@@ -12,6 +12,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import desu.inugram.helpers.chat.RegexFilterHelper
+import desu.inugram.helpers.chat.WordPattern
 import desu.inugram.helpers.chat.TextCleanerHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
@@ -30,6 +31,7 @@ class RegexEditorCell(
 
     private val nameInput = field(false, false)
     private val patternInput = field(true, true)
+    private val patternLabel = label(LocaleController.getString(R.string.InuRegexPattern))
     private val validation = note(14f)
     private val blockChip = chip(LocaleController.getString(R.string.InuRegexActionBlock))
     private val cleanChip = chip(LocaleController.getString(R.string.InuRegexActionClean))
@@ -53,6 +55,22 @@ class RegexEditorCell(
             refresh()
         }
 
+    // entiny: words mode reads the field as a plain list, so regex errors and the monospace font no longer apply
+    var words: Boolean = false
+        set(value) {
+            field = value
+            patternLabel.text = LocaleController.getString(if (value) R.string.InuWordFilterWords else R.string.InuRegexPattern)
+            patternInput.hint = LocaleController.getString(if (value) R.string.InuWordFilterWordsHint else R.string.InuRegexPatternHint)
+            patternInput.typeface = if (value) Typeface.DEFAULT else Typeface.MONOSPACE
+            refresh()
+        }
+
+    var wholeWord: Boolean = true
+        set(value) {
+            field = value
+            refresh()
+        }
+
     val nameText: String get() = nameInput.text.toString().trim()
     val patternText: String get() = patternInput.text.toString().trim('\n', '\r')
 
@@ -65,7 +83,7 @@ class RegexEditorCell(
         nameInput.setText(name)
         addView(nameInput, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 6f, 0f, 0f))
 
-        addView(label(LocaleController.getString(R.string.InuRegexPattern)), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 18f, 0f, 0f))
+        addView(patternLabel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 18f, 0f, 0f))
         patternInput.hint = LocaleController.getString(R.string.InuRegexPatternHint)
         patternInput.typeface = Typeface.MONOSPACE
         patternInput.setText(pattern)
@@ -132,6 +150,7 @@ class RegexEditorCell(
     fun error(): String? {
         val text = patternText
         if (text.isBlank()) return null
+        if (words) return if (WordPattern.splitWords(text).isEmpty()) LocaleController.getString(R.string.InuWordFilterEmpty) else null
         val check = RegexFilterHelper.check(text, caseInsensitive)
         return when {
             check.error != null -> LocaleController.formatString(R.string.InuRegexPatternError, check.error)
@@ -139,6 +158,8 @@ class RegexEditorCell(
             else -> null
         }
     }
+
+    fun selectAction(value: Int) = setAction(value)
 
     private fun setAction(value: Int) {
         if (action == value) return
@@ -152,22 +173,24 @@ class RegexEditorCell(
 
     private fun refresh() {
         val text = patternText
-        val check = if (text.isBlank()) null else RegexFilterHelper.check(text, caseInsensitive)
+        val check = if (text.isBlank() || words) null else RegexFilterHelper.check(text, caseInsensitive)
         val problem = error()
-        validation.visibility = if (check == null) GONE else VISIBLE
-        validation.text = problem ?: LocaleController.getString(R.string.InuRegexPatternValid)
+        validation.visibility = if (text.isBlank()) GONE else VISIBLE
+        validation.text = problem ?: if (words) {
+            LocaleController.formatString(R.string.InuWordFilterCount, WordPattern.splitWords(text).size)
+        } else {
+            LocaleController.getString(R.string.InuRegexPatternValid)
+        }
         validation.setTextColor(
             Theme.getColor(if (problem != null) Theme.key_text_RedBold else Theme.key_windowBackgroundWhiteGrayText)
         )
 
         paintChip(blockChip, action == RegexFilterHelper.ACTION_BLOCK)
         paintChip(cleanChip, action == RegexFilterHelper.ACTION_CLEAN)
-        actionInfo.text = LocaleController.getString(
-            if (action == RegexFilterHelper.ACTION_CLEAN) R.string.InuRegexActionCleanInfo else R.string.InuRegexActionBlockInfo
-        )
+        actionInfo.text = LocaleController.getString(actionInfoRes(action))
 
         val sample = testInput.text.toString()
-        val compiled = if (problem == null) check?.pattern else null
+        val compiled = if (problem != null) null else if (words) WordPattern.compile(text, wholeWord, caseInsensitive) else check?.pattern
         if (sample.isEmpty() || compiled == null) {
             resultLabel.visibility = GONE
             result.visibility = GONE
@@ -183,8 +206,26 @@ class RegexEditorCell(
             } catch (_: Exception) {
                 false
             } != reversed
-            LocaleController.getString(if (matched) R.string.InuRegexTestBlocked else R.string.InuRegexTestPassed)
+            LocaleController.getString(
+                when {
+                    !matched -> R.string.InuRegexTestPassed
+                    action == RegexFilterHelper.ACTION_BLOCK -> R.string.InuRegexTestBlocked
+                    else -> R.string.InuWordFilterTestMatched
+                },
+            )
         }
+    }
+
+    private fun actionInfoRes(action: Int): Int = when (action) {
+        RegexFilterHelper.ACTION_CLEAN -> R.string.InuRegexActionCleanInfo
+        RegexFilterHelper.ACTION_BLUR -> R.string.InuWordActionBlurInfo
+        RegexFilterHelper.ACTION_MUTE -> R.string.InuWordActionMuteInfo
+        RegexFilterHelper.ACTION_ARCHIVE -> R.string.InuWordActionArchiveInfo
+        RegexFilterHelper.ACTION_READ -> R.string.InuWordActionReadInfo
+        RegexFilterHelper.ACTION_FORWARD -> R.string.InuWordActionForwardInfo
+        RegexFilterHelper.ACTION_NOTIFY -> R.string.InuWordActionNotifyInfo
+        RegexFilterHelper.ACTION_BLOCK_USER -> R.string.InuWordActionBlockUserInfo
+        else -> R.string.InuRegexActionBlockInfo
     }
 
     private fun dp(v: Float) = AndroidUtilities.dp(v)

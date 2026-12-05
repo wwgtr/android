@@ -21,6 +21,11 @@ class RegexFilterEditActivity(
     private var enabled: Boolean = existing?.enabled ?: true
     private var caseInsensitive: Boolean = existing?.caseInsensitive ?: true
     private var reversed: Boolean = existing?.reversed ?: false
+    // entiny: a new rule starts in plain-words mode, the regex editor stays one toggle away
+    private var words: Boolean = existing?.words ?: true
+    private var wholeWord: Boolean = existing?.wholeWord ?: true
+    private var scope: Int = existing?.scope ?: RegexFilterHelper.SCOPE_ALL
+    private var skipContacts: Boolean = existing?.skipContacts ?: false
     private var editor: RegexEditorCell? = null
     private val initialName = existing?.name.orEmpty()
     private val initialPattern = prefillPattern ?: existing?.pattern.orEmpty()
@@ -50,6 +55,8 @@ class RegexFilterEditActivity(
     }.also {
         it.caseInsensitive = caseInsensitive
         it.reversed = reversed
+        it.words = words
+        it.wholeWord = wholeWord
         it.onActionChanged = { listView?.adapter?.update(true) }
         editor = it
     }
@@ -66,6 +73,10 @@ class RegexFilterEditActivity(
             UItem.asCheck(TOGGLE_CASE_INSENSITIVE, LocaleController.getString(R.string.InuRegexCaseInsensitive))
                 .setChecked(caseInsensitive)
         )
+        items.add(mkTwoLineCheckItem(TOGGLE_WORDS, R.string.InuWordFilterMode, R.string.InuWordFilterModeInfo, words))
+        if (words) {
+            items.add(mkTwoLineCheckItem(TOGGLE_WHOLE_WORD, R.string.InuWordFilterWholeWord, R.string.InuWordFilterWholeWordInfo, wholeWord))
+        }
         if (cell.action == RegexFilterHelper.ACTION_BLOCK) {
             items.add(
                 mkTwoLineCheckItem(
@@ -77,6 +88,21 @@ class RegexFilterEditActivity(
             )
         }
         items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuRegexAction)))
+        for (action in RegexFilterHelper.ALL_ACTIONS) {
+            items.add(UItem.asRadio(actionIds.getValue(action), LocaleController.getString(actionLabel(action))).also { it.checked = cell.action == action })
+        }
+        items.add(UItem.asShadow(null))
+
+        if (scopeDialogId == null) {
+            items.add(UItem.asHeader(LocaleController.getString(R.string.InuWordFilterScope)))
+            for ((value, res) in SCOPES) {
+                items.add(UItem.asRadio(scopeIds.getValue(value), LocaleController.getString(res)).also { it.checked = scope == value })
+            }
+            items.add(mkTwoLineCheckItem(TOGGLE_SKIP_CONTACTS, R.string.InuWordFilterSkipContacts, R.string.InuWordFilterSkipContactsInfo, skipContacts))
+            items.add(UItem.asShadow(null))
+        }
         if (isNew) {
             items.add(UItem.asButton(BUTTON_SAVE, LocaleController.getString(R.string.Save)))
         } else {
@@ -106,7 +132,35 @@ class RegexFilterEditActivity(
                 view.updateSettingsCheck(reversed)
             }
 
+            TOGGLE_WORDS -> {
+                words = !words
+                editor?.words = words
+                persist()
+            }
+
+            TOGGLE_WHOLE_WORD -> {
+                wholeWord = !wholeWord
+                editor?.wholeWord = wholeWord
+                persist()
+            }
+
+            TOGGLE_SKIP_CONTACTS -> {
+                skipContacts = !skipContacts
+                persist()
+            }
+
             BUTTON_SAVE -> saveNew()
+
+            in actionIds.values -> {
+                val action = actionIds.entries.first { it.value == item.id }.key
+                editor?.selectAction(action)
+                persist()
+            }
+
+            in scopeIds.values -> {
+                scope = scopeIds.entries.first { it.value == item.id }.key
+                persist()
+            }
 
             BUTTON_DELETE -> {
                 AndroidUtilities.cancelRunOnUIThread(persistRunnable)
@@ -122,7 +176,7 @@ class RegexFilterEditActivity(
         val id = filterId ?: return
         val cell = editor ?: return
         if (cell.patternText.isBlank() || cell.error() != null) return
-        RegexFilterHelper.updateFilter(id, cell.patternText, enabled, caseInsensitive, effectiveReversed(cell), cell.action, cell.nameText)
+        RegexFilterHelper.updateFilter(id, cell.patternText, enabled, caseInsensitive, effectiveReversed(cell), cell.action, cell.nameText, words, wholeWord, scope, skipContacts)
     }
 
     private fun effectiveReversed(cell: RegexEditorCell) = reversed && cell.action == RegexFilterHelper.ACTION_BLOCK
@@ -135,15 +189,38 @@ class RegexFilterEditActivity(
             return
         }
         val id = RegexFilterHelper.addFilter(
-            cell.patternText, scopeDialogId, caseInsensitive, effectiveReversed(cell), cell.action, cell.nameText,
+            cell.patternText, scopeDialogId, caseInsensitive, effectiveReversed(cell), cell.action, cell.nameText, words, wholeWord, scope, skipContacts,
         ).id
         if (!enabled) {
-            RegexFilterHelper.updateFilter(id, cell.patternText, false, caseInsensitive, effectiveReversed(cell), cell.action, cell.nameText)
+            RegexFilterHelper.updateFilter(id, cell.patternText, false, caseInsensitive, effectiveReversed(cell), cell.action, cell.nameText, words, wholeWord, scope, skipContacts)
         }
         finishFragment()
     }
 
+    private fun actionLabel(action: Int): Int = when (action) {
+        RegexFilterHelper.ACTION_BLOCK -> R.string.InuWordActionHide
+        RegexFilterHelper.ACTION_BLUR -> R.string.InuWordActionBlur
+        RegexFilterHelper.ACTION_CLEAN -> R.string.InuWordActionClean
+        RegexFilterHelper.ACTION_NOTIFY -> R.string.InuWordActionNotify
+        RegexFilterHelper.ACTION_MUTE -> R.string.InuWordActionMute
+        RegexFilterHelper.ACTION_ARCHIVE -> R.string.InuWordActionArchive
+        RegexFilterHelper.ACTION_READ -> R.string.InuWordActionRead
+        RegexFilterHelper.ACTION_FORWARD -> R.string.InuWordActionForward
+        else -> R.string.InuWordActionBlockUser
+    }
+
     companion object {
+        private val SCOPES = listOf(
+            RegexFilterHelper.SCOPE_ALL to R.string.InuWordScopeAll,
+            RegexFilterHelper.SCOPE_PRIVATE to R.string.InuWordScopePrivate,
+            RegexFilterHelper.SCOPE_GROUPS to R.string.InuWordScopeGroups,
+            RegexFilterHelper.SCOPE_CHANNELS to R.string.InuWordScopeChannels,
+        )
+        private val actionIds: Map<Int, Int> = RegexFilterHelper.ALL_ACTIONS.associateWith { InuUtils.generateId() }
+        private val scopeIds: Map<Int, Int> = SCOPES.associate { it.first to InuUtils.generateId() }
+        private val TOGGLE_WORDS = InuUtils.generateId()
+        private val TOGGLE_WHOLE_WORD = InuUtils.generateId()
+        private val TOGGLE_SKIP_CONTACTS = InuUtils.generateId()
         private val TOGGLE_ENABLED = InuUtils.generateId()
         private val TOGGLE_CASE_INSENSITIVE = InuUtils.generateId()
         private val TOGGLE_REVERSED = InuUtils.generateId()

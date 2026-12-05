@@ -24,10 +24,35 @@ object RegexFilterHelper {
         val reversed: Boolean,
         val action: Int = ACTION_BLOCK,
         val name: String = "",
+        val words: Boolean = false,
+        val wholeWord: Boolean = true,
+        val scope: Int = SCOPE_ALL,
+        val skipContacts: Boolean = false,
     )
 
     const val ACTION_BLOCK = 0
     const val ACTION_CLEAN = 1
+    const val ACTION_BLUR = 2
+    const val ACTION_MUTE = 3
+    const val ACTION_ARCHIVE = 4
+    const val ACTION_READ = 5
+    const val ACTION_FORWARD = 6
+    const val ACTION_NOTIFY = 7
+    const val ACTION_BLOCK_USER = 8
+
+    @JvmField val ALL_ACTIONS = intArrayOf(ACTION_BLOCK, ACTION_BLUR, ACTION_CLEAN, ACTION_NOTIFY, ACTION_MUTE, ACTION_ARCHIVE, ACTION_READ, ACTION_FORWARD, ACTION_BLOCK_USER)
+
+    // entiny: display actions run while a message is drawn, event actions once when it arrives
+    @JvmStatic
+    fun isEventAction(action: Int): Boolean = action in ACTION_MUTE..ACTION_BLOCK_USER
+
+    const val SCOPE_ALL = 0
+    const val SCOPE_PRIVATE = 1
+    const val SCOPE_GROUPS = 2
+    const val SCOPE_CHANNELS = 3
+
+    private const val BIT_HIDE = 1
+    private const val BIT_BLUR = 2
 
     @Volatile @JvmField var cleanVersion = 0
 
@@ -35,7 +60,7 @@ object RegexFilterHelper {
     private const val MATCH_CACHE_DIALOGS = 8
     private const val OLD_DEFAULT_PATTERN = "(?i)(реклама|промокод|казино|знижка|ставк|підпишись|referral|crypto|binance|buy now)"
 
-    private data class MatchCacheEntry(val textHash: Int, val matched: Boolean)
+    private data class MatchCacheEntry(val textHash: Int, val mask: Int)
 
     private class BoundedCache(private val maxSize: Int) : LinkedHashMap<Int, MatchCacheEntry>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, MatchCacheEntry>?) = size > maxSize
@@ -57,8 +82,13 @@ object RegexFilterHelper {
     fun getMode(): Int = InuConfig.REGEX_FILTER_MODE.value
 
     @JvmStatic
-    fun isMessageFiltered(messageObject: MessageObject?): Boolean {
-        if (!isEnabled() || messageObject?.messageOwner == null) return false
+    fun isMessageFiltered(messageObject: MessageObject?): Boolean = matchMask(messageObject) and BIT_HIDE != 0
+
+    @JvmStatic
+    fun isMessageBlurred(messageObject: MessageObject?): Boolean = matchMask(messageObject) and BIT_BLUR != 0
+
+    private fun matchMask(messageObject: MessageObject?): Int {
+        if (!isEnabled() || messageObject?.messageOwner == null) return 0
         val msgText = messageObject.messageText
         val caption = messageObject.caption
         val hasText = !msgText.isNullOrEmpty()
@@ -70,7 +100,7 @@ object RegexFilterHelper {
         val dialogId = messageObject.dialogId
         synchronized(lock) {
             matchCache[dialogId]?.get(messageObject.id)?.let {
-                if (it.textHash == quickHash) return it.matched
+                if (it.textHash == quickHash) return it.mask
             }
         }
 
@@ -78,8 +108,8 @@ object RegexFilterHelper {
         val buttonText = extractButtonText(messageObject.messageOwner)
         val hasLinks = !linkUrls.isNullOrEmpty()
         if (!hasText && !hasCaption && !hasLinks && buttonText == null) {
-            synchronized(lock) { matchCache.getOrPut(dialogId) { BoundedCache(MATCH_CACHE_PER_DIALOG) }[messageObject.id] = MatchCacheEntry(quickHash, false) }
-            return false
+            synchronized(lock) { matchCache.getOrPut(dialogId) { BoundedCache(MATCH_CACHE_PER_DIALOG) }[messageObject.id] = MatchCacheEntry(quickHash, 0) }
+            return 0
         }
         val text = buildString {
             if (hasText) append(msgText).append('\n')
@@ -87,7 +117,7 @@ object RegexFilterHelper {
             if (hasLinks) append(linkUrls)
             if (buttonText != null) append(buttonText)
         }
-        val result = matches(text, dialogId)
+        val result = matches(text, dialogId, messageObject)
         synchronized(lock) {
             matchCache.getOrPut(dialogId) { BoundedCache(MATCH_CACHE_PER_DIALOG) }[messageObject.id] = MatchCacheEntry(quickHash, result)
         }
@@ -120,29 +150,70 @@ object RegexFilterHelper {
         return if (out.isEmpty()) null else out.toString()
     }
 
-    private fun matches(text: CharSequence, dialogId: Long?): Boolean {
+    private fun matches(text: CharSequence, dialogId: Long, messageObject: MessageObject): Int {
         ensureLoaded()
-        if (dialogId != null) {
-            chatFilters!![dialogId]?.forEach { if (isMatch(it, text)) return true }
+        var mask = 0
+        for (filter in candidates(dialogId)) {
+            val bit = when (filter.action) {
+                ACTION_BLOCK -> BIT_HIDE
+                ACTION_BLUR -> BIT_BLUR
+                else -> continue
+            }
+            if (mask and bit != 0) continue
+            if (!inScope(filter, messageObject)) continue
+            if (isMatch(filter, text)) mask = mask or bit
+            if (mask == BIT_HIDE or BIT_BLUR) break
         }
-        val excludedIds = if (dialogId != null) exclusions!![dialogId].orEmpty() else emptySet()
-        for (filter in globalFilters!!) {
-            if (filter.id in excludedIds) continue
-            if (isMatch(filter, text)) return true
-        }
-        return false
+        return mask
     }
 
+    private fun candidates(dialogId: Long): List<FilterEntry> {
+        val excludedIds = exclusions!![dialogId].orEmpty()
+        return chatFilters!![dialogId].orEmpty() + globalFilters!!.filter { it.id !in excludedIds }
+    }
+
+    // entiny: chat filters already name their chat, scope and the contact skip only narrow global ones
+    private fun inScope(filter: FilterEntry, messageObject: MessageObject): Boolean {
+        val account = messageObject.currentAccount
+        val controller = MessagesController.getInstance(account)
+        if (filter.dialogId == null && filter.scope != SCOPE_ALL) {
+            val dialogId = messageObject.dialogId
+            val ok = when (filter.scope) {
+                SCOPE_PRIVATE -> dialogId > 0
+                SCOPE_GROUPS -> dialogId < 0 && controller.getChat(-dialogId)?.let { !org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(it) } == true
+                SCOPE_CHANNELS -> dialogId < 0 && controller.getChat(-dialogId)?.let { org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(it) } == true
+                else -> true
+            }
+            if (!ok) return false
+        }
+        if (filter.skipContacts) {
+            val fromId = messageObject.fromChatId
+            if (fromId > 0 && controller.getUser(fromId)?.contact == true) return false
+        }
+        return true
+    }
+
+    // entiny: event actions run once per arriving message, never while scrolling history
     @JvmStatic
-    fun runRuleActions(account: Int, dialogId: Long) {
-        if (!RuleActionHelper.isEnabled()) return
-        for (filter in getChatFilters(dialogId) + getGlobalFilters()) {
-            if (filter.enabled && RuleActionHelper.hasAny(filter.id)) RuleActionHelper.onMatched(account, dialogId, filter.id)
+    fun onNewMessage(messageObject: MessageObject, account: Int) {
+        if (!isEnabled() || messageObject.isOutOwner || messageObject.messageOwner == null) return
+        ensureLoaded()
+        val events = candidates(messageObject.dialogId).filter { it.enabled && isEventAction(it.action) }
+        if (events.isEmpty()) return
+        val text = buildString {
+            messageObject.messageText?.let { append(it).append('\n') }
+            messageObject.caption?.let { append(it) }
+        }
+        if (text.isBlank()) return
+        for (filter in events) {
+            if (!inScope(filter, messageObject)) continue
+            if (isMatch(filter, text)) RuleActionHelper.run(account, messageObject, filter)
         }
     }
+
 
     private fun isMatch(filter: FilterEntry, text: CharSequence): Boolean {
-        if (!filter.enabled || filter.action == ACTION_CLEAN) return false
+        if (!filter.enabled) return false
         val pattern = getCompiledPattern(filter) ?: return false
         val matched = try {
             pattern.matcher(text).find()
@@ -157,7 +228,7 @@ object RegexFilterHelper {
             if (compiledPatterns.containsKey(filter.id)) return compiledPatterns[filter.id]
         }
         val flags = if (filter.caseInsensitive) Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE else 0
-        val compiled = try {
+        val compiled = if (filter.words) WordPattern.compile(filter.pattern, filter.wholeWord, filter.caseInsensitive) else try {
             Pattern.compile(filter.pattern, flags)
         } catch (e: Exception) {
             Log.e(TAG, "invalid regex pattern: ${filter.pattern}", e)
@@ -198,9 +269,9 @@ object RegexFilterHelper {
 
     @JvmStatic
     @JvmOverloads
-    fun addFilter(pattern: String, dialogId: Long?, caseInsensitive: Boolean = true, reversed: Boolean = false, action: Int = ACTION_BLOCK, name: String = ""): FilterEntry {
+    fun addFilter(pattern: String, dialogId: Long?, caseInsensitive: Boolean = true, reversed: Boolean = false, action: Int = ACTION_BLOCK, name: String = "", words: Boolean = false, wholeWord: Boolean = true, scope: Int = SCOPE_ALL, skipContacts: Boolean = false): FilterEntry {
         ensureLoaded()
-        val entry = FilterEntry(UUID.randomUUID().toString(), pattern, dialogId, true, caseInsensitive, reversed, action, name)
+        val entry = FilterEntry(UUID.randomUUID().toString(), pattern, dialogId, true, caseInsensitive, reversed, action, name, words, wholeWord, scope, skipContacts)
         saveAll(allFilters() + entry)
         return entry
     }
@@ -226,10 +297,10 @@ object RegexFilterHelper {
     }
 
     @JvmStatic
-    fun updateFilter(id: String, pattern: String, enabled: Boolean, caseInsensitive: Boolean, reversed: Boolean, action: Int = ACTION_BLOCK, name: String = "") {
+    fun updateFilter(id: String, pattern: String, enabled: Boolean, caseInsensitive: Boolean, reversed: Boolean, action: Int = ACTION_BLOCK, name: String = "", words: Boolean = false, wholeWord: Boolean = true, scope: Int = SCOPE_ALL, skipContacts: Boolean = false) {
         ensureLoaded()
         val updated = allFilters().map {
-            if (it.id == id) it.copy(pattern = pattern, enabled = enabled, caseInsensitive = caseInsensitive, reversed = reversed, action = action, name = name) else it
+            if (it.id == id) it.copy(pattern = pattern, enabled = enabled, caseInsensitive = caseInsensitive, reversed = reversed, action = action, name = name, words = words, wholeWord = wholeWord, scope = scope, skipContacts = skipContacts) else it
         }
         saveAll(updated)
     }
@@ -287,6 +358,10 @@ object RegexFilterHelper {
                         reversed = obj.optBoolean("reversed", false),
                         action = obj.optInt("action", ACTION_BLOCK),
                         name = obj.optString("name"),
+                        words = obj.optBoolean("words", false),
+                        wholeWord = obj.optBoolean("wholeWord", true),
+                        scope = obj.optInt("scope", SCOPE_ALL),
+                        skipContacts = obj.optBoolean("skipContacts", false),
                     )
                 )
             }
@@ -364,6 +439,10 @@ object RegexFilterHelper {
                         reversed = obj.optBoolean("reversed", false),
                         action = obj.optInt("action", ACTION_BLOCK),
                         name = obj.optString("name"),
+                        words = obj.optBoolean("words", false),
+                        wholeWord = obj.optBoolean("wholeWord", true),
+                        scope = obj.optInt("scope", SCOPE_ALL),
+                        skipContacts = obj.optBoolean("skipContacts", false),
                     )
                 )
             }
@@ -382,6 +461,10 @@ object RegexFilterHelper {
         put("reversed", entry.reversed)
         if (entry.action != ACTION_BLOCK) put("action", entry.action)
         if (entry.name.isNotEmpty()) put("name", entry.name)
+        if (entry.words) put("words", true)
+        if (!entry.wholeWord) put("wholeWord", false)
+        if (entry.scope != SCOPE_ALL) put("scope", entry.scope)
+        if (entry.skipContacts) put("skipContacts", true)
     }
 
     private fun parseExclusions(raw: String): Map<Long, Set<String>> {

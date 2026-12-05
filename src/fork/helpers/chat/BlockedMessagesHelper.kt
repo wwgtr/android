@@ -187,6 +187,8 @@ object BlockedMessagesHelper {
         if (RegexFilterHelper.isEnabled() && RegexFilterHelper.getMode() == InuConfig.RegexFilterModeItem.SPOILER) {
             if (isRegexFilteredMessage(messageObject)) return true
         }
+        // entiny: a blur filter spoils its matches whatever the global hide-or-spoil mode is
+        if (RegexFilterHelper.isEnabled() && RegexFilterHelper.isMessageBlurred(messageObject)) return true
         return false
     }
 
