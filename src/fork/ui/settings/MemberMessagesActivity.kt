@@ -66,24 +66,34 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
         }
     }
 
+    private var generation = 0
+
+    // entiny: a category tap starts a fresh request at once; an older reply that lands later is dropped by its generation number
     private fun reload() {
+        generation++
         loaded.clear()
         offsetId = 0
         exhausted = false
+        loading = false
         loadMore()
     }
 
     private fun loadMore() {
         if (loading || exhausted) return
         loading = true
+        val token = generation
         listView?.adapter?.update(true)
-        val requested = category
-        SenderMessagesHelper.load(currentAccount, dialogId, senderId, messageId, requested, offsetId) { page ->
-            if (requested != category) {
-                loading = false
-                loadMore()
-                return@load
-            }
+        val timeout = Runnable {
+            if (token != generation || !loading) return@Runnable
+            loading = false
+            exhausted = true
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred) + " (TIMEOUT)").show()
+            listView?.adapter?.update(true)
+        }
+        AndroidUtilities.runOnUIThread(timeout, 25_000)
+        SenderMessagesHelper.load(currentAccount, dialogId, senderId, messageId, category, offsetId) { page ->
+            AndroidUtilities.cancelRunOnUIThread(timeout)
+            if (token != generation) return@load
             loading = false
             if (page == null) {
                 // entiny: the server error is shown so a failing search can be told apart from an empty one

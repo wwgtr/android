@@ -74,7 +74,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE184 | mass delete | active | clear your side of many chats in one run, chunked and paced, honouring the server's own flood-wait and resumable after a stop |
 | FE185 | member messages | active | a member's messages inside a chat, filtered by media, documents, links or voice, searched on the server by sender |
 | FE186 | calculator disguise | removed | the gate had no screen or hook, so it never showed; replaced by FE237 (2026-12-05) |
-| FE187 | qibla direction | active | great-circle bearing to the kaaba from the point already saved for prayer times, with the distance |
+| FE187 | qibla direction | removed | great-circle bearing to the kaaba from the point already saved for prayer times, with the distance; removed at the owner's request, only prayer times, hijri date and jafari occasions stay (2026-12-06) |
 | FE188 | hijri date | active | the hijri date beside the gregorian one, tabular calendar with a one-day adjustment either way |
 | FE189 | quiet at prayer time | active | for a set number of minutes after each call to prayer, presence is hidden through ghost mode and notifications stay silent. a time window, so a missed alarm cannot leave the app stuck quiet |
 | FE190 | prayer pill | active | a pill stack entry showing the next prayer and the time left, or the minutes left of the quiet window |
@@ -104,9 +104,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE214 | local chat statistics | active | totals, most active members, hourly activity and top words from cached messages |
 | FE215 | focus mode | active | only chosen chats stay in the list for a set time |
 | FE216 | daily usage limit | active | foreground time per day with one reminder past the limit |
-| FE217 | adhkar | active | morning and evening adhkar pages with tap counting and reminders after fajr and asr |
-| FE218 | tasbih | active | tap counter with the tasbih of al-zahra in the order of the chosen madhab |
-| FE219 | verse of the day | active | one short verse a day as a notification and on the adhkar page |
+| FE217 | adhkar | removed | morning and evening adhkar pages with tap counting and reminders after fajr and asr; removed at the owner's request, only prayer times, hijri date and jafari occasions stay (2026-12-06) |
+| FE218 | tasbih | removed | tap counter with the tasbih of al-zahra in the order of the chosen madhab; removed at the owner's request, only prayer times, hijri date and jafari occasions stay (2026-12-06) |
+| FE219 | verse of the day | removed | one short verse a day as a notification and on the adhkar page; removed at the owner's request, only prayer times, hijri date and jafari occasions stay (2026-12-06) |
 | FE220 | religious occasions | active | coming year of occasions by madhab with alerts the day before and on the day |
 | FE221 | post to my channels | active | message menu item copying a post to a saved channel list without the forward header |
 | FE222 | group moderation words | active | word filter actions to delete for everyone or delete and ban where you have the right |
@@ -148,9 +148,10 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE258 | settings regrouped | active | extra tools, chats and privacy pages split into themed sub-pages (2026-12-05) |
 | FE259 | recordings list and islamic page | active | call recordings listed with photo, name, username, id, date and length, playing opens telegram's player; prayer, hijri and prayer quiet settings moved to the islamic page; main settings grouped under headers (2026-12-05) |
 | FE260 | notification style | active | colours per type and chat or from the theme, highlighted mentions, ringed avatars, an in-app glass banner with look and size, and a test button (2026-12-05) |
-| FE261 | quran and qibla | active | quran reader and player with reciters, resume, sleep timer and daily wird; qibla compass with alignment tick (2026-12-05) |
-| FE262 | islamic tools | active | hijri calendar with converter, day duas with reminders, shared khatma, qada counter, zakat and khums calculator, greeting cards, silent at the mosque, prayer home screen widget (2026-12-05) |
+| FE261 | quran and qibla | removed | quran reader and player with reciters, resume, sleep timer and daily wird; qibla compass with alignment tick (2026-12-05); removed at the owner's request, only prayer times, hijri date and jafari occasions stay (2026-12-06) |
+| FE262 | islamic tools | active | hijri calendar with converter and prayer home screen widget stay; day duas, khatma, qada, zakat and khums, greeting cards and silent at the mosque removed at the owner's request (2026-12-06) |
 | FE263 | feature conflict fixes | active | private in-app banner, censored words stay hidden with spoilers shown, lock on leave default off with 30 second pick grace, unique secret codes, lock layer note, calculator holds icon changes, active route row, smart connect yields to device vpn, adaptive warp watchdog, highlight note under generic notifications, mosque keeps manual ringer, voice tools download missing media, export lifts privacy blur, hidden chats in forward search option, auto reaction waits in ghost mode, away reply quiet during prayer, call recording java path only when recording (2026-12-06) |
+| FE264 | royal owner profile | active | the owner account gets a gold crown bar on its profile, a crown button in the private chat and a royal card with message, share, channels and copy id buttons for anyone who opens it (2026-12-06) |
 
 ### unlocks & restrictions
 

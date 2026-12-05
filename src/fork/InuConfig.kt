@@ -2582,12 +2582,6 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val USAGE_LIMIT_MINUTES = IntItem("usage_limit_minutes", 60)
 
     @JvmField
-    val ADHKAR_REMINDER = BoolItem("adhkar_reminder", false)
-
-    @JvmField
-    val DAILY_VERSE = BoolItem("daily_verse", false)
-
-    @JvmField
     val OCCASIONS_NOTIFY = BoolItem("occasions_notify", false)
 
     @JvmField
@@ -2673,12 +2667,6 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val NOTIFY_BANNER_SIZE = IntItem("notify_banner_size", 1)
-
-    @JvmField
-    val MOSQUE_SILENT = BoolItem("mosque_silent", false)
-
-    @JvmField
-    val DUAS_REMIND = BoolItem("duas_remind", false)
 
     @JvmField
     val SETTINGS_FAVORITES = StringSetItem("settings_favorites", emptySet())

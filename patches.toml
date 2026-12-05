@@ -3724,3 +3724,8 @@ message = "Register the prayer widget and mosque silence receivers with their pe
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-06T10:00:00+03:00"
 message = "Keep censored spoilers, give file picking a lock grace, hold icon changes under the calculator and let forward search reach hidden chats."
+
+[patches."entiny/royal-profile.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-06T01:30:00+03:00"
+message = "Give the owner's profile and private chat the royal bar, crown button and card."

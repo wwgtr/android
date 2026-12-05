@@ -1,0 +1,24 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 795a04d..beac033 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -9492,6 +9492,7 @@ public class ChatActivity extends BaseFragment implements
+         }
+ 
+         desu.inugram.helpers.dialogs.RecentChatsSidebar.attach(this, getDialogId());
++        desu.inugram.helpers.identity.RoyalProfile.attachChat(this, getDialogId());
+         return fragmentView;
+     }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 8f2a410..c7e4618 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -6048,6 +6048,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             captureHeaderImage(avatarsBlurView, c, p, root);
+         };
+         setupHeaderGlass();
++        desu.inugram.helpers.identity.RoyalProfile.attachProfile(this, fragmentView, userId, listView);
+ 
+         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
+         return fragmentView;

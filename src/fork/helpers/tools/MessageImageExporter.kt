@@ -113,13 +113,31 @@ object MessageImageExporter {
         }
     }
 
+    // entiny: telegram's saveFile refuses files from the app's private folder, so the image is written to the gallery directly
     private fun save(activity: ChatActivity, file: File, jpg: Boolean) {
-        val ctx = activity.parentActivity ?: return
-        MediaController.saveFile(file.absolutePath, ctx, 0, file.name, if (jpg) "image/jpeg" else "image/png") { _ ->
-            AndroidUtilities.runOnUIThread {
-                BulletinFactory.of(activity).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.InuExportImageSaved)).show()
+        Thread {
+            val ok = try {
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    MediaController.saveFileInternal(0, file, file.name) != null
+                } else {
+                    val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES), desu.inugram.InuConfig.DOWNLOAD_DIRECTORY.value).apply { mkdirs() }
+                    val dest = File(dir, file.name)
+                    file.copyTo(dest, overwrite = true)
+                    android.media.MediaScannerConnection.scanFile(ApplicationLoader.applicationContext, arrayOf(dest.absolutePath), arrayOf(if (jpg) "image/jpeg" else "image/png"), null)
+                    true
+                }
+            } catch (e: Throwable) {
+                org.telegram.messenger.FileLog.e(e)
+                false
             }
-        }
+            AndroidUtilities.runOnUIThread {
+                if (ok) {
+                    BulletinFactory.of(activity).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.InuExportImageSaved)).show()
+                } else {
+                    BulletinFactory.of(activity).createErrorBulletin(LocaleController.getString(R.string.InuExportImageFailed)).show()
+                }
+            }
+        }.start()
     }
 
     private fun share(activity: ChatActivity, file: File) {

@@ -3281,4 +3281,11 @@
     <string name="InuSecretHideAllowForward">إظهارها في بحث إعادة التوجيه</string>
     <string name="InuAutoReactGhost">التفاعل أثناء وضع الشبح</string>
     <string name="InuAutoReactGhostInfo">متوقف افتراضياً: التفاعل يكشف أنك متصل، لذلك ينتظر ما دام وضع الشبح يغطي المحادثة</string>
+    <string name="InuRoyalCard">البطاقة الملكية</string>
+    <string name="InuRoyalMessage">مراسلة</string>
+    <string name="InuRoyalCopyId">نسخ المعرّف</string>
+    <string name="InuRoyalShare">مشاركة الحساب</string>
+    <string name="InuRoyalWelcome">أنت في حساب مطوّر هذه النسخة 👑</string>
+    <string name="InuRoyalSelf">هذا حسابك الملكي</string>
+    <string name="InuRoyalIdCopied">نُسخ المعرّف</string>
 </resources>

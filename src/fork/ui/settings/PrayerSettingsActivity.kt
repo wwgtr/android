@@ -14,7 +14,6 @@ import desu.inugram.helpers.prayer.HijriDate
 import desu.inugram.helpers.prayer.PrayerHelper
 import desu.inugram.helpers.prayer.PrayerLocationHelper
 import desu.inugram.helpers.prayer.PrayerTimes
-import desu.inugram.helpers.prayer.Qibla
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
@@ -74,12 +73,6 @@ class PrayerSettingsActivity : SettingsPageActivity() {
             }
             for (slot in timetable(jafari)) {
                 items.add(UItem.asButton(timetableIds.getValue(slot), LocaleController.getString(PrayerHelper.titleRes(slot)), PrayerHelper.formatClock(times.minutesOfDay(slot))))
-            }
-            PrayerHelper.point()?.let { p ->
-                val bearing = Qibla.bearing(p.first, p.second)
-                val km = Qibla.distanceKm(p.first, p.second)
-                val qibla = String.format(java.util.Locale.US, "%.0f° · %,.0f km", bearing, km)
-                items.add(UItem.asButton(ROW_QIBLA, LocaleController.getString(R.string.InuQibla), if (PrayerHelper.useArabicNumerals()) PrayerHelper.arabicDigits(qibla) else qibla))
             }
             val source = if (desu.inugram.helpers.prayer.HmomenPrayerSource.isOnline()) R.string.InuPrayerSourceOnline else R.string.InuPrayerSourceLocal
             items.add(UItem.asShadow(LocaleController.getString(source)))
@@ -345,7 +338,6 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         private val ROW_ASR_STANDARD = InuUtils.generateId()
         private val ROW_ASR_HANAFI = InuUtils.generateId()
         private val ROW_HIJRI = InuUtils.generateId()
-        private val ROW_QIBLA = InuUtils.generateId()
         private val ROW_IN_APP = InuUtils.generateId()
         private val ROW_SYSTEM = InuUtils.generateId()
         private val ROW_SOUND = InuUtils.generateId()

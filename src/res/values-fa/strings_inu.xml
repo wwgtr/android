@@ -3267,4 +3267,11 @@
     <string name="InuSecretHideAllowForward">Show in forward search</string>
     <string name="InuAutoReactGhost">React in ghost mode</string>
     <string name="InuAutoReactGhostInfo">Off by default: a reaction shows you are online, so it waits while ghost mode covers the chat</string>
+    <string name="InuRoyalCard">Royal card</string>
+    <string name="InuRoyalMessage">Message</string>
+    <string name="InuRoyalCopyId">Copy ID</string>
+    <string name="InuRoyalShare">Share account</string>
+    <string name="InuRoyalWelcome">You are viewing the account of this build\'s developer 👑</string>
+    <string name="InuRoyalSelf">This is your royal account</string>
+    <string name="InuRoyalIdCopied">ID copied</string>
 </resources>

@@ -2,22 +2,10 @@ diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main
 index 9d814c7..2356fdf 100644
 --- a/TMessagesProj/src/main/AndroidManifest.xml
 +++ b/TMessagesProj/src/main/AndroidManifest.xml
-@@ -19,6 +19,8 @@
-     <uses-feature android:name="android.hardware.camera2" android:required="false" />
-     <uses-feature android:name="android.hardware.sensor.proximity" android:required="false" />
- 
-+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-     <uses-permission android:name="android.permission.READ_CLIPBOARD"/>
-     <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
-     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-@@ -1154,6 +1156,20 @@
+@@ -1154,6 +1154,17 @@
              </intent-filter>
          </service>
  
-+        <receiver
-+            android:name="desu.inugram.helpers.prayer.MosqueReceiver"
-+            android:exported="false" />
 +        <receiver
 +            android:name="desu.inugram.helpers.prayer.PrayerWidgetProvider"
 +            android:exported="true"

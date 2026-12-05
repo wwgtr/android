@@ -90,22 +90,33 @@ object SenderMessagesHelper {
             request.limit = PAGE_SIZE
             request.offset_id = offset
             ConnectionsManager.getInstance(account).sendRequest(request) { response, error ->
-                val messages = response as? TLRPC.messages_Messages
-                if (messages == null) {
-                    lastError = error?.text
-                    AndroidUtilities.runOnUIThread { onResult(if (collected.isEmpty()) null else Page(collected, offset, true)) }
-                    return@sendRequest
-                }
-                controller.putUsers(messages.users, false)
-                controller.putChats(messages.chats, false)
-                val objects = messages.messages.map { MessageObject(account, it, true, true) }
-                val next = objects.lastOrNull()?.id ?: offset
-                val exhausted = objects.size < PAGE_SIZE
-                collected.addAll(objects.filter { keep(category, it) })
-                if (clientFiltered(category) && !exhausted && collected.size < PAGE_SIZE / 2 && round + 1 < CLIENT_PAGES) {
-                    page(next, round + 1)
-                } else {
-                    AndroidUtilities.runOnUIThread { onResult(Page(collected, next, exhausted)) }
+                // entiny: everything after the reply runs on the main thread inside a try, a throw here used to leave the page stuck on loading forever
+                AndroidUtilities.runOnUIThread {
+                    try {
+                        val messages = response as? TLRPC.messages_Messages
+                        if (messages == null) {
+                            lastError = error?.text ?: "EMPTY"
+                            onResult(if (collected.isEmpty()) null else Page(ArrayList(collected), offset, true))
+                            return@runOnUIThread
+                        }
+                        controller.putUsers(messages.users, false)
+                        controller.putChats(messages.chats, false)
+                        val objects = messages.messages.mapNotNull { msg ->
+                            runCatching { MessageObject(account, msg, false, false) }.getOrNull()
+                        }
+                        val next = messages.messages.lastOrNull()?.id ?: offset
+                        val exhausted = messages.messages.size < PAGE_SIZE
+                        collected.addAll(objects.filter { runCatching { keep(category, it) }.getOrDefault(false) })
+                        if (clientFiltered(category) && !exhausted && collected.size < PAGE_SIZE / 2 && round + 1 < CLIENT_PAGES) {
+                            page(next, round + 1)
+                        } else {
+                            onResult(Page(ArrayList(collected), next, exhausted))
+                        }
+                    } catch (e: Throwable) {
+                        org.telegram.messenger.FileLog.e(e)
+                        lastError = e.javaClass.simpleName
+                        onResult(if (collected.isEmpty()) null else Page(ArrayList(collected), offset, true))
+                    }
                 }
             }
         }

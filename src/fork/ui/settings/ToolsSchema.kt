@@ -6,12 +6,10 @@ import desu.inugram.helpers.tools.FocusModeHelper
 import desu.inugram.helpers.tools.ToolsLifecycle
 import desu.inugram.helpers.tools.UsageTimerHelper
 import desu.inugram.ui.showInputDialog
-import desu.inugram.ui.tools.AdhkarActivity
 import desu.inugram.ui.tools.ConfigChatsActivity
 import desu.inugram.ui.tools.ContactChangesActivity
 import desu.inugram.ui.tools.IntruderLogActivity
 import desu.inugram.ui.tools.OccasionsActivity
-import desu.inugram.ui.tools.TasbihActivity
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
@@ -228,53 +226,18 @@ object ToolsSchema {
         }
     }
 
+    // entiny: only prayer times, the hijri date and the jafari hijri occasions are kept on this page
     val ISLAMIC = schema("tools-islamic", R.string.InuToolsIslamic, R.drawable.msg_calendar2) {
         section(R.string.InuToolsIslamic) {
             link(R.string.InuPrayerTimes, R.drawable.msg_autodelete, value = { desu.inugram.helpers.prayer.PrayerHelper.locationLabel().takeIf { InuConfig.PRAYER_TIMES.value } }, slug = "prayer-times-open") { PrayerSettingsActivity() }
+            toggle(InuConfig.PRAYER_ARABIC_NUMERALS, R.string.InuPrayerArabicNumerals, R.string.InuPrayerArabicNumeralsInfo)
+        }
+        section(R.string.InuHijriDate) {
             toggle(InuConfig.HIJRI_DATE, R.string.InuHijriDate, R.string.InuHijriDateInfo, onChange = { page, _ -> page.refresh() })
             choice(InuConfig.HIJRI_ADJUST, R.string.InuHijriAdjust, listOf(R.string.InuHijriAdjustMinus, R.string.InuHijriAdjustZero, R.string.InuHijriAdjustPlus), intArrayOf(-1, 0, 1), visible = { InuConfig.HIJRI_DATE.value })
-            link(R.string.InuQuran, R.drawable.msg_voicechat, slug = "quran-open") { desu.inugram.ui.tools.QuranActivity() }
-            custom(
-                "qibla-open", R.string.InuQibla,
-                build = { _, id -> UItem.asButton(id, R.drawable.msg_location, LocaleController.getString(R.string.InuQibla)) },
-                click = { page, _ -> page.presentFragment(desu.inugram.ui.tools.QiblaActivity()) },
-            )
             link(R.string.InuHijriCalendar, R.drawable.msg_calendar2, slug = "hijri-calendar-open") { desu.inugram.ui.tools.HijriCalendarActivity() }
-            link(R.string.InuDuas, R.drawable.msg_message, slug = "duas-open") { desu.inugram.ui.tools.DuasActivity() }
-            link(R.string.InuKhatma, R.drawable.msg_groups, slug = "khatma-open") { desu.inugram.ui.tools.KhatmaActivity() }
-            link(R.string.InuQada, R.drawable.msg_list, slug = "qada-open") { desu.inugram.ui.tools.QadaActivity() }
-            link(R.string.InuZakat, R.drawable.msg_payment_card, slug = "zakat-open") { desu.inugram.ui.tools.ZakatActivity() }
-            link(R.string.InuGreetingCards, R.drawable.msg_gallery, slug = "greeting-cards-open") { desu.inugram.ui.tools.GreetingCardsActivity() }
-            link(R.string.InuAdhkarMorning, R.drawable.msg_message, slug = "adhkar-morning-open") { AdhkarActivity(false) }
-            link(R.string.InuAdhkarEvening, R.drawable.menu_night_mode_24, slug = "adhkar-evening-open") { AdhkarActivity(true) }
-            link(R.string.InuTasbih, R.drawable.msg_reactions2, slug = "tasbih-open") { TasbihActivity() }
             link(R.string.InuOccasions, R.drawable.msg_calendar2, slug = "occasions-open") { OccasionsActivity() }
-            toggle(InuConfig.PRAYER_ARABIC_NUMERALS, R.string.InuPrayerArabicNumerals, R.string.InuPrayerArabicNumeralsInfo)
-            toggle(InuConfig.ADHKAR_REMINDER, R.string.InuAdhkarReminder, R.string.InuAdhkarReminderInfo)
-            toggle(InuConfig.DAILY_VERSE, R.string.InuDailyVerse, R.string.InuDailyVerseInfo)
             toggle(InuConfig.OCCASIONS_NOTIFY, R.string.InuOccasionsNotify, R.string.InuOccasionsNotifyInfo)
-            toggle(InuConfig.DUAS_REMIND, R.string.InuDuasRemind, R.string.InuDuasRemindInfo)
-        }
-        section(R.string.InuMosqueSilent, R.string.InuMosqueSilentFooter) {
-            toggle(InuConfig.MOSQUE_SILENT, R.string.InuMosqueSilentEnable, R.string.InuMosqueSilentEnableInfo, onChange = { page, _ -> desu.inugram.helpers.prayer.MosqueSilent.sync(); page.refresh() })
-            custom(
-                "mosque-point", R.string.InuMosquePoint,
-                visible = { InuConfig.MOSQUE_SILENT.value },
-                build = { _, id -> UItem.asButton(id, R.drawable.msg_location, LocaleController.getString(R.string.InuMosquePoint), desu.inugram.helpers.prayer.MosqueSilent.point()?.let { String.format(java.util.Locale.US, "%.4f, %.4f", it.first, it.second) } ?: LocaleController.getString(R.string.InuToolsNotSet)) },
-                click = { page, _ ->
-                    val start = desu.inugram.helpers.prayer.MosqueSilent.point() ?: desu.inugram.helpers.prayer.PrayerHelper.point()
-                    page.presentFragment(desu.inugram.ui.tools.MapPointPickerActivity(start?.first, start?.second) { lat, lon ->
-                        desu.inugram.helpers.prayer.MosqueSilent.setPoint(lat, lon)
-                        page.refresh()
-                    })
-                },
-            )
-            custom(
-                "mosque-dnd", R.string.InuMosqueDnd,
-                visible = { InuConfig.MOSQUE_SILENT.value },
-                build = { _, id -> UItem.asButton(id, R.drawable.msg_mute, LocaleController.getString(R.string.InuMosqueDnd)) },
-                click = { page, _ -> runCatching { page.parentActivity?.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } },
-            )
         }
         section(R.string.InuPrayerQuiet, visible = { InuConfig.PRAYER_TIMES.value }) {
             toggle(InuConfig.PRAYER_QUIET, R.string.InuPrayerQuiet, R.string.InuPrayerQuietInfo, onChange = { page, _ -> page.refresh() })
