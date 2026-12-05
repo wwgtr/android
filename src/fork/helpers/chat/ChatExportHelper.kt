@@ -108,6 +108,7 @@ object ChatExportHelper {
         val req = TLRPC.TL_messages_getHistory()
         req.peer = peer
         req.offset_id = session.offsetId
+        if (session.offsetId == 0 && session.options.toSec > 0) req.offset_date = session.options.toSec + 1
         req.limit = PAGE_SIZE
         ConnectionsManager.getInstance(session.account).sendRequest(req) { response, error ->
             AndroidUtilities.runOnUIThread {
@@ -126,15 +127,19 @@ object ChatExportHelper {
                 controller.putUsers(response.users, false)
                 controller.putChats(response.chats, false)
                 var minId = Int.MAX_VALUE
+                var minDate = Int.MAX_VALUE
                 for (message in response.messages) {
                     if (message.id < minId) minId = message.id
                     if (message is TLRPC.TL_messageEmpty) continue
+                    if (message.date in 1 until minDate) minDate = message.date
+                    if (!session.options.accepts(message)) continue
                     if (session.seenIds.add(message.id)) session.collected.add(message)
                 }
+                val pastRange = session.options.fromSec > 0 && minDate < session.options.fromSec
                 session.dialog?.setMessage(
                     LocaleController.formatString(R.string.InuChatExportCollected, session.collected.size)
                 )
-                if (response.messages.isEmpty() || response.messages.size < PAGE_SIZE || minId == session.offsetId) {
+                if (pastRange || response.messages.isEmpty() || response.messages.size < PAGE_SIZE || minId == session.offsetId) {
                     if (session.options.html) {
                         startMediaPhase(session)
                     } else {
@@ -430,11 +435,12 @@ object ChatExportHelper {
         // entiny: write a plain folder like Telegram Desktop instead of zipping in cache and copying again
         Utilities.globalQueue.postRunnable {
             val date = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-            val folder = ExportFiles.uniqueFile(ExportFiles.exportRoot(), "${ExportFiles.safeTitle(title)}-$date")
-            val html = File(folder, "messages.html")
+            val single = session.options.singleFile
+            val folder = if (single) ExportFiles.exportRoot() else ExportFiles.uniqueFile(ExportFiles.exportRoot(), "${ExportFiles.safeTitle(title)}-$date")
+            val html = if (single) ExportFiles.uniqueFile(folder, "${ExportFiles.safeTitle(title)}-$date.html") else File(folder, "messages.html")
             val err = try {
-                if (!folder.mkdirs()) throw Exception("cannot create $folder")
-                for (item in items) {
+                if (!folder.exists() && !folder.mkdirs()) throw Exception("cannot create $folder")
+                if (!single) for (item in items) {
                     val src = item.file ?: continue
                     try {
                         val dst = File(folder, item.entryName)
@@ -446,7 +452,8 @@ object ChatExportHelper {
                         item.failed = true
                     }
                 }
-                html.writeText(ExportHtml.build(session, controller, title, items), Charsets.UTF_8)
+                val page = ExportHtml.build(session, controller, title, items)
+                html.writeText(if (session.options.password.isNotEmpty()) ExportHtml.encrypt(page, session.options.password, title) else page, Charsets.UTF_8)
                 MediaScannerConnection.scanFile(ApplicationLoader.applicationContext, arrayOf(html.absolutePath), arrayOf("text/html"), null)
                 null
             } catch (e: Exception) {

@@ -2610,4 +2610,70 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val CALC_PREVIOUS_ICON = StringItem("calc_previous_icon", "", exportable = false)
+
+    @JvmField
+    val SECURE_WHOLE_APP = BoolItem("secure_whole_app", false)
+
+    @JvmField
+    val SECURE_CHATS_ENABLED = BoolItem("secure_chats_enabled", false)
+
+    @JvmField
+    val SECURE_CHATS = StringSetItem("secure_chats")
+
+    @JvmField
+    val PRIVACY_BLUR = BoolItem("privacy_blur", false)
+
+    @JvmField
+    val PRIVACY_BLUR_CHATS = StringSetItem("privacy_blur_chats")
+
+    @JvmField
+    val PRIVACY_BLUR_SECONDS = IntItem("privacy_blur_seconds", 3)
+
+    @JvmField
+    val LOCK_ON_SCREEN_OFF = BoolItem("lock_on_screen_off", false)
+
+    @JvmField
+    val LOCK_FACE_DOWN = BoolItem("lock_face_down", false)
+
+    @JvmField
+    val CLIPBOARD_AUTO_CLEAR = BoolItem("clipboard_auto_clear", false)
+
+    @JvmField
+    val CLIPBOARD_CLEAR_SECONDS = IntItem("clipboard_clear_seconds", 30)
+
+    @JvmField
+    val INCOGNITO_KEYBOARD = BoolItem("incognito_keyboard", false)
+
+    @JvmField
+    val STRIP_FILE_METADATA = BoolItem("strip_file_metadata", false)
+
+    @JvmField
+    val CACHE_WIPE_ON_EXIT = BoolItem("cache_wipe_on_exit", false)
+
+    @JvmField
+    val CACHE_WIPE_CHATS = StringSetItem("cache_wipe_chats")
+
+    @JvmField
+    val HIDE_PHONE_NUMBERS = BoolItem("hide_phone_numbers", false)
+
+    @JvmField
+    val GENERIC_NOTIFICATIONS = BoolItem("generic_notifications", false)
+
+    @JvmField
+    val GENERIC_NOTIFICATION_CHATS = StringSetItem("generic_notification_chats")
+
+    @JvmField
+    val WRONG_PASSCODE_LIMIT = BoolItem("wrong_passcode_limit", false)
+
+    @JvmField
+    val WRONG_PASSCODE_COUNT = IntItem("wrong_passcode_count", 5)
+
+    @JvmField
+    val WRONG_PASSCODE_ACTION = IntItem("wrong_passcode_action", 0)
+
+    @JvmField
+    val NEW_LOGIN_ALERT = BoolItem("new_login_alert", false)
+
+    @JvmField
+    val CHAT_EXPORT_SINGLE_FILE = BoolItem("chat_export_single_file", false)
 }

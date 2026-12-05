@@ -58,6 +58,10 @@ internal class ChatExportSheet(
     private lateinit var limitCard: View
     private lateinit var limitValue: TextView
     private lateinit var limitSlider: LimitSlider
+    private lateinit var rangeRow: ValueRow
+    private lateinit var keywordRow: ValueRow
+    private lateinit var passwordRow: ValueRow
+    private lateinit var singleRow: CheckRow
 
     init {
         setApplyBottomPadding(false)
@@ -85,6 +89,34 @@ internal class ChatExportSheet(
         content.addView(formatCard, cardParams())
         formatInfo = infoText(context)
         content.addView(formatInfo, infoParams())
+
+        content.addView(sectionTitle(context, R.string.InuChatExportSectionRange, null), sectionParams())
+        val rangeCard = card(context)
+        rangeRow = ValueRow(context, LocaleController.getString(R.string.InuChatExportRange)) { pickRange(context) }
+        rangeCard.addView(rangeRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52))
+        rangeCard.addView(CheckRow(context, LocaleController.getString(R.string.InuChatExportOnlyMine), options.onlyMine) { options.onlyMine = it }, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50))
+        keywordRow = ValueRow(context, LocaleController.getString(R.string.InuChatExportKeyword)) {
+            desu.inugram.ui.showInputDialog(context, resourcesProvider, LocaleController.getString(R.string.InuChatExportKeyword), null, options.keyword.ifEmpty { null }) { text ->
+                options.keyword = text.trim()
+                refreshRange()
+                true
+            }
+        }
+        rangeCard.addView(keywordRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52))
+        singleRow = CheckRow(context, LocaleController.getString(R.string.InuChatExportSingleFile), options.singleFile) { options.singleFile = it }
+        rangeCard.addView(singleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50))
+        passwordRow = ValueRow(context, LocaleController.getString(R.string.InuChatExportPassword)) {
+            desu.inugram.ui.showInputDialog(context, resourcesProvider, LocaleController.getString(R.string.InuChatExportPassword), LocaleController.getString(R.string.InuChatExportPasswordHint), null,
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD) { text ->
+                options.password = text
+                refreshRange()
+                true
+            }
+        }
+        rangeCard.addView(passwordRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52))
+        content.addView(rangeCard, cardParams())
+        content.addView(infoText(context).apply { text = LocaleController.getString(R.string.InuChatExportSectionRangeInfo) }, infoParams())
+        refreshRange()
 
         val mediaCard = card(context)
         mediaHeader = MediaHeader(context) {
@@ -161,8 +193,92 @@ internal class ChatExportSheet(
         setCustomView(root)
     }
 
+    private fun refreshRange() {
+        val fmt = java.text.SimpleDateFormat("d/M HH:mm", java.util.Locale.getDefault())
+        rangeRow.value = when {
+            options.fromSec == 0 && options.toSec == 0 -> LocaleController.getString(R.string.InuChatExportRangeAll)
+            else -> (if (options.fromSec > 0) fmt.format(java.util.Date(options.fromSec * 1000L)) else "…") + " ← " +
+                (if (options.toSec > 0) fmt.format(java.util.Date(options.toSec * 1000L)) else "…")
+        }
+        keywordRow.value = options.keyword.ifEmpty { LocaleController.getString(R.string.InuChatExportNone) }
+        passwordRow.value = LocaleController.getString(if (options.password.isEmpty()) R.string.InuChatExportNone else R.string.InuChatExportPasswordSet)
+    }
+
+    private fun pickRange(context: Context) {
+        val presets = arrayOf<CharSequence>(
+            LocaleController.getString(R.string.InuChatExportRangeAll),
+            LocaleController.getString(R.string.InuChatExportRangeToday),
+            LocaleController.getString(R.string.InuChatExportRange24h),
+            LocaleController.getString(R.string.InuChatExportRangeWeek),
+            LocaleController.getString(R.string.InuChatExportRangeMonth),
+            LocaleController.getString(R.string.InuChatExportRangeCustom),
+        )
+        org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider)
+            .setTitle(LocaleController.getString(R.string.InuChatExportRange))
+            .setItems(presets) { _, which ->
+                val now = (System.currentTimeMillis() / 1000L).toInt()
+                when (which) {
+                    0 -> { options.fromSec = 0; options.toSec = 0 }
+                    1 -> {
+                        val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0) }
+                        options.fromSec = (c.timeInMillis / 1000L).toInt(); options.toSec = 0
+                    }
+                    2 -> { options.fromSec = now - 86_400; options.toSec = 0 }
+                    3 -> { options.fromSec = now - 7 * 86_400; options.toSec = 0 }
+                    4 -> { options.fromSec = now - 30 * 86_400; options.toSec = 0 }
+                    else -> {
+                        pickMoment(context, LocaleController.getString(R.string.InuChatExportFrom), options.fromSec) { from ->
+                            pickMoment(context, LocaleController.getString(R.string.InuChatExportTo), if (options.toSec > 0) options.toSec else now) { to ->
+                                options.fromSec = minOf(from, to)
+                                options.toSec = maxOf(from, to)
+                                refreshRange()
+                            }
+                        }
+                    }
+                }
+                refreshRange()
+            }
+            .show()
+    }
+
+    private fun pickMoment(context: Context, title: String, initial: Int, done: (Int) -> Unit) {
+        val c = java.util.Calendar.getInstance()
+        if (initial > 0) c.timeInMillis = initial * 1000L
+        android.app.DatePickerDialog(context, { _, y, m, d ->
+            android.app.TimePickerDialog(context, { _, h, min ->
+                c.set(y, m, d, h, min, 0)
+                done((c.timeInMillis / 1000L).toInt())
+            }, c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(context)).apply { setTitle(title) }.show()
+        }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).apply { setTitle(title) }.show()
+    }
+
+    private inner class ValueRow(context: Context, label: String, click: () -> Unit) : FrameLayout(context) {
+        private val valueView = TextView(context).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+            setTextColor(accent)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        var value: CharSequence
+            get() = valueView.text
+            set(v) { valueView.text = v }
+
+        init {
+            addView(TextView(context).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
+                setTextColor(textColor)
+                text = label
+            }, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, -2f, Gravity.START or Gravity.CENTER_VERTICAL, 16f, 0f, 16f, 0f))
+            addView(valueView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, -2f, Gravity.END or Gravity.CENTER_VERTICAL, 120f, 0f, 16f, 0f))
+            foreground = Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 2)
+            setOnClickListener { click() }
+        }
+    }
+
     private fun applyFormat(html: Boolean) {
         options.html = html
+        if (::singleRow.isInitialized) singleRow.lock(!html)
+        if (::passwordRow.isInitialized) passwordRow.alpha = if (html) 1f else 0.4f
         mediaRows.forEach { it.lock(!html) }
         mediaHeader.lock(!html)
         limitCard.alpha = if (html) 1f else 0.4f

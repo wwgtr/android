@@ -193,6 +193,7 @@ object InuHooks {
             desu.inugram.helpers.tools.OnlineWatchHelper.onStatusUpdate(update, account)
         }
         desu.inugram.helpers.tools.ContactAlertsHelper.onUpdate(update, account)
+        desu.inugram.helpers.tools.PrivacyPlusHelper.onUpdate(update, account)
         LoginHelper.onUpdate(update, account)
     }
 
@@ -275,11 +276,13 @@ object InuHooks {
     fun onFragmentResume(fragment: BaseFragment) {
         LinkedChatsHelper.onFragmentResume(fragment)
         desu.inugram.helpers.tools.UserNotesHelper.onFragmentResume(fragment)
+        desu.inugram.helpers.tools.PrivacyPlusHelper.onFragmentResume(fragment)
     }
 
     @JvmStatic
     fun onFragmentPause(fragment: BaseFragment) {
         LinkedChatsHelper.onFragmentPause(fragment)
+        desu.inugram.helpers.tools.PrivacyPlusHelper.onFragmentPause(fragment)
     }
 
     @JvmStatic

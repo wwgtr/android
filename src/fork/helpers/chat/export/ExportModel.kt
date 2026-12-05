@@ -19,6 +19,27 @@ internal class ExportOptions {
     var gif = hasBit(ExportMediaKind.GIF)
     var document = hasBit(ExportMediaKind.DOCUMENT)
     var sizeLimitMb = InuConfig.CHAT_EXPORT_SIZE_LIMIT.value
+    var fromSec = 0
+    var toSec = 0
+    var onlyMine = false
+    var keyword = ""
+    var singleFile = InuConfig.CHAT_EXPORT_SINGLE_FILE.value
+    var password = ""
+
+    // entiny: the range and filters are checked per message, service messages follow only the range
+    fun accepts(m: TLRPC.Message): Boolean {
+        if (fromSec > 0 && m.date < fromSec) return false
+        if (toSec > 0 && m.date > toSec) return false
+        if (m.action != null || m is TLRPC.TL_messageService) return !onlyMine && keyword.isEmpty()
+        if (onlyMine && !m.out) return false
+        if (keyword.isNotEmpty()) {
+            val text = m.message ?: return false
+            if (!desu.inugram.helpers.chat.WordPattern.normalize(text.lowercase()).contains(desu.inugram.helpers.chat.WordPattern.normalize(keyword.lowercase()))) return false
+        }
+        return true
+    }
+
+    fun filtered(): Boolean = fromSec > 0 || toSec > 0 || onlyMine || keyword.isNotEmpty()
 
     fun saveAsDefault() {
         InuConfig.CHAT_EXPORT_HTML.value = html
@@ -26,6 +47,7 @@ internal class ExportOptions {
             .filter { enabled(it) }
             .fold(0) { acc, kind -> acc or (1 shl kind.ordinal) }
         InuConfig.CHAT_EXPORT_SIZE_LIMIT.value = sizeLimitMb
+        InuConfig.CHAT_EXPORT_SINGLE_FILE.value = singleFile
     }
 
     private fun hasBit(kind: ExportMediaKind): Boolean =

@@ -114,6 +114,37 @@ object ToolsSchema {
                 click = { _, _ -> AutoDeleteHelper.maybeRun(force = true) },
             )
         }
+        section(R.string.InuPrivacyPlus, R.string.InuPrivacyPlusFooter) {
+            toggle(InuConfig.SECURE_WHOLE_APP, R.string.InuSecureWholeApp, R.string.InuSecureWholeAppInfo)
+            toggle(InuConfig.SECURE_CHATS_ENABLED, R.string.InuSecureChats, R.string.InuSecureChatsInfo, visible = { !InuConfig.SECURE_WHOLE_APP.value }, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuSecureChatsList, R.drawable.msg_secret, value = { count(InuConfig.SECURE_CHATS) }, visible = { !InuConfig.SECURE_WHOLE_APP.value && InuConfig.SECURE_CHATS_ENABLED.value }, slug = "secure-chats-open") {
+                ConfigChatsActivity(InuConfig.SECURE_CHATS, R.string.InuSecureChatsList, R.string.InuSecureChatsInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
+            }
+            toggle(InuConfig.PRIVACY_BLUR, R.string.InuPrivacyBlur, R.string.InuPrivacyBlurInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.PRIVACY_BLUR_SECONDS, R.string.InuPrivacyBlurAfter, listOf(R.string.InuSeconds1, R.string.InuSeconds3, R.string.InuSeconds5, R.string.InuSeconds10), intArrayOf(1, 3, 5, 10), visible = { InuConfig.PRIVACY_BLUR.value })
+            link(R.string.InuPrivacyBlurChats, R.drawable.msg_photos, value = { if (InuConfig.PRIVACY_BLUR_CHATS.value.isEmpty()) LocaleController.getString(R.string.InuAllChats) else count(InuConfig.PRIVACY_BLUR_CHATS) }, visible = { InuConfig.PRIVACY_BLUR.value }, slug = "privacy-blur-chats-open") {
+                ConfigChatsActivity(InuConfig.PRIVACY_BLUR_CHATS, R.string.InuPrivacyBlurChats, R.string.InuPrivacyBlurChatsInfo, R.string.InuAllChats, R.string.InuToolsAddChat)
+            }
+            toggle(InuConfig.LOCK_ON_SCREEN_OFF, R.string.InuLockScreenOff, R.string.InuLockNeedsPasscode)
+            toggle(InuConfig.LOCK_FACE_DOWN, R.string.InuLockFaceDown, R.string.InuLockNeedsPasscode)
+            toggle(InuConfig.CLIPBOARD_AUTO_CLEAR, R.string.InuClipboardClear, R.string.InuClipboardClearInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.CLIPBOARD_CLEAR_SECONDS, R.string.InuClipboardClearAfter, listOf(R.string.InuSeconds15, R.string.InuSeconds30, R.string.InuSeconds60, R.string.InuSeconds120), intArrayOf(15, 30, 60, 120), visible = { InuConfig.CLIPBOARD_AUTO_CLEAR.value })
+            toggle(InuConfig.INCOGNITO_KEYBOARD, R.string.InuIncognitoKeyboard, R.string.InuIncognitoKeyboardInfo)
+            toggle(InuConfig.STRIP_FILE_METADATA, R.string.InuStripMetadata, R.string.InuStripMetadataInfo)
+            toggle(InuConfig.CACHE_WIPE_ON_EXIT, R.string.InuCacheWipe, R.string.InuCacheWipeInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuCacheWipeChats, R.drawable.msg_clear, value = { count(InuConfig.CACHE_WIPE_CHATS) }, visible = { InuConfig.CACHE_WIPE_ON_EXIT.value }, slug = "cache-wipe-chats-open") {
+                ConfigChatsActivity(InuConfig.CACHE_WIPE_CHATS, R.string.InuCacheWipeChats, R.string.InuCacheWipeInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
+            }
+            toggle(InuConfig.HIDE_PHONE_NUMBERS, R.string.InuHidePhones, R.string.InuHidePhonesInfo)
+            toggle(InuConfig.GENERIC_NOTIFICATIONS, R.string.InuGenericNotifs, R.string.InuGenericNotifsInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuGenericNotifChats, R.drawable.msg_notifications, value = { count(InuConfig.GENERIC_NOTIFICATION_CHATS) }, visible = { !InuConfig.GENERIC_NOTIFICATIONS.value }, slug = "generic-notif-chats-open") {
+                ConfigChatsActivity(InuConfig.GENERIC_NOTIFICATION_CHATS, R.string.InuGenericNotifChats, R.string.InuGenericNotifChatsInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
+            }
+            toggle(InuConfig.WRONG_PASSCODE_LIMIT, R.string.InuWrongPasscode, R.string.InuWrongPasscodeInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.WRONG_PASSCODE_COUNT, R.string.InuWrongPasscodeCount, listOf(R.string.InuTries3, R.string.InuTries5, R.string.InuTries10), intArrayOf(3, 5, 10), visible = { InuConfig.WRONG_PASSCODE_LIMIT.value })
+            choice(InuConfig.WRONG_PASSCODE_ACTION, R.string.InuWrongPasscodeAction, listOf(R.string.InuWrongPasscodeDuress, R.string.InuWrongPasscodeLogout), intArrayOf(0, 1), visible = { InuConfig.WRONG_PASSCODE_LIMIT.value })
+            toggle(InuConfig.NEW_LOGIN_ALERT, R.string.InuNewLoginAlert, R.string.InuNewLoginAlertInfo)
+        }
         section(R.string.InuToolsProductivity) {
             toggle(InuConfig.AWAY_REPLY, R.string.InuAwayReply, R.string.InuAwayReplyInfo, onChange = { page, _ -> page.refresh() })
             textRow("away-text", R.string.InuAwayText, R.string.InuAwayTextHint, InuConfig.AWAY_TEXT, visible = { InuConfig.AWAY_REPLY.value })

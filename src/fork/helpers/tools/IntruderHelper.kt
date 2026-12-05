@@ -30,6 +30,7 @@ object IntruderHelper {
 
     @JvmStatic
     fun onWrongPasscode(context: Context?) {
+        PrivacyPlusHelper.onWrongPasscode()
         if (!InuConfig.INTRUDER_SELFIE.value || busy) return
         val ctx = context ?: ApplicationLoader.applicationContext ?: return
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return

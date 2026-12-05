@@ -26,12 +26,28 @@ object ToolsLifecycle {
     private var shakeCount = 0
     private var firstShakeAt = 0L
     private var lastShakeAt = 0L
+    private var faceDownSince = 0L
+    private var faceDownLocked = false
 
     private val shakeListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             val gX = event.values[0] / SensorManager.GRAVITY_EARTH
             val gY = event.values[1] / SensorManager.GRAVITY_EARTH
             val gZ = event.values[2] / SensorManager.GRAVITY_EARTH
+            if (InuConfig.LOCK_FACE_DOWN.value) {
+                val now = System.currentTimeMillis()
+                if (gZ < -0.85f && kotlin.math.abs(gX) < 0.4f && kotlin.math.abs(gY) < 0.4f) {
+                    if (faceDownSince == 0L) faceDownSince = now
+                    if (!faceDownLocked && now - faceDownSince > 800) {
+                        faceDownLocked = true
+                        AndroidUtilities.runOnUIThread { PrivacyPlusHelper.lockNow() }
+                    }
+                } else {
+                    faceDownSince = 0L
+                    faceDownLocked = false
+                }
+            }
+            if (!InuConfig.PANIC_SHAKE.value) return
             val force = sqrt(gX * gX + gY * gY + gZ * gZ)
             if (force < SHAKE_THRESHOLD) return
             val now = System.currentTimeMillis()
@@ -57,7 +73,8 @@ object ToolsLifecycle {
         desu.inugram.ui.disguise.CalculatorLock.onResume(activity)
         applyRecents(activity)
         applyOneHand(activity)
-        if (InuConfig.PANIC_SHAKE.value) registerShake(activity) else unregisterShake()
+        if (InuConfig.PANIC_SHAKE.value || InuConfig.LOCK_FACE_DOWN.value) registerShake(activity) else unregisterShake()
+        PrivacyPlusHelper.onResume(activity)
         UsageTimerHelper.onResume()
         FocusModeHelper.checkExpiry()
         AutoDeleteHelper.maybeRun()
@@ -70,6 +87,7 @@ object ToolsLifecycle {
         desu.inugram.helpers.security.ChatLockHelper.revokeAll()
         unregisterShake()
         UsageTimerHelper.onPause()
+        PrivacyPlusHelper.onPause(activity)
     }
 
     private fun registerShake(activity: Activity) {

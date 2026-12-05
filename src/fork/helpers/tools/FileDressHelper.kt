@@ -37,6 +37,10 @@ object FileDressHelper {
 
     private fun keyOf(path: String?, uri: Uri?): String? = uri?.toString()?.takeIf { pending.containsKey(it) } ?: path?.takeIf { pending.containsKey(it) }
 
+    fun rekey(old: String, new: String) {
+        pending.remove(old)?.let { pending[new] = it }
+    }
+
     @JvmStatic
     fun has(path: String?, uri: Uri?): Boolean = pending.isNotEmpty() && keyOf(path, uri) != null
 

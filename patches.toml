@@ -3674,3 +3674,8 @@ message = "Add a calculator launcher entry for the calculator lock."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T17:30:00+03:00"
 message = "Gate locked chats on open, mask their previews and drop calls from hidden chats."
+
+[patches."entiny/privacy-plus.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T19:00:00+03:00"
+message = "Hook metadata stripping, phone masking, generic notifications and the wrong passcode limit."

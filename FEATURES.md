@@ -127,6 +127,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE237 | calculator lock | active | a working calculator covers the app until the code and = are typed, with lock delay, light or dark look, button colour, calculator launcher icon and name, and a preview |
 | FE238 | owner-only badges | active | upstream developer and tester badges are no longer fetched or shown, only this build's owner and channels |
 | FE239 | wiring pass | active | chat lock now asks before a locked chat opens and refuses its peek, masks its preview and relocks when the app leaves; hidden chats drop incoming calls; prayer quiet silences notifications; member messages and duress passcode got their entry points (2026-12-05) |
+| FE240 | html export, range and filters | active | export a chosen date and time range with presets, only own messages or ones with a word, as one self-contained file or a folder, optionally sealed with a password that the browser opens (2026-12-05) |
+| FE241 | html export, new page | active | header card with counts and participants, sticky toolbar with search highlight, sender filter, date jump and theme switch, sticky day separators, sender colours and initials, linked reply quotes, forwarded and edited marks, reactions, image lightbox, players, file cards, rtl and print layout (2026-12-05) |
+| FE242 | total privacy | active | screenshot block for the whole app or chosen chats, blur until touched, lock on screen off or face down, clipboard auto clear, incognito keyboard, metadata stripping for files, media wipe on exit, hidden phone numbers, generic notifications, wrong passcode limit and new login alert, each with its own switch (2026-12-05) |
 
 ### unlocks & restrictions
 
