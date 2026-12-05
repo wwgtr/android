@@ -33,8 +33,15 @@ built=0
 keep_mobile() { go get -tool golang.org/x/mobile/cmd/gobind@latest; }
 # entiny: gvisor's master commits carry test files with another package name and do not build; its go branch is the buildable one
 pin_gvisor() { go get gvisor.dev/gvisor@go; }
+# entiny: amneziawg needs the older gvisor it pins; that master commit only fails on stray test files, so they are removed from the module cache
+strip_gvisor_tests() {
+  local dir
+  dir="$(go list -m -f '{{.Dir}}' gvisor.dev/gvisor 2>/dev/null)" || return 0
+  [ -n "$dir" ] || return 0
+  chmod -R u+w "$dir" && find "$dir" -name '*_test.go' -delete
+}
 cp go.mod /tmp/warp-go.mod.base
-if go get github.com/amnezia-vpn/amneziawg-go@latest && pin_gvisor && go mod tidy && keep_mobile; then
+if go get github.com/amnezia-vpn/amneziawg-go@latest && go mod tidy && keep_mobile && go mod download && strip_gvisor_tests; then
   if gomobile bind -tags awg -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
     built=1
     echo "warp: built with amneziawg"
