@@ -2897,4 +2897,5 @@
     <string name="InuCallRecordingSave">حفظ في الموسيقى</string>
     <string name="InuCallRecordingStarted">بدأ تسجيل المكالمة</string>
     <string name="InuCallRecordingSaved">حُفظ تسجيل المكالمة</string>
+    <string name="InuAboutDeveloperInfo">راسل مطوّر هذه النسخة</string>
 </resources>

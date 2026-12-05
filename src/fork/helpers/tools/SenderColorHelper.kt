@@ -17,6 +17,7 @@ object SenderColorHelper {
 
     @JvmStatic
     fun drawTint(canvas: Canvas, message: MessageObject?, left: Int, top: Int, right: Int, bottom: Int) {
+        desu.inugram.helpers.identity.DevIdentity.drawEdge(canvas, message, left, top, right, bottom)
         if (!InuConfig.SENDER_COLORS.value || message == null || message.isOutOwner) return
         if (message.dialogId >= 0) return
         val from = message.fromChatId

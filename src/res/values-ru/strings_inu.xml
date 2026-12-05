@@ -2903,4 +2903,5 @@
     <string name="InuCallRecordingSave">Save to music</string>
     <string name="InuCallRecordingStarted">Call recording started</string>
     <string name="InuCallRecordingSaved">Call recording saved</string>
+    <string name="InuAboutDeveloperInfo">Message the developer of this build</string>
 </resources>

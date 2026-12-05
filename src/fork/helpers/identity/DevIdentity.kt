@@ -1,0 +1,127 @@
+package desu.inugram.helpers.identity
+
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.text.TextPaint
+import desu.inugram.helpers.badges.BadgeRegistry
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.FileLog
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.MessageObject
+import org.telegram.messenger.SharedConfig
+import org.telegram.tgnet.TLRPC
+
+// entiny: the owner id, labels and channels come from the native library, so a resource or smali edit cannot swap them
+object DevIdentity {
+    private const val TEXT_DEV_AR = 0
+    private const val TEXT_DEV_EN = 1
+    private const val TEXT_UPDATES = 2
+    private const val TEXT_FONTS = 3
+    private const val TEXT_UPDATES_AR = 4
+    private const val TEXT_UPDATES_EN = 5
+    private const val TEXT_FONTS_AR = 6
+    private const val TEXT_FONTS_EN = 7
+    private const val GOLD = 0xFFE0A100.toInt()
+    private const val BADGE_EMOJI = 5260594734346313076L
+
+    @JvmStatic
+    private external fun nativeDev(): Long
+
+    @JvmStatic
+    private external fun nativeText(which: Int): String?
+
+    private val texts = HashMap<Int, String>()
+
+    @Volatile
+    private var cachedDev = 0L
+
+    val devId: Long
+        get() {
+            if (cachedDev == 0L) cachedDev = try { nativeDev() } catch (e: Throwable) { 0L }
+            return cachedDev
+        }
+
+    private fun text(which: Int): String = texts.getOrPut(which) {
+        try { nativeText(which).orEmpty() } catch (e: Throwable) { FileLog.e(e); "" }
+    }.also { if (it.isEmpty()) texts.remove(which) }
+
+    private fun localized(ar: Int, en: Int): String = if (LocaleController.isRTL) text(ar) else text(en)
+
+    fun devLabel(): String = localized(TEXT_DEV_AR, TEXT_DEV_EN)
+
+    fun updatesChannel(): String = text(TEXT_UPDATES)
+
+    fun fontsChannel(): String = text(TEXT_FONTS)
+
+    fun updatesLabel(): String = localized(TEXT_UPDATES_AR, TEXT_UPDATES_EN)
+
+    fun fontsLabel(): String = localized(TEXT_FONTS_AR, TEXT_FONTS_EN)
+
+    @JvmStatic
+    fun isDev(userId: Long): Boolean = userId != 0L && userId == devId
+
+    private fun channelLabel(username: String?): String? {
+        if (username.isNullOrEmpty()) return null
+        return when {
+            username.equals(updatesChannel(), ignoreCase = true) -> updatesLabel()
+            username.equals(fontsChannel(), ignoreCase = true) -> fontsLabel()
+            else -> null
+        }
+    }
+
+    private fun chatUsername(chat: TLRPC.Chat): String? =
+        chat.username?.takeIf { it.isNotEmpty() } ?: chat.usernames?.firstOrNull { it.active }?.username
+
+    private fun badge(label: String): BadgeRegistry.Badge =
+        BadgeRegistry.Badge("own", mapOf("ar" to label, "en" to label), mapOf("ar" to label, "en" to label), "", BADGE_EMOJI)
+
+    // entiny: consulted before the downloaded manifest, so the owner and the two channels always carry this build's badge
+    @JvmStatic
+    fun badgeForUser(user: TLRPC.User?): BadgeRegistry.Badge? {
+        if (user == null || !isDev(user.id)) return null
+        return badge(devLabel()).takeIf { devLabel().isNotEmpty() }
+    }
+
+    @JvmStatic
+    fun badgeForChat(chat: TLRPC.Chat?): BadgeRegistry.Badge? {
+        if (chat == null) return null
+        return channelLabel(chatUsername(chat))?.takeIf { it.isNotEmpty() }?.let { badge(it) }
+    }
+
+    @JvmStatic
+    fun badgeForId(rawId: Long): BadgeRegistry.Badge? {
+        if (rawId == 0L) return null
+        if (rawId > 0 && isDev(rawId)) return badge(devLabel()).takeIf { devLabel().isNotEmpty() }
+        var id = kotlin.math.abs(rawId)
+        if (id > 1_000_000_000_000L) id -= 1_000_000_000_000L
+        val chat = org.telegram.messenger.MessagesController.getInstance(org.telegram.messenger.UserConfig.selectedAccount).getChat(id) ?: return null
+        return badgeForChat(chat)
+    }
+
+    @JvmStatic
+    fun badgeForPeer(rawId: Long, user: TLRPC.User?, chat: TLRPC.Chat?): BadgeRegistry.Badge? =
+        if (rawId > 0) badgeForUser(user) else badgeForChat(chat)
+
+    @JvmStatic
+    fun tintName(paint: TextPaint, message: MessageObject?) {
+        if (message == null || message.isOutOwner) return
+        if (isDev(message.fromChatId)) paint.color = GOLD
+    }
+
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = GOLD
+    }
+    private val rect = RectF()
+
+    @JvmStatic
+    fun drawEdge(canvas: Canvas, message: MessageObject?, left: Int, top: Int, right: Int, bottom: Int) {
+        if (message == null || message.isOutOwner || message.dialogId >= 0 || !isDev(message.fromChatId)) return
+        val w = AndroidUtilities.dp(1.5f).toFloat()
+        edge.strokeWidth = w
+        rect.set(left + AndroidUtilities.dp(6f) + w, top + w, right - w, bottom - w)
+        val radius = AndroidUtilities.dp(SharedConfig.bubbleRadius.toFloat()).toFloat()
+        canvas.drawRoundRect(rect, radius, radius, edge)
+    }
+}

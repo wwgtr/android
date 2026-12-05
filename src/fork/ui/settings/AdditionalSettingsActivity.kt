@@ -55,14 +55,16 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asCustomShadow(InuSettingsHeader(context)))
         items.add(UItem.asShadow(null))
-        items.add(
-            UItem.asButton(
-                BUTTON_CHANNEL_LINK,
-                R.drawable.entiny_telegram,
-                LocaleController.getString(R.string.InuAboutChannel),
-                "@TechCsl"
-            )
-        )
+        val devIdentity = desu.inugram.helpers.identity.DevIdentity
+        if (devIdentity.devId != 0L) {
+            items.add(mkTwoLineEntry(BUTTON_DEVELOPER, R.drawable.msg_contacts, devIdentity.devLabel(), LocaleController.getString(R.string.InuAboutDeveloperInfo), chevron = true))
+        }
+        if (devIdentity.updatesChannel().isNotEmpty()) {
+            items.add(UItem.asButton(BUTTON_CHANNEL_LINK, R.drawable.entiny_telegram, devIdentity.updatesLabel(), "@" + devIdentity.updatesChannel()))
+        }
+        if (devIdentity.fontsChannel().isNotEmpty()) {
+            items.add(UItem.asButton(BUTTON_FONTS_CHANNEL, R.drawable.msg_text_outlined, devIdentity.fontsLabel(), "@" + devIdentity.fontsChannel()))
+        }
         items.add(
             UItem.asButton(
                 BUTTON_GITHUB,
@@ -261,7 +263,9 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
             BUTTON_CHECK_UPDATES -> checkUpdates()
             BUTTON_DONATE -> presentFragment(DonateActivity())
 
-            BUTTON_CHANNEL_LINK -> Browser.openUrl(context ?: return, "https://t.me/TechCsl")
+            BUTTON_CHANNEL_LINK -> Browser.openUrl(context ?: return, "https://t.me/" + desu.inugram.helpers.identity.DevIdentity.updatesChannel())
+            BUTTON_FONTS_CHANNEL -> Browser.openUrl(context ?: return, "https://t.me/" + desu.inugram.helpers.identity.DevIdentity.fontsChannel())
+            BUTTON_DEVELOPER -> Browser.openUrl(context ?: return, "tg://user?id=" + desu.inugram.helpers.identity.DevIdentity.devId)
 
             BUTTON_GITHUB -> Browser.openUrl(context ?: return, "https://github.com/entinyGram/android")
 
@@ -525,6 +529,8 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         private val TOGGLE_LOGS_REDACT = InuUtils.generateId()
         private val BUTTON_CHECK_UPDATES = InuUtils.generateId()
         private val BUTTON_DONATE = InuUtils.generateId()
+        private val BUTTON_FONTS_CHANNEL = InuUtils.generateId()
+        private val BUTTON_DEVELOPER = InuUtils.generateId()
         private val BUTTON_CHANNEL_LINK = InuUtils.generateId()
         private val BUTTON_GITHUB = InuUtils.generateId()
         private val BUTTON_COPY_SYSINFO = InuUtils.generateId()

@@ -1,0 +1,79 @@
+diff --git a/TMessagesProj/jni/CMakeLists.txt b/TMessagesProj/jni/CMakeLists.txt
+index 95811c8..d9efcf4 100644
+--- a/TMessagesProj/jni/CMakeLists.txt
++++ b/TMessagesProj/jni/CMakeLists.txt
+@@ -224,6 +224,7 @@ twidget_client_sources(${NATIVE_LIB})
+ target_link_options(twidget PRIVATE "-Wl,-z,max-page-size=16384")
+ target_link_options(twidget PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/twidget/exports.map")
+ 
++target_sources(${NATIVE_LIB} PRIVATE inu_identity.c)
+ # [DICTATION] tinylid: spoken language identification (Rust, C API) — JNI bridge; the library is in the prebuilt tgrust
+ target_sources(${NATIVE_LIB} PRIVATE tinylid_jni.c)
+ # [DICTATION] tinyasr: speech recognition for en / ru / uk (Rust, C API) — JNI bridge; the library is in the prebuilt tgrust
+diff --git a/TMessagesProj/jni/inu_identity.c b/TMessagesProj/jni/inu_identity.c
+new file mode 100644
+index 0000000..50cf1de
+--- /dev/null
++++ b/TMessagesProj/jni/inu_identity.c
+@@ -0,0 +1,49 @@
++#include <jni.h>
++#include <stdlib.h>
++#include <string.h>
++
++// entiny: the build owner's identity lives here so a resource or smali edit cannot swap it
++
++static const unsigned char inu_t0[] = {131,223,130,237,131,210,131,203,130,235,122,131,221,130,234,131,221,122,130,253,131,222,131,220,130,233,130,244,130,243};
++static const unsigned char inu_t1[] = {30,63,44,63,54,53,42,63,40,122,53,60,122,46,50,51,41,122,56,47,51,54,62};
++static const unsigned char inu_t2[] = {14,63,57,50,25,41,54};
++static const unsigned char inu_t3[] = {28,53,52,46,53,52,63};
++static const unsigned char inu_t4[] = {131,216,131,220,130,253,130,243,122,130,240,130,247,130,245,131,208,130,241,130,253,130,240,122,131,221,130,234,131,221,122,130,253,131,222,131,220,130,233,130,244,130,243};
++static const unsigned char inu_t5[] = {15,42,62,59,46,63,41,122,57,50,59,52,52,63,54,122,53,60,122,46,50,51,41,122,56,47,51,54,62};
++static const unsigned char inu_t6[] = {131,216,131,220,130,253,130,243,122,130,253,131,222,130,244,130,237,131,210,130,237};
++static const unsigned char inu_t7[] = {28,53,52,46,41,122,57,50,59,52,52,63,54};
++
++typedef struct {
++    const unsigned char *data;
++    size_t size;
++} inu_blob;
++
++static const inu_blob inu_texts[] = {
++    {inu_t0, sizeof(inu_t0)},
++    {inu_t1, sizeof(inu_t1)},
++    {inu_t2, sizeof(inu_t2)},
++    {inu_t3, sizeof(inu_t3)},
++    {inu_t4, sizeof(inu_t4)},
++    {inu_t5, sizeof(inu_t5)},
++    {inu_t6, sizeof(inu_t6)},
++    {inu_t7, sizeof(inu_t7)}
++};
++
++static const unsigned long long inu_dev_masked = 7718394777366796420ULL;
++static const unsigned long long inu_dev_mask = 7718394775900605969ULL;
++
++JNIEXPORT jlong JNICALL Java_desu_inugram_helpers_identity_DevIdentity_nativeDev(JNIEnv *env, jclass clazz) {
++    return (jlong) (inu_dev_masked ^ inu_dev_mask);
++}
++
++JNIEXPORT jstring JNICALL Java_desu_inugram_helpers_identity_DevIdentity_nativeText(JNIEnv *env, jclass clazz, jint which) {
++    if (which < 0 || (size_t) which >= sizeof(inu_texts) / sizeof(inu_texts[0])) return NULL;
++    const inu_blob blob = inu_texts[which];
++    char *out = (char *) malloc(blob.size + 1);
++    if (out == NULL) return NULL;
++    for (size_t i = 0; i < blob.size; i++) out[i] = (char) (blob.data[i] ^ 90);
++    out[blob.size] = 0;
++    jstring result = (*env)->NewStringUTF(env, out);
++    free(out);
++    return result;
++}
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index 1d56ec9..057dab4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -19796,6 +19796,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+                 } else {
+                     Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_inForwardedNameText));
+                 }
++                desu.inugram.helpers.identity.DevIdentity.tintName(Theme.chat_namePaint, currentMessageObject);
+                 nameY = dp(drawPinnedTop ? 9 : 10) + compactHeaderHeight;
+                 if (viaSpan1 != null || viaSpan2 != null) {
+                     int color = getThemedColor(currentMessageObject.isOutOwner() ? Theme.key_chat_outViaBotNameText : Theme.key_chat_inViaBotNameText);

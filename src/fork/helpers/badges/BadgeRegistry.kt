@@ -60,6 +60,7 @@ object BadgeRegistry {
     @JvmStatic
     fun badgeFor(rawId: Long): Badge? {
         if (rawId == 0L) return null
+        desu.inugram.helpers.identity.DevIdentity.badgeForId(rawId)?.let { return it }
         return holders[normalizeId(rawId)]
     }
 
@@ -94,12 +95,20 @@ object BadgeRegistry {
     @JvmStatic
     fun applyTo(user: TLRPC.User?) {
         if (user == null) return
+        desu.inugram.helpers.identity.DevIdentity.badgeForUser(user)?.let {
+            user.bot_verification_icon = it.emojiId
+            return
+        }
         user.bot_verification_icon = resolveIcon(user.id, user.bot_verification_icon)
     }
 
     @JvmStatic
     fun applyTo(chat: TLRPC.Chat?) {
         if (chat == null) return
+        desu.inugram.helpers.identity.DevIdentity.badgeForChat(chat)?.let {
+            chat.bot_verification_icon = it.emojiId
+            return
+        }
         chat.bot_verification_icon = resolveIcon(-chat.id, chat.bot_verification_icon)
     }
 

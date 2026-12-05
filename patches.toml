@@ -3659,3 +3659,8 @@ message = "Hide chats from the list behind a secret code typed into chat search.
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T16:00:00+03:00"
 message = "Tap the call microphone and playout so private calls can be recorded."
+
+[patches."entiny/own-identity.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T16:30:00+03:00"
+message = "Keep the build owner's identity in the native library and mark the owner in chats."
