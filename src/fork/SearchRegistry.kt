@@ -32,6 +32,7 @@ import desu.inugram.ui.settings.HiddenChatsActivity
 import desu.inugram.ui.settings.LockedChatsActivity
 import desu.inugram.ui.settings.MassDeleteActivity
 import desu.inugram.ui.settings.PrayerSettingsActivity
+import desu.inugram.ui.settings.QuickRepliesActivity
 import desu.inugram.ui.settings.WeatherLocationActivity
 import desu.inugram.ui.settings.fonts.FontStackActivity
 import desu.inugram.ui.settings.fonts.FontsSettingsActivity
@@ -106,6 +107,7 @@ object SearchRegistry {
             HiddenChatsActivity.PAGE,
             AutoReactionChatsActivity.PAGE,
             MassDeleteActivity.PAGE,
+            QuickRepliesActivity.PAGE,
             AntiDeletionSettingsActivity.PAGE,
             RegexFilterSettingsActivity.PAGE,
             TranslatorSettingsActivity.PAGE,

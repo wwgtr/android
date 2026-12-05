@@ -2384,4 +2384,35 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val CALCULATOR_DISGUISE = BoolItem("calculator_disguise", false)
+
+    // entiny: quiet hours ride the prayer table, so they need no alarm of their own
+    @JvmField
+    val PRAYER_QUIET = BoolItem("prayer_quiet", false)
+
+    @JvmField
+    val PRAYER_QUIET_MINUTES = IntItem("prayer_quiet_minutes", 15)
+
+    @JvmField
+    val PRAYER_QUIET_GHOST = BoolItem("prayer_quiet_ghost", true)
+
+    @JvmField
+    val PRAYER_QUIET_MUTE = BoolItem("prayer_quiet_mute", true)
+
+    @JvmField
+    val HIJRI_DATE = BoolItem("hijri_date", false)
+
+    @JvmField
+    val HIJRI_ADJUST = IntItem("hijri_adjust", 0)
+
+    @JvmField
+    val QUICK_REPLIES_ENABLED = BoolItem("quick_replies_enabled", false)
+
+    @JvmField
+    val QUICK_REPLIES = StringSetItem("quick_replies")
+
+    @JvmField
+    val PER_CHAT_THEME = BoolItem("per_chat_theme", false)
+
+    @JvmField
+    val RULE_ACTIONS = BoolItem("rule_actions", false)
 }

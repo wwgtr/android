@@ -588,6 +588,22 @@ object Schemas {
             toggle(InuConfig.MANUAL_HIDE_MUTE, R.string.InuManualHideMute, visible = { InuConfig.MANUAL_HIDE.value })
             toggle(InuConfig.MANUAL_HIDE_BLOCK_CALLS, R.string.InuManualHideBlockCalls, R.string.InuManualHideBlockCallsInfo, visible = { InuConfig.MANUAL_HIDE.value })
         }
+        section(R.string.InuQuickReplies) {
+            toggle(InuConfig.QUICK_REPLIES_ENABLED, R.string.InuQuickReplies, R.string.InuQuickRepliesInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuQuickRepliesManage, R.drawable.msg_message, value = { InuConfig.QUICK_REPLIES.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.QUICK_REPLIES_ENABLED.value }, slug = "quick-replies-open") { QuickRepliesActivity() }
+        }
+        section(R.string.InuPerChatTheme) {
+            toggle(InuConfig.PER_CHAT_THEME, R.string.InuPerChatTheme, R.string.InuPerChatThemeInfo)
+        }
+        section(R.string.InuRuleActions) {
+            toggle(InuConfig.RULE_ACTIONS, R.string.InuRuleActions, R.string.InuRuleActionsInfo)
+        }
+        section(R.string.InuPrayerQuiet, visible = { InuConfig.PRAYER_TIMES.value }) {
+            toggle(InuConfig.PRAYER_QUIET, R.string.InuPrayerQuiet, R.string.InuPrayerQuietInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.PRAYER_QUIET_GHOST, R.string.InuPrayerQuietGhost, visible = { InuConfig.PRAYER_QUIET.value })
+            toggle(InuConfig.PRAYER_QUIET_MUTE, R.string.InuPrayerQuietMute, visible = { InuConfig.PRAYER_QUIET.value })
+            slider(InuConfig.PRAYER_QUIET_MINUTES, R.string.InuPrayerQuietMinutes, 5f, 120f, 5f, format = { it.toInt().toString() }, visible = { InuConfig.PRAYER_QUIET.value })
+        }
         section(R.string.InuAutoReaction) {
             toggle(InuConfig.AUTO_REACTION, R.string.InuAutoReaction, R.string.InuAutoReactionInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuAutoReactionChats, R.drawable.msg_emoji_smiles, value = { InuConfig.AUTO_REACTION_CHATS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-chats-open") { AutoReactionChatsActivity() }
@@ -1109,6 +1125,8 @@ object Schemas {
             toggle(InuConfig.SYSTEM_MESSAGE_FONT_SCALE, R.string.InuSystemMessageFontScale, R.string.InuSystemMessageFontScaleInfo)
             link(R.string.InuCacheManagement, R.drawable.entiny_trash, slug = "additional-cache-management") { CacheManagementSettingsActivity() }
             link(R.string.InuPrayerTimes, R.drawable.msg_autodelete, value = { PrayerHelper.locationLabel().takeIf { InuConfig.PRAYER_TIMES.value } }, slug = "prayer-times-open") { PrayerSettingsActivity() }
+            toggle(InuConfig.HIJRI_DATE, R.string.InuHijriDate, R.string.InuHijriDateInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.HIJRI_ADJUST, R.string.InuHijriAdjust, listOf(R.string.InuHijriAdjustMinus, R.string.InuHijriAdjustZero, R.string.InuHijriAdjustPlus), intArrayOf(-1, 0, 1), visible = { InuConfig.HIJRI_DATE.value })
         }
         section(R.string.InuDeviceSection) {
             toggle(InuConfig.FORCE_NO_VIBRATION, R.string.InuForceNoVibration, R.string.InuForceNoVibrationInfo)

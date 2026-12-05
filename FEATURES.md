@@ -74,6 +74,13 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE184 | mass delete | active | clear your side of many chats in one run, chunked and paced, honouring the server's own flood-wait and resumable after a stop |
 | FE185 | member messages | active | a member's messages inside a chat, filtered by media, documents, links or voice, searched on the server by sender |
 | FE186 | calculator disguise | active | the launcher opens a working calculator; the code plus = opens the app. the system app settings still show the real app, so it hides a glance and not an inspection |
+| FE187 | qibla direction | active | great-circle bearing to the kaaba from the point already saved for prayer times, with the distance |
+| FE188 | hijri date | active | the hijri date beside the gregorian one, tabular calendar with a one-day adjustment either way |
+| FE189 | quiet at prayer time | active | for a set number of minutes after each call to prayer, presence is hidden through ghost mode and notifications stay silent. a time window, so a missed alarm cannot leave the app stuck quiet |
+| FE190 | prayer pill | active | a pill stack entry showing the next prayer and the time left, or the minutes left of the quiet window |
+| FE191 | quick replies | active | saved templates dropped into the input box, with {name}, {me}, {time} and {date} placeholders resolved against the open chat |
+| FE192 | theme per chat | active | pin one of your themes to a chat, the rest keep the usual one |
+| FE193 | rule actions | active | a regex rule can archive, mute or mark a chat read on a match, not only hide the message. each rule and chat pair has a cooldown so one chat is not archived on every message |
 
 ### unlocks & restrictions
 
