@@ -184,6 +184,7 @@ object GhostHelper {
         if (chatOverride == OVERRIDE_NEVER) return false
         if (dialogId != 0L && temporarilyAllowedDialogs.contains(dialogId)) return false
         if (chatOverride == OVERRIDE_ALWAYS) return true
+        if (desu.inugram.helpers.prayer.PrayerQuietHelper.suppressesPresence()) return true
         if (!InuConfig.GHOST_MODE_ENABLED.value) return false
         return when (kind) {
             SuppressKind.READ -> InuConfig.GHOST_HIDE_READ.value
