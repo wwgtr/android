@@ -147,6 +147,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE257 | fake crash lock and favourites | active | a fake "app keeps stopping" cover for the lock screen, and a page of pinned favourite settings (2026-12-05) |
 | FE258 | settings regrouped | active | extra tools, chats and privacy pages split into themed sub-pages (2026-12-05) |
 | FE259 | recordings list and islamic page | active | call recordings listed with photo, name, username, id, date and length, playing opens telegram's player; prayer, hijri and prayer quiet settings moved to the islamic page; main settings grouped under headers (2026-12-05) |
+| FE260 | notification style | active | colours per type and chat or from the theme, highlighted mentions, ringed avatars, an in-app glass banner with look and size, and a test button (2026-12-05) |
+| FE261 | quran and qibla | active | quran reader and player with reciters, resume, sleep timer and daily wird; qibla compass with alignment tick (2026-12-05) |
+| FE262 | islamic tools | active | hijri calendar with converter, day duas with reminders, shared khatma, qada counter, zakat and khums calculator, greeting cards, silent at the mosque, prayer home screen widget (2026-12-05) |
 
 ### unlocks & restrictions
 

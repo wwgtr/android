@@ -173,6 +173,7 @@ object InuHooks {
         desu.inugram.helpers.chat.RegexFilterHelper.onNewMessage(message, account)
         desu.inugram.helpers.tools.AwayReplyHelper.onNewMessage(message, account)
         desu.inugram.helpers.tools.WelcomeHelper.onNewMessage(message, account)
+        desu.inugram.helpers.notify.InAppBanner.onNewMessage(message, account)
     }
 
     @JvmStatic

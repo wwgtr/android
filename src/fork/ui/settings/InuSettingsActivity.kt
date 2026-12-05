@@ -114,6 +114,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupConnection)))
         items.add(mkSubPageButton(CAT_NETWORK, R.drawable.entiny_network_notifications, LocaleController.getString(R.string.InuNetworkAndNotifications)))
         items.add(mkSubPageButton(CAT_PROXY, R.drawable.entiny_proxy, LocaleController.getString(R.string.InuWarpHeader)))
+        items.add(mkSubPageButton(CAT_NOTIFY_STYLE, R.drawable.msg_notifications, LocaleController.getString(R.string.InuNotifyStyle)))
         items.add(UItem.asShadow(null))
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupSystem)))
@@ -154,6 +155,7 @@ class InuSettingsActivity : SettingsPageActivity() {
             CAT_PRIVACY_PLUS -> presentFragment(SchemaPageActivity(ToolsSchema.PRIVACY_PLUS))
             CAT_ISLAMIC -> presentFragment(SchemaPageActivity(ToolsSchema.ISLAMIC))
             CAT_PROXY -> presentFragment(SchemaPageActivity(Schemas.PROXY))
+            CAT_NOTIFY_STYLE -> presentFragment(SchemaPageActivity(ToolsSchema.NOTIFY))
             CAT_FAVORITES -> presentFragment(desu.inugram.ui.tools.FavoriteSettingsActivity())
             BUTTON_WHATS_NEW -> presentFragment(WhatsNewActivity())
             CAT_ABOUT -> presentFragment(AdditionalSettingsActivity())
@@ -185,6 +187,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         private val CAT_ISLAMIC = InuUtils.generateId()
         private val CAT_PROXY = InuUtils.generateId()
         private val CAT_FAVORITES = InuUtils.generateId()
+        private val CAT_NOTIFY_STYLE = InuUtils.generateId()
         private val BUTTON_WHATS_NEW = InuUtils.generateId()
 
         @JvmField

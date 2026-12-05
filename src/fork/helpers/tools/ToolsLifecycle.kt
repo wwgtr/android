@@ -71,6 +71,11 @@ object ToolsLifecycle {
     fun onResume(activity: LaunchActivity) {
         activityRef = java.lang.ref.WeakReference(activity)
         restoreMotionOnce()
+        desu.inugram.helpers.prayer.PrayerWidgetProvider.refresh()
+        if (!mosqueSynced) {
+            mosqueSynced = true
+            desu.inugram.helpers.prayer.MosqueSilent.sync()
+        }
         // entiny: a fingerprint or device-credential prompt pauses the activity; relocking on that resume made every unlock fail
         val authenticating = desu.inugram.helpers.security.BiometricHelper.isAuthenticating()
         if (!authenticating) {
@@ -100,6 +105,8 @@ object ToolsLifecycle {
     }
 
     // entiny: the earlier builds left interface animations off for some users; turn them back on once, later choices stay theirs
+    private var mosqueSynced = false
+
     private fun restoreMotionOnce() {
         if (InuConfig.MOTION_RESTORED.value) return
         InuConfig.MOTION_RESTORED.value = true

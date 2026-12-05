@@ -215,6 +215,14 @@ object ToolsSchema {
             link(R.string.InuPrayerTimes, R.drawable.msg_autodelete, value = { desu.inugram.helpers.prayer.PrayerHelper.locationLabel().takeIf { InuConfig.PRAYER_TIMES.value } }, slug = "prayer-times-open") { PrayerSettingsActivity() }
             toggle(InuConfig.HIJRI_DATE, R.string.InuHijriDate, R.string.InuHijriDateInfo, onChange = { page, _ -> page.refresh() })
             choice(InuConfig.HIJRI_ADJUST, R.string.InuHijriAdjust, listOf(R.string.InuHijriAdjustMinus, R.string.InuHijriAdjustZero, R.string.InuHijriAdjustPlus), intArrayOf(-1, 0, 1), visible = { InuConfig.HIJRI_DATE.value })
+            link(R.string.InuQuran, R.drawable.msg_voicechat, slug = "quran-open") { desu.inugram.ui.tools.QuranActivity() }
+            link(R.string.InuQibla, R.drawable.msg_location, slug = "qibla-open") { desu.inugram.ui.tools.QiblaActivity() }
+            link(R.string.InuHijriCalendar, R.drawable.msg_calendar2, slug = "hijri-calendar-open") { desu.inugram.ui.tools.HijriCalendarActivity() }
+            link(R.string.InuDuas, R.drawable.msg_message, slug = "duas-open") { desu.inugram.ui.tools.DuasActivity() }
+            link(R.string.InuKhatma, R.drawable.msg_groups, slug = "khatma-open") { desu.inugram.ui.tools.KhatmaActivity() }
+            link(R.string.InuQada, R.drawable.msg_list, slug = "qada-open") { desu.inugram.ui.tools.QadaActivity() }
+            link(R.string.InuZakat, R.drawable.msg_payment_card, slug = "zakat-open") { desu.inugram.ui.tools.ZakatActivity() }
+            link(R.string.InuGreetingCards, R.drawable.msg_gallery, slug = "greeting-cards-open") { desu.inugram.ui.tools.GreetingCardsActivity() }
             link(R.string.InuAdhkarMorning, R.drawable.msg_message, slug = "adhkar-morning-open") { AdhkarActivity(false) }
             link(R.string.InuAdhkarEvening, R.drawable.menu_night_mode_24, slug = "adhkar-evening-open") { AdhkarActivity(true) }
             link(R.string.InuTasbih, R.drawable.msg_reactions2, slug = "tasbih-open") { TasbihActivity() }
@@ -223,6 +231,28 @@ object ToolsSchema {
             toggle(InuConfig.ADHKAR_REMINDER, R.string.InuAdhkarReminder, R.string.InuAdhkarReminderInfo)
             toggle(InuConfig.DAILY_VERSE, R.string.InuDailyVerse, R.string.InuDailyVerseInfo)
             toggle(InuConfig.OCCASIONS_NOTIFY, R.string.InuOccasionsNotify, R.string.InuOccasionsNotifyInfo)
+            toggle(InuConfig.DUAS_REMIND, R.string.InuDuasRemind, R.string.InuDuasRemindInfo)
+        }
+        section(R.string.InuMosqueSilent, R.string.InuMosqueSilentFooter) {
+            toggle(InuConfig.MOSQUE_SILENT, R.string.InuMosqueSilentEnable, R.string.InuMosqueSilentEnableInfo, onChange = { page, _ -> desu.inugram.helpers.prayer.MosqueSilent.sync(); page.refresh() })
+            custom(
+                "mosque-point", R.string.InuMosquePoint,
+                visible = { InuConfig.MOSQUE_SILENT.value },
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_location, LocaleController.getString(R.string.InuMosquePoint), desu.inugram.helpers.prayer.MosqueSilent.point()?.let { String.format(java.util.Locale.US, "%.4f, %.4f", it.first, it.second) } ?: LocaleController.getString(R.string.InuToolsNotSet)) },
+                click = { page, _ ->
+                    val start = desu.inugram.helpers.prayer.MosqueSilent.point() ?: desu.inugram.helpers.prayer.PrayerHelper.point()
+                    page.presentFragment(desu.inugram.ui.tools.MapPointPickerActivity(start?.first, start?.second) { lat, lon ->
+                        desu.inugram.helpers.prayer.MosqueSilent.setPoint(lat, lon)
+                        page.refresh()
+                    })
+                },
+            )
+            custom(
+                "mosque-dnd", R.string.InuMosqueDnd,
+                visible = { InuConfig.MOSQUE_SILENT.value },
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_mute, LocaleController.getString(R.string.InuMosqueDnd)) },
+                click = { page, _ -> runCatching { page.parentActivity?.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } },
+            )
         }
         section(R.string.InuPrayerQuiet, visible = { InuConfig.PRAYER_TIMES.value }) {
             toggle(InuConfig.PRAYER_QUIET, R.string.InuPrayerQuiet, R.string.InuPrayerQuietInfo, onChange = { page, _ -> page.refresh() })
@@ -255,9 +285,41 @@ object ToolsSchema {
         }
     }
 
+    // entiny: notification colours, mention highlight, avatar rings, the in-app banner and a test button
+    val NOTIFY = schema("tools-notify-style", R.string.InuNotifyStyle, R.drawable.msg_notifications) {
+        section(R.string.InuNotifySystem, R.string.InuNotifySystemFooter) {
+            toggle(InuConfig.NOTIFY_STYLE, R.string.InuNotifyStyleEnable, R.string.InuNotifyStyleEnableInfo, onChange = { page, _ -> page.refresh() })
+            toggle(InuConfig.NOTIFY_THEME_COLORS, R.string.InuNotifyThemeColors, R.string.InuNotifyThemeColorsInfo, visible = { InuConfig.NOTIFY_STYLE.value }, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.NOTIFY_COLOR_PRIVATE, R.string.InuNotifyColorPrivate, listOf(R.string.InuColorBlue, R.string.InuColorGreen, R.string.InuColorYellow, R.string.InuColorRed, R.string.InuColorPurple, R.string.InuColorPink, R.string.InuColorTeal, R.string.InuColorGray), intArrayOf(0, 1, 2, 3, 4, 5, 6, 7), visible = { InuConfig.NOTIFY_STYLE.value && !InuConfig.NOTIFY_THEME_COLORS.value })
+            choice(InuConfig.NOTIFY_COLOR_GROUP, R.string.InuNotifyColorGroup, listOf(R.string.InuColorBlue, R.string.InuColorGreen, R.string.InuColorYellow, R.string.InuColorRed, R.string.InuColorPurple, R.string.InuColorPink, R.string.InuColorTeal, R.string.InuColorGray), intArrayOf(0, 1, 2, 3, 4, 5, 6, 7), visible = { InuConfig.NOTIFY_STYLE.value && !InuConfig.NOTIFY_THEME_COLORS.value })
+            choice(InuConfig.NOTIFY_COLOR_CHANNEL, R.string.InuNotifyColorChannel, listOf(R.string.InuColorBlue, R.string.InuColorGreen, R.string.InuColorYellow, R.string.InuColorRed, R.string.InuColorPurple, R.string.InuColorPink, R.string.InuColorTeal, R.string.InuColorGray), intArrayOf(0, 1, 2, 3, 4, 5, 6, 7), visible = { InuConfig.NOTIFY_STYLE.value && !InuConfig.NOTIFY_THEME_COLORS.value })
+            link(R.string.InuNotifyChatColors, R.drawable.msg_groups, value = { InuConfig.NOTIFY_CHAT_COLORS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.NOTIFY_STYLE.value }, slug = "notify-chat-colors-open") { desu.inugram.ui.tools.NotifyChatColorsActivity() }
+            toggle(InuConfig.NOTIFY_HIGHLIGHT, R.string.InuNotifyHighlight, R.string.InuNotifyHighlightInfo, visible = { InuConfig.NOTIFY_STYLE.value })
+            toggle(InuConfig.NOTIFY_AVATAR_RING, R.string.InuNotifyAvatarRing, R.string.InuNotifyAvatarRingInfo, visible = { InuConfig.NOTIFY_STYLE.value })
+        }
+        section(R.string.InuNotifyBanner, R.string.InuNotifyBannerFooter) {
+            toggle(InuConfig.NOTIFY_IN_APP_BANNER, R.string.InuNotifyBannerEnable, R.string.InuNotifyBannerEnableInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.NOTIFY_BANNER_STYLE, R.string.InuNotifyBannerStyle, listOf(R.string.InuBannerDark, R.string.InuBannerLight, R.string.InuBannerColor), intArrayOf(0, 1, 2), visible = { InuConfig.NOTIFY_IN_APP_BANNER.value })
+            choice(InuConfig.NOTIFY_BANNER_SIZE, R.string.InuNotifyBannerSize, listOf(R.string.InuSizeSmall, R.string.InuSizeNormal, R.string.InuSizeLarge), intArrayOf(0, 1, 2), visible = { InuConfig.NOTIFY_IN_APP_BANNER.value })
+            custom(
+                "notify-test", R.string.InuNotifyTest,
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_notifications, LocaleController.getString(R.string.InuNotifyTest)) },
+                click = { page, _ ->
+                    val title = LocaleController.getString(R.string.InuNotifyTestTitle)
+                    val text = LocaleController.getString(R.string.InuNotifyTestText)
+                    desu.inugram.helpers.tools.ToolsNotifier.post(desu.inugram.helpers.tools.ToolsNotifier.CHANNEL_TOOLS, R.string.InuToolsChannel, "notify_test", title,
+                        desu.inugram.helpers.notify.NotifyStyleHelper.format(page.currentAccount, 0L, text) ?: text)
+                    val activity = org.telegram.ui.LaunchActivity.instance
+                    if (activity != null) desu.inugram.helpers.notify.InAppBanner.show(activity, UserConfig.getInstance(page.currentAccount).currentUser, title, text) {}
+                },
+            )
+        }
+    }
+
     // entiny: the tools are split by kind into their own pages, this page only lists them
     val TOOLS = schema("extra-tools", R.string.InuExtraTools, R.drawable.msg_customize) {
         section(R.string.InuExtraTools) {
+            link(R.string.InuNotifyStyle, R.drawable.msg_notifications, slug = "notify-style-open") { SchemaPageActivity(NOTIFY) }
             link(R.string.InuFavoriteSettings, R.drawable.msg_fave, value = { InuConfig.SETTINGS_FAVORITES.value.size.takeIf { it > 0 }?.toString() }, slug = "favorite-settings-open") { desu.inugram.ui.tools.FavoriteSettingsActivity() }
             link(R.string.InuToolsLocks, R.drawable.msg_secret, slug = "tools-locks-open") { SchemaPageActivity(LOCKS) }
             link(R.string.InuPrivacyPlus, R.drawable.msg_permissions, slug = "tools-privacy-plus-open") { SchemaPageActivity(PRIVACY_PLUS) }

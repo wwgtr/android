@@ -1,0 +1,49 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index b0d025a..f6de835 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -5700,7 +5700,7 @@ public class NotificationsController extends BaseController implements Notificat
+                                 } else {
+                                     blurredAttach = null;
+                                 }
+-                                NotificationCompat.MessagingStyle.Message msg = new NotificationCompat.MessagingStyle.Message(message, ((long) messageObject.messageOwner.date) * 1000L, person);
++                                NotificationCompat.MessagingStyle.Message msg = new NotificationCompat.MessagingStyle.Message(desu.inugram.helpers.notify.NotifyStyleHelper.format(currentAccount, dialogId, message), ((long) messageObject.messageOwner.date) * 1000L, person);
+                                 String mimeType = messageObject.isSticker() ? "image/webp" : "image/jpeg";
+                                 Uri uri;
+                                 if (attach.exists()) {
+@@ -5750,7 +5750,7 @@ public class NotificationsController extends BaseController implements Notificat
+                             }
+                         }
+                         if (!setPhoto) {
+-                            messagingStyle.addMessage(message, ((long) messageObject.messageOwner.date) * 1000, person);
++                            messagingStyle.addMessage(desu.inugram.helpers.notify.NotifyStyleHelper.format(currentAccount, dialogId, message), ((long) messageObject.messageOwner.date) * 1000, person);
+                         }
+                         if (preview[0] && !waitingForPasscode && messageObject.isVoice()) {
+                             List<NotificationCompat.MessagingStyle.Message> messages = messagingStyle.getMessages();
+@@ -5781,7 +5781,7 @@ public class NotificationsController extends BaseController implements Notificat
+                             }
+                         }
+                     } else {
+-                        messagingStyle.addMessage(message, ((long) messageObject.messageOwner.date) * 1000, person);
++                        messagingStyle.addMessage(desu.inugram.helpers.notify.NotifyStyleHelper.format(currentAccount, dialogId, message), ((long) messageObject.messageOwner.date) * 1000, person);
+                     }
+ 
+                     if (dialogId == 777000 && messageObject.messageOwner.reply_markup instanceof TLRPC.TL_replyInlineMarkup) {
+@@ -5879,7 +5879,7 @@ public class NotificationsController extends BaseController implements Notificat
+                     .setContentText(text.toString())
+                     .setAutoCancel(true)
+                     .setNumber(dialogKey.story ? storyPushMessages.size() : messageObjects.size())
+-                    .setColor(0xff11acfa)
++                    .setColor(desu.inugram.helpers.notify.NotifyStyleHelper.color(dialogId, 0xff11acfa))
+                     .setGroupSummary(false)
+                     .setWhen(date)
+                     .setShowWhen(true)
+@@ -6162,7 +6162,7 @@ public class NotificationsController extends BaseController implements Notificat
+                         return PixelFormat.TRANSLUCENT;
+                     });
+                 });
+-                IconCompat icon = IconCompat.createWithBitmap(bitmap);
++                IconCompat icon = IconCompat.createWithBitmap(desu.inugram.helpers.notify.NotifyStyleHelper.decorateAvatar(dialogId, dialogId, bitmap));
+                 personBuilder.setIcon(icon);
+             } catch (Throwable e) {
+                 desu.inugram.helpers.NotificationDebugHelper.onAvatarDecodeFailed(dialogId, avatar, e);

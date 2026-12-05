@@ -3709,3 +3709,13 @@ message = "Open hidden chats with a long press on the new chat button and keep t
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T22:02:00+03:00"
 message = "Expose the opus voice encoder for audio to voice conversion."
+
+[patches."entiny/notify-style.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T23:30:00+03:00"
+message = "Let notification colour, mention highlight and avatar rings come from the notification style settings."
+
+[patches."entiny/islamic-receivers.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T23:31:00+03:00"
+message = "Register the prayer widget and mosque silence receivers with their permissions."

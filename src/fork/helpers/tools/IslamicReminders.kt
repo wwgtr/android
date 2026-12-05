@@ -47,7 +47,20 @@ object IslamicReminders {
                     LocaleController.getString(R.string.InuAdhkarEvening), LocaleController.getString(R.string.InuAdhkarReminderText),
                 )
             }
+            Slot.MAGHRIB -> if (InuConfig.DUAS_REMIND.value && Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.THURSDAY && once("kumayl")) {
+                ToolsNotifier.post(ToolsNotifier.CHANNEL_ISLAMIC, R.string.InuIslamicChannel, "duas_thursday", LocaleController.getString(R.string.InuDuas), LocaleController.getString(R.string.InuDuasThursday))
+            }
+            Slot.ISHA -> {
+                val target = desu.inugram.helpers.islamic.QuranPlayer.wirdTarget
+                if (target > 0 && desu.inugram.helpers.islamic.QuranPlayer.wirdToday < target && once("wird")) {
+                    ToolsNotifier.post(ToolsNotifier.CHANNEL_ISLAMIC, R.string.InuIslamicChannel, "wird", LocaleController.getString(R.string.InuQuranWird),
+                        LocaleController.formatString(R.string.InuQuranWirdReminder, desu.inugram.helpers.islamic.QuranPlayer.wirdToday, target))
+                }
+            }
             else -> {}
+        }
+        if (slot == Slot.FAJR && InuConfig.DUAS_REMIND.value && Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY && once("friday")) {
+            ToolsNotifier.post(ToolsNotifier.CHANNEL_ISLAMIC, R.string.InuIslamicChannel, "duas_friday", LocaleController.getString(R.string.InuDuas), LocaleController.getString(R.string.InuDuasFriday))
         }
     }
 

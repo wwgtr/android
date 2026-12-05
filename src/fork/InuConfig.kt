@@ -2636,6 +2636,45 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val SEND_AS_VOICE = BoolItem("send_as_voice", true)
 
     @JvmField
+    val NOTIFY_STYLE = BoolItem("notify_style", false)
+
+    @JvmField
+    val NOTIFY_CHAT_COLORS = StringSetItem("notify_chat_colors", emptySet())
+
+    @JvmField
+    val NOTIFY_THEME_COLORS = BoolItem("notify_theme_colors", false)
+
+    @JvmField
+    val NOTIFY_COLOR_PRIVATE = IntItem("notify_color_private", 0)
+
+    @JvmField
+    val NOTIFY_COLOR_GROUP = IntItem("notify_color_group", 1)
+
+    @JvmField
+    val NOTIFY_COLOR_CHANNEL = IntItem("notify_color_channel", 4)
+
+    @JvmField
+    val NOTIFY_HIGHLIGHT = BoolItem("notify_highlight", true)
+
+    @JvmField
+    val NOTIFY_AVATAR_RING = BoolItem("notify_avatar_ring", true)
+
+    @JvmField
+    val NOTIFY_IN_APP_BANNER = BoolItem("notify_in_app_banner", false)
+
+    @JvmField
+    val NOTIFY_BANNER_STYLE = IntItem("notify_banner_style", 0)
+
+    @JvmField
+    val NOTIFY_BANNER_SIZE = IntItem("notify_banner_size", 1)
+
+    @JvmField
+    val MOSQUE_SILENT = BoolItem("mosque_silent", false)
+
+    @JvmField
+    val DUAS_REMIND = BoolItem("duas_remind", false)
+
+    @JvmField
     val SETTINGS_FAVORITES = StringSetItem("settings_favorites", emptySet())
 
     @JvmField

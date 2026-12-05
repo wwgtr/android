@@ -83,6 +83,8 @@ const LOCALES: &[&str] = &["ru", "uk", "ja", "zh-rCN", "tr", "ar", "fa", "es", "
 pub fn fork_links() -> Vec<Link> {
     let mut links = vec![
         res("xml/provider_paths.xml", "xml"),
+        res("xml/inu_*.xml", "xml"),
+        res("layout/inu_*.xml", "layout"),
         dir("src/fork", "TMessagesProj/src/inu/kotlin/desu/inugram"),
         dir(
             "src/fork-app",

@@ -101,6 +101,7 @@ object SearchRegistry {
             desu.inugram.ui.settings.ToolsSchema.ISLAMIC.page,
             desu.inugram.ui.settings.ToolsSchema.ADMIN.page,
             desu.inugram.ui.settings.ToolsSchema.INTERFACE.page,
+            desu.inugram.ui.settings.ToolsSchema.NOTIFY.page,
             Schemas.RESTRICTED.page,
             Schemas.NETWORK.page,
             Schemas.PROXY.page,
