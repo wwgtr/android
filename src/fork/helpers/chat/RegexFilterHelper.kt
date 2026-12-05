@@ -133,6 +133,14 @@ object RegexFilterHelper {
         return false
     }
 
+    @JvmStatic
+    fun runRuleActions(account: Int, dialogId: Long) {
+        if (!RuleActionHelper.isEnabled()) return
+        for (filter in getChatFilters(dialogId) + getGlobalFilters()) {
+            if (filter.enabled && RuleActionHelper.hasAny(filter.id)) RuleActionHelper.onMatched(account, dialogId, filter.id)
+        }
+    }
+
     private fun isMatch(filter: FilterEntry, text: CharSequence): Boolean {
         if (!filter.enabled || filter.action == ACTION_CLEAN) return false
         val pattern = getCompiledPattern(filter) ?: return false
