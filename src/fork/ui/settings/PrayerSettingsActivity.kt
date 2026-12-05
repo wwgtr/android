@@ -31,7 +31,7 @@ class PrayerSettingsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuPrayerTimes)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asCheck(ROW_ENABLED, LocaleController.getString(R.string.InuPrayerTimes)).also { it.checked = InuConfig.PRAYER_TIMES.value })
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuPrayerTimesInfo)))
         if (!InuConfig.PRAYER_TIMES.value) return

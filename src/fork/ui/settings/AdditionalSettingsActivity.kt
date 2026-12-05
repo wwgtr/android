@@ -52,7 +52,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
     private var updateWrapper: UpdateLayoutWrapper? = null
     private var checkingUpdates = false
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asCustomShadow(InuSettingsHeader(context)))
         items.add(UItem.asShadow(null))
         items.add(
@@ -60,7 +60,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 BUTTON_CHANNEL_LINK,
                 R.drawable.entiny_telegram,
                 LocaleController.getString(R.string.InuAboutChannel),
-                "@entinyGram"
+                "@TechCsl"
             )
         )
         items.add(
@@ -83,17 +83,20 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         )
         items.add(UItem.asShadow(null))
 
-        items.add(UItem.asHeader(LocaleController.getString(R.string.InuUpdates)))
-        items.add(UItem.asCheck(
-            TOGGLE_AUTO_UPDATE_CHECK, LocaleController.getString(R.string.InuAutoUpdateCheck),
-        ).setChecked(InuConfig.UPDATES_ENABLED.value))
-        if (InuConfig.UPDATES_ENABLED.value) {
+        // entiny: server updates are off in this fork, so the update section is hidden
+        if (!UpdateHelper.isServerUpdateDisabled()) {
+            items.add(UItem.asHeader(LocaleController.getString(R.string.InuUpdates)))
             items.add(UItem.asCheck(
-                TOGGLE_UPDATES_INCLUDE_BETA, LocaleController.getString(R.string.InuUpdatesIncludeBeta),
-            ).setChecked(InuConfig.UPDATES_INCLUDE_BETA.value))
+                TOGGLE_AUTO_UPDATE_CHECK, LocaleController.getString(R.string.InuAutoUpdateCheck),
+            ).setChecked(InuConfig.UPDATES_ENABLED.value))
+            if (InuConfig.UPDATES_ENABLED.value) {
+                items.add(UItem.asCheck(
+                    TOGGLE_UPDATES_INCLUDE_BETA, LocaleController.getString(R.string.InuUpdatesIncludeBeta),
+                ).setChecked(InuConfig.UPDATES_INCLUDE_BETA.value))
+            }
+            items.add(UItem.asButton(BUTTON_CHECK_UPDATES, LocaleController.getString(R.string.InuUpdateCheckNow)))
+            items.add(UItem.asShadow(updateInfoLabel()))
         }
-        items.add(UItem.asButton(BUTTON_CHECK_UPDATES, LocaleController.getString(R.string.InuUpdateCheckNow)))
-        items.add(UItem.asShadow(updateInfoLabel()))
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuLogs)))
         items.add(
@@ -259,7 +262,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
             BUTTON_CHECK_UPDATES -> checkUpdates()
             BUTTON_DONATE -> presentFragment(DonateActivity())
 
-            BUTTON_CHANNEL_LINK -> Browser.openUrl(context ?: return, "https://t.me/entinyGram")
+            BUTTON_CHANNEL_LINK -> Browser.openUrl(context ?: return, "https://t.me/TechCsl")
 
             BUTTON_GITHUB -> Browser.openUrl(context ?: return, "https://github.com/entinyGram/android")
 

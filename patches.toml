@@ -3639,3 +3639,8 @@ message = "Hook the new privacy, dialog and prayer helpers into stock."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T14:00:00+03:00"
 message = "Hook hijri chat dates, per-chat local themes and quick reply shortcuts into stock."
+
+[patches."entiny/tools-hooks.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T13:30:00+03:00"
+message = "Hook server update removal, arabic settings search and the extra tools into stock."

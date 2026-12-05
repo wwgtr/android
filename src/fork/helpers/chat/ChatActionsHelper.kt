@@ -119,6 +119,20 @@ object ChatActionsHelper {
         updateRevealItem(activity)
     }
 
+    private fun editNote(activity: ChatActivity) {
+        val dialogId = activity.dialogId
+        desu.inugram.ui.showInputDialog(
+            fragment = activity,
+            title = LocaleController.getString(R.string.InuUserNote),
+            hint = LocaleController.getString(R.string.InuUserNoteHint),
+            initialText = desu.inugram.helpers.tools.UserNotesHelper.get(dialogId),
+            multiline = true,
+        ) { text ->
+            desu.inugram.helpers.tools.UserNotesHelper.set(dialogId, text)
+            true
+        }
+    }
+
     private fun isEntinyItemAvailable(item: ChatMenuConfig.Item, activity: ChatActivity): Boolean {
         val notEncrypted = activity.currentEncryptedChat == null && activity.dialogId != 0L
         return when (item) {
@@ -131,6 +145,8 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_MARK_READ -> notEncrypted && GhostHelper.shouldSuppressRead(activity.dialogId)
             ChatMenuConfig.Item.REGEX_CHAT_FILTERS,
             ChatMenuConfig.Item.SHOW_HIDDEN_MESSAGES -> activity.currentEncryptedChat == null
+            ChatMenuConfig.Item.CHAT_LOCAL_STATS, ChatMenuConfig.Item.CHAT_NOTE -> activity.dialogId != 0L
+            ChatMenuConfig.Item.CHAT_SAVE_MEDIA -> notEncrypted
             else -> true
         }
     }
@@ -578,6 +594,9 @@ object ChatActionsHelper {
             }
 
             ChatMenuConfig.Item.GO_TO_BEGINNING.id -> ChatHelper.jumpToBeginning(activity)
+            ChatMenuConfig.Item.CHAT_NOTE.id -> editNote(activity)
+            ChatMenuConfig.Item.CHAT_LOCAL_STATS.id -> activity.presentFragment(desu.inugram.ui.tools.ChatStatsActivity(activity.dialogId))
+            ChatMenuConfig.Item.CHAT_SAVE_MEDIA.id -> desu.inugram.helpers.tools.ChatMediaSaver.start(activity)
             ChatMenuConfig.Item.GO_TO_MESSAGE.id -> showGoToMessageDialog(activity)
             ChatMenuConfig.Item.DELETED_MESSAGES.id -> ArchiveChatHistory.open(activity, activity.dialogId, ArchiveChatHistory.KIND_DELETED)
             ChatMenuConfig.Item.EDITED_MESSAGES.id -> ArchiveChatHistory.open(activity, activity.dialogId, ArchiveChatHistory.KIND_EDITED)

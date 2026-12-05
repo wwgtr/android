@@ -157,7 +157,7 @@ class MarketActivity(private val openSlug: String? = null, private val officialO
 
     private fun str(res: Int): String = LocaleController.getString(res)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val context = context ?: return
         val all = if (officialOnly) MarketStore.entries.filter { it.official } else MarketStore.entries
         val updates = all.filter { MarketStore.hasUpdate(it) }

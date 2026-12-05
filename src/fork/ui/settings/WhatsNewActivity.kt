@@ -32,7 +32,7 @@ class WhatsNewActivity : SettingsPageActivity() {
         return super.createView(context)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         if (!loaded) {
             items.add(UItem.asShadow(LocaleController.getString(R.string.Loading)))
             return

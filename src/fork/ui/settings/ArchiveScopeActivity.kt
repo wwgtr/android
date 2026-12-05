@@ -17,7 +17,7 @@ class ArchiveScopeActivity(private val kind: ArchiveScope.Kind) : SettingsPageAc
 
     override fun getTitle(): CharSequence = LocaleController.getString(titleRes(kind))
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val mode = ArchiveScope.mode(kind)
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuArchiveScopeMode)))
         items.add(UItem.asRadio(RADIO_ALL, LocaleController.getString(R.string.InuArchiveScopeModeAll)).setChecked(mode == ArchiveScope.MODE_ALL))

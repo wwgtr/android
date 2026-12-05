@@ -56,7 +56,7 @@ internal class PluginRepoPluginActivity(
 
     private fun str(res: Int): String = LocaleController.getString(res)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val repo = post.repo
         val installed = PluginManager.findUpdateTarget(manifest)
         val version = manifest.version?.let { " v$it" }.orEmpty()

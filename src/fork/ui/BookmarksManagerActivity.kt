@@ -145,7 +145,7 @@ class BookmarksManagerActivity : SettingsPageActivity() {
         else -> ""
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         rows.clear()
         val enabled = InuConfig.BOOKMARKS_ENABLED.value
         items.add(UItem.asRippleCheck(TOGGLE_MASTER, getString(R.string.Enable)).setChecked(enabled))

@@ -96,7 +96,7 @@ class PluginReposActivity : SettingsPageActivity(), NotificationCenter.Notificat
         }
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val check = check
         val updates = check?.updates.orEmpty()
         if (updates.isNotEmpty()) {

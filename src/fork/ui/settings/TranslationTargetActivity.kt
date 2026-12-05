@@ -18,7 +18,7 @@ class TranslationTargetActivity(private val outgoing: Boolean = false) : Setting
     private val suggested by lazy { TranslateController.getSuggestedLanguages(null) }
     private val idToCode = HashMap<Int, String>()
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         idToCode.clear()
         val current = currentValue()
         val app = LocaleController.getInstance().currentLocaleInfo

@@ -86,6 +86,7 @@ object SearchRegistry {
             Schemas.CHATS.page,
             Schemas.MEDIA.page,
             Schemas.PRIVACY.page,
+            desu.inugram.ui.settings.ToolsSchema.TOOLS.page,
             Schemas.RESTRICTED.page,
             Schemas.NETWORK.page,
             Schemas.PROXY.page,

@@ -171,6 +171,8 @@ object InuHooks {
         desu.inugram.helpers.dialogs.HiddenDialogsHelper.unhide(account, message.dialogId)
         AutoReactionHelper.onNewMessage(message, account)
         desu.inugram.helpers.chat.RegexFilterHelper.onNewMessage(message, account)
+        desu.inugram.helpers.tools.AwayReplyHelper.onNewMessage(message, account)
+        desu.inugram.helpers.tools.WelcomeHelper.onNewMessage(message, account)
     }
 
     @JvmStatic
@@ -188,7 +190,9 @@ object InuHooks {
     fun onUpdate(update: TLObject?, account: Int) {
         if (update is TL_update.TL_updateUserStatus) {
             desu.inugram.helpers.security.PresenceHelper.onStatusUpdate(update, account)
+            desu.inugram.helpers.tools.OnlineWatchHelper.onStatusUpdate(update, account)
         }
+        desu.inugram.helpers.tools.ContactChangesHelper.onUpdate(update, account)
         LoginHelper.onUpdate(update, account)
     }
 
@@ -255,6 +259,7 @@ object InuHooks {
         ProxyVpnHelper.reconcile()
         DrawerHelper.refreshUpdateState()
         desu.inugram.helpers.security.GhostHelper.syncPresence(org.telegram.messenger.UserConfig.selectedAccount)
+        desu.inugram.helpers.tools.ToolsLifecycle.onResume(launchActivity)
         // #if PLUGINS
         PluginManager.onAppInteractive()
         desu.inugram.helpers.plugins.PluginCrashDialog.maybeShow(launchActivity)
@@ -262,8 +267,14 @@ object InuHooks {
     }
 
     @JvmStatic
+    fun onPause(launchActivity: LaunchActivity) {
+        desu.inugram.helpers.tools.ToolsLifecycle.onPause(launchActivity)
+    }
+
+    @JvmStatic
     fun onFragmentResume(fragment: BaseFragment) {
         LinkedChatsHelper.onFragmentResume(fragment)
+        desu.inugram.helpers.tools.UserNotesHelper.onFragmentResume(fragment)
     }
 
     @JvmStatic

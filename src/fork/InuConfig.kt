@@ -2463,4 +2463,115 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val PER_CHAT_THEME = BoolItem("per_chat_theme", false)
+
+    @JvmField
+    val INTRUDER_SELFIE = BoolItem("intruder_selfie", false)
+
+    @JvmField
+    val PANIC_SHAKE = BoolItem("panic_shake", false)
+
+    @JvmField
+    val PANIC_SHAKE_LOCK = BoolItem("panic_shake_lock", true)
+
+    @JvmField
+    val RECENTS_MODE = IntItem("recents_mode", 0)
+
+    @JvmField
+    val LINK_GUARD = BoolItem("link_guard", false)
+
+    @JvmField
+    val DANGEROUS_FILE_WARN = BoolItem("dangerous_file_warn", false)
+
+    @JvmField
+    val AUTO_DELETE_MINE = BoolItem("auto_delete_mine", false)
+
+    @JvmField
+    val AUTO_DELETE_DAYS = IntItem("auto_delete_days", 7)
+
+    @JvmField
+    val AUTO_DELETE_CHATS = StringSetItem("auto_delete_chats")
+
+    @JvmField
+    val AUTO_DELETE_LAST_RUN = LongItem("auto_delete_last_run", 0L, exportable = false)
+
+    @JvmField
+    val AWAY_REPLY = BoolItem("away_reply", false)
+
+    @JvmField
+    val AWAY_TEXT = StringItem("away_text", "")
+
+    @JvmField
+    val AWAY_SKIP_CONTACTS = BoolItem("away_skip_contacts", false)
+
+    @JvmField
+    val AWAY_COOLDOWN_HOURS = IntItem("away_cooldown_hours", 6)
+
+    @JvmField
+    val USER_NOTES = BoolItem("user_notes", false)
+
+    @JvmField
+    val ONLINE_WATCH = BoolItem("online_watch", false)
+
+    @JvmField
+    val ONLINE_WATCH_USERS = StringSetItem("online_watch_users")
+
+    @JvmField
+    val CONTACT_CHANGES = BoolItem("contact_changes", false)
+
+    @JvmField
+    val CHAT_STATS = BoolItem("chat_stats", false)
+
+    @JvmField
+    val FOCUS_MODE = BoolItem("focus_mode", false)
+
+    @JvmField
+    val FOCUS_CHATS = StringSetItem("focus_chats")
+
+    @JvmField
+    val FOCUS_HOURS = IntItem("focus_hours", 1)
+
+    @JvmField
+    val FOCUS_UNTIL = LongItem("focus_until", 0L, exportable = false)
+
+    @JvmField
+    val USAGE_LIMIT = BoolItem("usage_limit", false)
+
+    @JvmField
+    val USAGE_LIMIT_MINUTES = IntItem("usage_limit_minutes", 60)
+
+    @JvmField
+    val ADHKAR_REMINDER = BoolItem("adhkar_reminder", false)
+
+    @JvmField
+    val DAILY_VERSE = BoolItem("daily_verse", false)
+
+    @JvmField
+    val OCCASIONS_NOTIFY = BoolItem("occasions_notify", false)
+
+    @JvmField
+    val POST_TO_CHANNELS = BoolItem("post_to_channels", false)
+
+    @JvmField
+    val POST_CHANNELS = StringSetItem("post_channels")
+
+    @JvmField
+    val WELCOME_MEMBERS = BoolItem("welcome_members", false)
+
+    @JvmField
+    val WELCOME_TEXT = StringItem("welcome_text", "")
+
+    @JvmField
+    val WELCOME_CHATS = StringSetItem("welcome_chats")
+
+    @JvmField
+    val SAVE_CHAT_MEDIA = BoolItem("save_chat_media", false)
+
+    @JvmField
+    val ONE_HAND_MODE = BoolItem("one_hand_mode", false)
+
+    @JvmField
+    val ONE_HAND_PERCENT = IntItem("one_hand_percent", 30)
+
+    @JvmField
+    val SENDER_COLORS = BoolItem("sender_colors", false)
 }

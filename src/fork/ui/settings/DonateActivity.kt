@@ -47,7 +47,7 @@ class DonateActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = str(R.string.InuDonateSheetTitle)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asShadow(str(R.string.InuDonateSheetInfo)))
         items.add(UItem.asHeader(str(R.string.InuDonateSectionCards)))
         cards.forEach { items.add(mkTwoLineEntry(it.id, it.icon, it.title, it.shown)) }

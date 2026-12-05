@@ -16,7 +16,7 @@ class TypingSpoofChatSettingsActivity(private val dialogId: Long) : SettingsPage
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuTypingSpoof)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val controller = MessagesController.getInstance(currentAccount)
         val obj: TLObject? = if (dialogId >= 0) controller.getUser(dialogId) else controller.getChat(-dialogId)
         val name = when (obj) {

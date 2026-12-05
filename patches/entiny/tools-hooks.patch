@@ -1,0 +1,98 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+index 82bba9d..b39e766 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+@@ -4455,6 +4455,9 @@ public class AndroidUtilities {
+     }
+ 
+     public static boolean openForView(MessageObject message, Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
++        if (desu.inugram.helpers.tools.DangerousFileHelper.intercept(message, activity, () -> openForView(message, activity, resourcesProvider, restrict))) {
++            return true;
++        }
+         File f = null;
+         if (message.messageOwner.attachPath != null && message.messageOwner.attachPath.length() != 0) {
+             f = new File(message.messageOwner.attachPath);
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
+index f6be437..6b94b90 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/browser/Browser.java
+@@ -364,6 +364,10 @@ public class Browser {
+     }
+ 
+     public static void openUrl(final Context context, Uri uri, boolean _allowCustom, boolean tryTelegraph, boolean forceNotInternalForApps, Progress inCaseLoading, String browser, boolean allowIntent, boolean allowInAppBrowser, boolean forceRequest, boolean keepWebAuthTokens) {
++        if (desu.inugram.helpers.tools.LinkGuardHelper.intercept(context, uri, () -> openUrl(context, uri, _allowCustom, tryTelegraph, forceNotInternalForApps, null, browser, allowIntent, allowInAppBrowser, forceRequest, keepWebAuthTokens))) {
++            if (inCaseLoading != null) inCaseLoading.end();
++            return;
++        }
+         if (context != null && uri != null && desu.inugram.helpers.UrlCleanerHelper.openResolvingRedirects(context, uri, inCaseLoading, resolved -> inu_openUrl(context, resolved, _allowCustom, tryTelegraph, forceNotInternalForApps, null, browser, allowIntent, allowInAppBrowser, forceRequest, keepWebAuthTokens))) {
+             return;
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+index f3ad2c7..1d56ec9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
+@@ -19648,6 +19648,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+             currentBackgroundDrawable.setBounds(left, top, right, bottom);
+             currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
+             currentBackgroundDrawable.setAlpha(255);
++            desu.inugram.helpers.tools.SenderColorHelper.drawTint(canvas, currentMessageObject, left, top, right, bottom);
+         }
+ 
+         animateCheckboxTranslation();
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+index 0528dba..829d726 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+@@ -1265,6 +1265,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+     }
+ 
+     private void onPasscodeError() {
++        desu.inugram.helpers.tools.IntruderHelper.onWrongPasscode(getContext());
+         BotWebViewVibrationEffect.NOTIFICATION_ERROR.vibrate();
+         shakeTextView(2, 0);
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index 7ac5311..a6cbce6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -1473,6 +1473,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     }
+ 
+     private void showUpdateActivity(int account, TLRPC.TL_help_appUpdate update, boolean check) {
++        if (desu.inugram.helpers.update.UpdateHelper.isServerUpdateDisabled()) return;
+         if (blockingUpdateView == null) {
+             blockingUpdateView = new BlockingUpdateView(LaunchActivity.this);
+             drawerLayoutContainer.addView(blockingUpdateView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+@@ -6197,6 +6198,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+ 
+     private boolean firstAppUpdateCheck = true;
+     public void checkAppUpdate(boolean force, Browser.Progress progress) {
++        if (desu.inugram.helpers.update.UpdateHelper.isServerUpdateDisabled()) return;
+         if (!ApplicationLoader.isStandaloneBuild() && !ApplicationLoader.isBetaBuild()) {
+             return;
+         }
+@@ -6983,6 +6985,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+     protected void onPause() {
+         super.onPause();
+         isResumed = false;
++        desu.inugram.InuHooks.onPause(this);
+         WidgetMedia.onAppPaused(true);
+         PipCoordinator.getInstance().onActivityPause(this);
+         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 4096);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 8cd91a5..e621832 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -15844,10 +15844,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     for (int i = 0; i < searchArgs.length; i++) {
+                         if (searchArgs[i].length() != 0) {
+                             String searchString = searchArgs[i];
+-                            int index = title.indexOf(" " + searchString);
++                            int index = desu.inugram.helpers.SettingsSearchMatch.indexOf(title, searchString);
+                             if (index < 0 && translitArgs[i] != null) {
+                                 searchString = translitArgs[i];
+-                                index = title.indexOf(" " + searchString);
++                                index = desu.inugram.helpers.SettingsSearchMatch.indexOf(title, searchString);
+                             }
+                             if (index >= 0) {
+                                 if (stringBuilder == null) {

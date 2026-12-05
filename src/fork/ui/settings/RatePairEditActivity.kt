@@ -49,7 +49,7 @@ class RatePairEditActivity(private val instanceId: Int = -1) : SettingsPageActiv
         RateInstances.create(base, target)?.let { PillStackLayout.setPillActive(it.id, true) }
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(
             UItem.asButton(
                 BUTTON_BASE,

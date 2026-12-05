@@ -16,7 +16,7 @@ class QuickRepliesActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuQuickReplies)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val list = QuickReplyHelper.all()
         if (list.isEmpty()) {
             items.add(UItem.asShadow(LocaleController.getString(R.string.InuQuickRepliesEmpty)))

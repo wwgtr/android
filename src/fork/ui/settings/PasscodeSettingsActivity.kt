@@ -48,7 +48,7 @@ class PasscodeSettingsActivity : SettingsPageActivity() {
         listView?.adapter?.update(true)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         if (!passcodeSet) {
             val view = emptyState ?: buildEmptyState(parentActivity ?: return).also { emptyState = it }
             items.add(UItem.asFullscreenCustom(view, AndroidUtilities.navigationBarHeight))

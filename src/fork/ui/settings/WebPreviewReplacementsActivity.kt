@@ -28,7 +28,7 @@ class WebPreviewReplacementsActivity : SettingsPageActivity() {
         listView?.post { updateDisabledAlpha() }
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(
             UItem.asRippleCheck(TOGGLE_ENABLED, LocaleController.getString(R.string.InuWebPreviewEnabled))
                 .setChecked(InuConfig.WEB_PREVIEW_REPLACEMENTS_ENABLED.value)

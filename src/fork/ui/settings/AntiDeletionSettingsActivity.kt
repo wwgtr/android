@@ -40,7 +40,7 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
         ExpandableBoolGroup.Option(R.string.InuViewOnceShowNormal, InuConfig.VIEW_ONCE_SHOW_NORMAL, TOGGLE_VIEW_ONCE_SHOW_NORMAL),
     )
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         if (InuConfig.SAVE_DELETED_MESSAGES.value) {
             if (deletedPreview == null) deletedPreview = DeletedMessagePreviewCell(this.context, this)
             items.add(UItem.asCustom(deletedPreview))

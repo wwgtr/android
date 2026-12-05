@@ -30,7 +30,7 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
         return created
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asHeader(senderName()))
         items.add(UItem.asButton(ROW_FILTER, LocaleController.getString(R.string.InuSenderMessagesFilter), filterLabel()))
         if (loaded.isEmpty()) {

@@ -47,7 +47,7 @@ class AiModelPickerActivity : SettingsPageActivity() {
         }
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         modelsById.clear()
         items.add(UItem.asButton(BUTTON_MANUAL, LocaleController.getString(R.string.InuAiModelEnterManually)))
         items.add(UItem.asShadow(null))

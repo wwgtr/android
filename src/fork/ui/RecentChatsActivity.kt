@@ -96,7 +96,7 @@ class RecentChatsActivity : SettingsPageActivity() {
         else -> ""
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         rows.clear()
         val all = RecentChatsHelper.entries(currentAccount).mapNotNull { id -> resolve(id)?.let { id to it } }
         val ctx = context ?: return

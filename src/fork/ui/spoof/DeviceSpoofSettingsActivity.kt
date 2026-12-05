@@ -30,7 +30,7 @@ class DeviceSpoofSettingsActivity : SettingsPageActivity() {
 
     private val isCustom: Boolean get() = DevicePresets.find(InuConfig.DEVICE_SPOOF_PRESET.value) == null
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(mkTwoLineCheckItem(TOGGLE_SPOOF, R.string.InuDeviceSpoof, R.string.InuDeviceSpoofInfo, InuConfig.DEVICE_SPOOF.value))
         if (!InuConfig.DEVICE_SPOOF.value) {
             items.add(UItem.asShadow(null))

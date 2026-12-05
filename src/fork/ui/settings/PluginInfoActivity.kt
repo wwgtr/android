@@ -119,7 +119,7 @@ class PluginInfoActivity(private val plugin: Plugin) : SettingsPageActivity() {
         analyzedSource = source
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val headerView = header ?: PluginInfoHeaderView(context).also {
             header = it
             it.onAuthorClick = { username -> messagesController.openByUserName(username, this, 0) }

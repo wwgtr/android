@@ -115,7 +115,12 @@ object UpdateHelper {
         InuConfig.UPDATE_SNOOZE_CODE.value == versionCode && System.currentTimeMillis() < InuConfig.UPDATE_SNOOZE_UNTIL_MS.value
 
     @JvmStatic
+    // entiny: this fork ships through its own channel, so every server update prompt stays off
+    @JvmStatic
+    fun isServerUpdateDisabled(): Boolean = true
+
     fun revealPendingUpdate() {
+        if (isServerUpdateDisabled()) { clearPending(); return }
         // entiny: a stale pending entry for the installed version must never pop up
         val pendingVer = SharedConfig.pendingAppUpdate?.version?.toIntOrNull()
         if (pendingVer != null && pendingVer <= currentVersionCode()) {
@@ -127,6 +132,7 @@ object UpdateHelper {
     }
 
     fun checkForCustomUpdate(force: Boolean, whenDone: Runnable?) {
+        if (isServerUpdateDisabled()) { whenDone?.run(); return }
         if (!InuConfig.UPDATES_ENABLED.value) { whenDone?.run(); return }
         if (!force && System.currentTimeMillis() - InuConfig.UPDATE_LAST_CHECK_MS.value < CHECK_INTERVAL_MS) {
             whenDone?.run(); return
@@ -150,6 +156,7 @@ object UpdateHelper {
     @JvmStatic
     fun clearPendingIfInstalled() {
         val pending = SharedConfig.pendingAppUpdate ?: return
+        if (isServerUpdateDisabled()) { clearPending(); return }
         val pendingVer = pending.version?.toIntOrNull() ?: 0
         if (pendingVer <= currentVersionCode()) clearPending()
     }
@@ -501,6 +508,7 @@ object UpdateHelper {
 
     @JvmStatic
     fun onNewMessage(msg: TLRPC.Message) {
+        if (isServerUpdateDisabled()) return
         if (!InuConfig.UPDATES_ENABLED.value) return
         if (BuildConfig.INU_BUILD_TYPE == "debug") return
         val channelId = resolvedChannelId

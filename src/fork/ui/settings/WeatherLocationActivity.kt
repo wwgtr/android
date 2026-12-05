@@ -29,7 +29,7 @@ class WeatherLocationActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuWeatherLocation)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val useCurrent = WeatherLocationHelper.useCurrentLocation()
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuWeatherLocation)))
         items.add(

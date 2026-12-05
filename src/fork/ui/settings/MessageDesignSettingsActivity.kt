@@ -55,7 +55,7 @@ class MessageDesignSettingsActivity : SettingsPageActivity() {
         return super.withHighlight(itemId)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val context = context ?: return
 
         if (messagePreview == null) messagePreview = MessageDesignPreviewCell(context, this)

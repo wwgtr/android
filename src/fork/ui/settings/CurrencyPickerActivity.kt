@@ -50,7 +50,7 @@ class CurrencyPickerActivity : SettingsPageActivity() {
         return haystack.contains(query)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         codesById.clear()
         val isBase = pickerMode == MODE_BASE
         for (code in allCodes()) {

@@ -39,12 +39,14 @@ object RegexFilterHelper {
     const val ACTION_FORWARD = 6
     const val ACTION_NOTIFY = 7
     const val ACTION_BLOCK_USER = 8
+    const val ACTION_DELETE_ALL = 9
+    const val ACTION_KICK = 10
 
-    @JvmField val ALL_ACTIONS = intArrayOf(ACTION_BLOCK, ACTION_BLUR, ACTION_CLEAN, ACTION_NOTIFY, ACTION_MUTE, ACTION_ARCHIVE, ACTION_READ, ACTION_FORWARD, ACTION_BLOCK_USER)
+    @JvmField val ALL_ACTIONS = intArrayOf(ACTION_BLOCK, ACTION_BLUR, ACTION_CLEAN, ACTION_NOTIFY, ACTION_MUTE, ACTION_ARCHIVE, ACTION_READ, ACTION_FORWARD, ACTION_BLOCK_USER, ACTION_DELETE_ALL, ACTION_KICK)
 
     // entiny: display actions run while a message is drawn, event actions once when it arrives
     @JvmStatic
-    fun isEventAction(action: Int): Boolean = action in ACTION_MUTE..ACTION_BLOCK_USER
+    fun isEventAction(action: Int): Boolean = action in ACTION_MUTE..ACTION_KICK
 
     const val SCOPE_ALL = 0
     const val SCOPE_PRIVATE = 1

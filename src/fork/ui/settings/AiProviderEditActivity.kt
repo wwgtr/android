@@ -24,7 +24,7 @@ class AiProviderEditActivity(private val existingId: String?, private val kind: 
     private val isCustom get() = draft.kind == InuConfig.TRANSCRIBE_PROVIDER_CUSTOM
     private val isCloudflare get() = draft.kind == InuConfig.TRANSCRIBE_PROVIDER_CF
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val notSet = LocaleController.getString(R.string.InuAiProviderNotSet)
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuAiProviderConnection)))
         items.add(UItem.asButton(BUTTON_NAME, LocaleController.getString(R.string.InuAiProviderName), draft.name))

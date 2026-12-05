@@ -192,7 +192,10 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
         CHAT_DELETE_MY_REACTIONS("chat_delete_my_reactions", R.string.InuDeleteMyReactions, R.drawable.msg_reactions2),
         CHAT_FORWARD_ALL("chat_forward_all", R.string.InuForwardAll, R.drawable.msg_forward),
         ENTINY_MENU("entiny_menu", R.string.InuChatMenuEntinyGram, R.drawable.icon_settings_inu),
-        ACTIONS("actions", R.string.InuActions, R.drawable.msg_settings_old);
+        ACTIONS("actions", R.string.InuActions, R.drawable.msg_settings_old),
+        CHAT_NOTE("chat_note", R.string.InuUserNote, R.drawable.msg_edit),
+        CHAT_LOCAL_STATS("chat_local_stats", R.string.InuChatStats, R.drawable.msg_stats),
+        CHAT_SAVE_MEDIA("chat_save_media", R.string.InuSaveChatMedia, R.drawable.msg_download);
 
         // entiny: fork-owned entries get an id from their position, no ACTION_* constant to keep in sync
         constructor(key: String, labelRes: Int, iconRes: Int) : this(key, emptyList(), labelRes, iconRes)
@@ -203,7 +206,8 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
         val isEntinyMenuItem: Boolean
             get() = when (this) {
                 CLEAR_DELETED, TYPING_SPOOF, REGEX_CHAT_FILTERS, DELETED_MESSAGES, EDITED_MESSAGES,
-                GHOST_MODE, CHAT_LOCAL_NAME, CHAT_MARK_READ, SHOW_HIDDEN_MESSAGES -> true
+                GHOST_MODE, CHAT_LOCAL_NAME, CHAT_MARK_READ, SHOW_HIDDEN_MESSAGES,
+                CHAT_NOTE, CHAT_LOCAL_STATS, CHAT_SAVE_MEDIA -> true
                 else -> false
             }
 
@@ -216,6 +220,9 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
                 BUSINESS_BOT -> InuConfig.HIDE_BUSINESS_BOT_BANNER.value
                 REGEX_CHAT_FILTERS -> InuConfig.REGEX_FILTER_ENABLED.value
                 ACTIONS -> InuConfig.PLUGINS_ENABLED.value
+                CHAT_NOTE -> InuConfig.USER_NOTES.value
+                CHAT_LOCAL_STATS -> InuConfig.CHAT_STATS.value
+                CHAT_SAVE_MEDIA -> InuConfig.SAVE_CHAT_MEDIA.value
                 else -> true
             }
 

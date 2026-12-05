@@ -28,7 +28,7 @@ class LocalNamesSettingsActivity : SettingsPageActivity() {
         listView?.adapter?.update(true)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(
             UItem.asCheck(TOGGLE_ENABLED, LocaleController.getString(R.string.InuLocalNames))
                 .setChecked(InuConfig.LOCAL_NAMES.value)

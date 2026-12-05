@@ -20,7 +20,7 @@ class AiVoiceSettingsActivity : AiTaskSettingsActivity(
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuAiTranscribe)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val provider = taskProvider()
         addTaskItems(
             items,

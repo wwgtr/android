@@ -245,7 +245,7 @@ class PluginSettingsActivity(
         return null
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val model = model ?: return
         val liveUids = HashSet<Int>()
         for (row in model.rows) {

@@ -33,7 +33,7 @@ class PasscodeAccountSettingsActivity(private val account: Int) : SettingsPageAc
         listView?.adapter?.update(true)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val hasCode = PasscodeHelper.hasPasscodeForAccount(account)
 
         items.add(

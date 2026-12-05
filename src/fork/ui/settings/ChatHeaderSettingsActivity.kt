@@ -16,7 +16,7 @@ class ChatHeaderSettingsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuChatHeaderSettings)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val ctx = context ?: return
         if (previewCell == null) {
             previewCell = ChatHeaderPreviewCell(ctx, this)

@@ -23,7 +23,7 @@ class AiRoleEditActivity(roleId: String?) : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = draft.text.ifBlank { LocaleController.getString(R.string.InuAiRoleNew) }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val notSet = LocaleController.getString(R.string.InuAiProviderNotSet)
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuAiRoleNameHint)))
         items.add(UItem.asButton(BUTTON_NAME, LocaleController.getString(R.string.InuAiRoleNameHint), draft.text.ifBlank { notSet }))

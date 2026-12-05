@@ -24,7 +24,7 @@ class PresenceWatchListSettingsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuPresenceWatchList)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val watched = PresenceHelper.getWatchedUsers(currentAccount)
         if (watched.isNotEmpty()) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.InuPresenceWatchList)))

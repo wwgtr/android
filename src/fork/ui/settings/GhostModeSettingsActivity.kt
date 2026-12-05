@@ -45,7 +45,7 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
         ),
     )
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(
             UItem.asCheck(TOGGLE_MASTER, LocaleController.getString(R.string.InuGhostModeMaster))
                 .setChecked(GhostHelper.isGhostActive())

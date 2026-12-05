@@ -11,7 +11,7 @@ class AiProviderPickerActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuAiProviderPickTitle)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asShadow(null))
         for ((index, kind) in AiProviderStore.PRESET_ORDER.withIndex()) {
             val tags = ArrayList<String>()

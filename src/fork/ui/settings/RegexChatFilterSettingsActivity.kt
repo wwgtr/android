@@ -15,7 +15,7 @@ class RegexChatFilterSettingsActivity(private val dialogId: Long) : SettingsPage
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuRegexChatFilters)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuRegexChatFiltersOwn)))
         val chatFilters = RegexFilterHelper.getChatFilters(dialogId)
         chatFilters.forEachIndexed { index, filter ->

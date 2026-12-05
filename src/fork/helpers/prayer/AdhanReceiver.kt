@@ -13,6 +13,7 @@ class AdhanReceiver : BroadcastReceiver() {
                 AdhanScheduler.ACTION_FIRE -> {
                     val slot = intent.getStringExtra(AdhanScheduler.EXTRA_SLOT)
                         ?.let { name -> Slot.entries.firstOrNull { it.name == name } }
+                    slot?.let { desu.inugram.helpers.tools.IslamicReminders.onPrayer(it) }
                     if (slot != null && PrayerHelper.isEnabled() && PrayerHelper.notifies(slot)) {
                         AdhanNotifier.fire(context, slot, intent.getLongExtra(AdhanScheduler.EXTRA_AT, 0L))
                     }

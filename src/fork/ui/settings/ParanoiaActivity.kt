@@ -32,7 +32,7 @@ class ParanoiaActivity : SettingsPageActivity() {
         return view
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuParanoiaModeInfo)))
 
         val count = ParanoiaHelper.getHidden(currentAccount).size

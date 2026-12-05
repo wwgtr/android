@@ -225,6 +225,8 @@ class RegexEditorCell(
         RegexFilterHelper.ACTION_FORWARD -> R.string.InuWordActionForwardInfo
         RegexFilterHelper.ACTION_NOTIFY -> R.string.InuWordActionNotifyInfo
         RegexFilterHelper.ACTION_BLOCK_USER -> R.string.InuWordActionBlockUserInfo
+        RegexFilterHelper.ACTION_DELETE_ALL -> R.string.InuWordActionDeleteAllInfo
+        RegexFilterHelper.ACTION_KICK -> R.string.InuWordActionKickInfo
         else -> R.string.InuRegexActionBlockInfo
     }
 

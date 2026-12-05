@@ -31,7 +31,7 @@ abstract class ChatSelectionActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(titleRes())
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val list = selected()
         if (list.isEmpty()) {
             items.add(UItem.asShadow(LocaleController.getString(emptyRes())))

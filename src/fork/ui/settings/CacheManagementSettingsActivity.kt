@@ -39,7 +39,7 @@ class CacheManagementSettingsActivity : SettingsPageActivity() {
         refreshStats()
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val chartView = chart ?: object : CacheChart(
             context,
             KINDS.size,

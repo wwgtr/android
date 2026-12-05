@@ -18,7 +18,7 @@ class MassDeleteActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuMassDelete)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val running = MassDeleteHelper.isRunning()
         val state = progress
         if (running && state != null) {

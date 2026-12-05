@@ -13,7 +13,7 @@ class AttachMenuHideSettingsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuAttachHideMenu)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuAttachHideMenu)))
         ITEMS.forEachIndexed { index, (key, textRes) ->
             items.add(

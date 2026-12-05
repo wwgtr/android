@@ -18,7 +18,7 @@ class GhostChatOverridesSettingsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuGhostOverrides)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val dialogs = GhostHelper.getOverriddenDialogs()
         if (dialogs.isNotEmpty()) {
             items.add(UItem.asHeader(getTitle().toString()))

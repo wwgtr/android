@@ -32,7 +32,7 @@ class RegexFilterSettingsActivity : SettingsPageActivity(), NotificationCenter.N
         if (id == NotificationCenter.updateInterfaces) listView?.adapter?.update(true)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(
             mkTwoLineCheckItem(
                 TOGGLE_REGEX_FILTER_ENABLED,

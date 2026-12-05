@@ -17,7 +17,7 @@ class AiRolesSettingsActivity : SettingsPageActivity() {
         listView?.adapter?.update(true)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(
             UItem.asTopView(
                 LocaleController.getString(R.string.InuAiRoles),

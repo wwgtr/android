@@ -284,7 +284,7 @@ class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActiv
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> remember(key: Int, create: () -> T): T = remembered.getOrPut(key, create) as T
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         reorderSections.clear()
         for (section in schema.sections) {
             if (section.visible?.invoke() == false) continue
@@ -299,7 +299,7 @@ class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActiv
         }
     }
 
-    private fun addRow(items: ArrayList<UItem>, adapter: UniversalAdapter, row: Row) {
+    private fun addRow(items: ArrayList<UItem>, adapter: UniversalAdapter?, row: Row) {
         when (row) {
             is Row.Toggle -> items.add(
                 mkTwoLineCheckItem(row.id, row.titleRes, row.infoRes, row.item.value, row.experimental, slug = row.item.key.replace('_', '-'))
@@ -341,9 +341,9 @@ class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActiv
                 val entries = row.build(this)
                 if (entries.isNotEmpty()) {
                     reorderSections.add(row)
-                    adapter.reorderSectionStart()
+                    adapter?.reorderSectionStart()
                     items.addAll(entries)
-                    adapter.reorderSectionEnd()
+                    adapter?.reorderSectionEnd()
                 }
             }
             is Row.Slider -> {

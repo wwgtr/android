@@ -61,7 +61,7 @@ class RegexFilterEditActivity(
         editor = it
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val cell = editorCell()
         items.add(UItem.asCustom(cell))
         items.add(UItem.asShadow(null))
@@ -206,6 +206,8 @@ class RegexFilterEditActivity(
         RegexFilterHelper.ACTION_ARCHIVE -> R.string.InuWordActionArchive
         RegexFilterHelper.ACTION_READ -> R.string.InuWordActionRead
         RegexFilterHelper.ACTION_FORWARD -> R.string.InuWordActionForward
+        RegexFilterHelper.ACTION_DELETE_ALL -> R.string.InuWordActionDeleteAll
+        RegexFilterHelper.ACTION_KICK -> R.string.InuWordActionKick
         else -> R.string.InuWordActionBlockUser
     }
 

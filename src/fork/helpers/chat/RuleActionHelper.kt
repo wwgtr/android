@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import desu.inugram.helpers.NotificationsHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.ChatObject
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessageObject
@@ -56,6 +57,7 @@ object RuleActionHelper {
             }
 
             RegexFilterHelper.ACTION_FORWARD -> if (allowForward()) forwardToSaved(account, dialogId, message.id)
+            RegexFilterHelper.ACTION_DELETE_ALL, RegexFilterHelper.ACTION_KICK -> AndroidUtilities.runOnUIThread { moderate(account, message, filter.action) }
             RegexFilterHelper.ACTION_NOTIFY -> AndroidUtilities.runOnUIThread { notifyKeyword(account, message, filter) }
         }
     }
@@ -83,6 +85,45 @@ object RuleActionHelper {
         val user = controller.getUser(fromId) ?: return
         if (user.contact || user.bot || UserObject.isUserSelf(user)) return
         controller.blockPeer(fromId)
+    }
+
+    // entiny: moderation only runs in groups where you hold the right; your messages and admins' are left alone
+    private fun moderate(account: Int, message: MessageObject, action: Int) {
+        val dialogId = message.dialogId
+        if (dialogId >= 0 || message.isOut) return
+        val controller = MessagesController.getInstance(account) ?: return
+        val chat = controller.getChat(-dialogId) ?: return
+        val fromId = message.fromChatId
+        if (fromId == UserConfig.getInstance(account).clientUserId) return
+        try {
+            if (ChatObject.canUserDoAdminAction(chat, ChatObject.ACTION_DELETE_MESSAGES)) {
+                controller.deleteMessages(arrayListOf(message.id), null, null, dialogId, 0, true, 0)
+            }
+            if (action == RegexFilterHelper.ACTION_KICK && fromId > 0 && ChatObject.canBlockUsers(chat)) {
+                val user = controller.getUser(fromId) ?: return
+                if (user.bot) return
+                if (ChatObject.isChannel(chat)) {
+                    val request = TLRPC.TL_channels_editBanned().apply {
+                        channel = controller.getInputChannel(chat.id)
+                        participant = controller.getInputPeer(fromId)
+                        banned_rights = TLRPC.TL_chatBannedRights().apply { view_messages = true; send_messages = true; send_media = true; send_stickers = true; send_gifs = true; send_games = true; send_inline = true; embed_links = true }
+                    }
+                    ConnectionsManager.getInstance(account).sendRequest(request) { response, _ ->
+                        if (response is TLRPC.Updates) controller.processUpdates(response, false)
+                    }
+                } else {
+                    val request = TLRPC.TL_messages_deleteChatUser().apply {
+                        chat_id = chat.id
+                        user_id = controller.getInputUser(fromId)
+                    }
+                    ConnectionsManager.getInstance(account).sendRequest(request) { response, _ ->
+                        if (response is TLRPC.Updates) controller.processUpdates(response, false)
+                    }
+                }
+            }
+        } catch (e: Throwable) {
+            FileLog.e(e)
+        }
     }
 
     @Synchronized

@@ -30,7 +30,7 @@ class AiEditorSettingsActivity : AiTaskSettingsActivity(
         else -> LocaleController.getString(R.string.InuAiReasoningMedium)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val provider = taskProvider()
         val ready = AiComposeHelper.useOwnEditor()
         addTaskItems(

@@ -16,7 +16,7 @@ class ArchiveLimitsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuArchiveAttachments)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val options = ArchiveScope.mediaLimitOptions()
         val labels = Array(options.size) { index ->
             if (options[index] == 0) LocaleController.getString(R.string.InuArchiveLimitDefault)

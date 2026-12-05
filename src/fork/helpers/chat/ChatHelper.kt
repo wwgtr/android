@@ -194,6 +194,7 @@ object ChatHelper {
     const val OPTION_BOOKMARK = 537
     const val OPTION_SELECT = 538
     const val OPTION_CONVERT_PRICES = 539
+    const val OPTION_POST_CHANNELS = 540
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -563,6 +564,12 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuSetReminder))
             options.add(OPTION_SET_REMINDER)
             icons.add(R.drawable.msg_notifications)
+        }
+
+        if (selectedObject.id > 0 && !noforwards && desu.inugram.helpers.tools.ChannelPostHelper.isAvailable()) {
+            items.add(LocaleController.getString(R.string.InuPostToChannels))
+            options.add(OPTION_POST_CHANNELS)
+            icons.add(R.drawable.msg_channel)
         }
 
         if (selectedObject.id > 0 && isBookmarkMenuEnabled()) {
@@ -1140,6 +1147,11 @@ object ChatHelper {
                 }
                 // #endif
                 forwardToSavedMessages(activity, messages)
+            }
+
+            OPTION_POST_CHANNELS -> {
+                val messages = selectedObjectGroup?.messages ?: listOf(selectedObject)
+                desu.inugram.helpers.tools.ChannelPostHelper.post(activity, activity.currentAccount, messages)
             }
 
             OPTION_SET_REMINDER -> {

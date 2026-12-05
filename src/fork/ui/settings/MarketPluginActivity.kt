@@ -78,7 +78,7 @@ internal class MarketPluginActivity(
 
     private fun str(res: Int): String = LocaleController.getString(res)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val manifest = entry.manifest
         val installed = MarketStore.installed(entry)
         val action = MarketStore.actionOf(entry)

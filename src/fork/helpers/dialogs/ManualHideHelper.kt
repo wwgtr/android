@@ -86,9 +86,11 @@ object ManualHideHelper {
     fun filterDialogs(account: Int, dialogs: ArrayList<TLRPC.Dialog>): ArrayList<TLRPC.Dialog> {
         val manual = InuConfig.MANUAL_HIDE.value && hidden(account).isNotEmpty()
         val locked = InuConfig.CHAT_LOCK.value && InuConfig.CHAT_LOCK_HIDE.value
-        if (!manual && !locked) return dialogs
+        val focus = desu.inugram.helpers.tools.FocusModeHelper.isActive()
+        if (!manual && !locked && !focus) return dialogs
         return dialogs.filterTo(ArrayList()) { dialog ->
-            !(manual && isHidden(account, dialog.id)) && !(locked && ChatLockHelper.isHiddenInList(account, dialog.id))
+            !(manual && isHidden(account, dialog.id)) && !(locked && ChatLockHelper.isHiddenInList(account, dialog.id)) &&
+                !(focus && !desu.inugram.helpers.tools.FocusModeHelper.isAllowed(dialog.id))
         }
     }
 

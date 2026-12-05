@@ -13,7 +13,7 @@ class IosProfileSettingsActivity : SettingsPageActivity() {
 
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuIosProfile)
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuIosProfileBackdrop)))
         items.add(
             mkTwoLineCheckItem(

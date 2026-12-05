@@ -103,7 +103,7 @@ class PluginRepoActivity(private val repo: PluginRepo) : SettingsPageActivity() 
         }
     )
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val latest = sorted(PluginRepos.pickLatest(posts))
         if (latest.isNotEmpty()) {
             items.add(UItem.asButton(BUTTON_SORT, R.drawable.msg_recent, LocaleController.getString(R.string.InuPluginRepoSort), sortLabel()))

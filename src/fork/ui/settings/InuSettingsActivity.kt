@@ -66,7 +66,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         return InuSettingsHeader(context)
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         if (isSearchOpen) {
             searchAdapter?.fillItems(items)
             return
@@ -90,6 +90,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         items.add(mkSubPageButton(CAT_MEDIA, R.drawable.entiny_phone, LocaleController.getString(R.string.InuMediaAndCalls)))
         items.add(mkSubPageButton(CAT_PROFILE_ACCOUNTS, R.drawable.entiny_profile_accounts, LocaleController.getString(R.string.InuProfileAndAccounts)))
         items.add(mkSubPageButton(CAT_PRIVACY, R.drawable.entiny_privacy, LocaleController.getString(R.string.InuPrivacyAndFreedom)))
+        items.add(mkSubPageButton(CAT_TOOLS, R.drawable.msg_customize, LocaleController.getString(R.string.InuExtraTools)))
         items.add(mkSubPageButton(CAT_RESTRICTED, R.drawable.entiny_ghost, LocaleController.getString(R.string.InuRestrictedFeatures)))
         items.add(mkSubPageButton(CAT_ANNOYANCES, R.drawable.entiny_hide_clutter, LocaleController.getString(R.string.InuAnnoyances)))
         items.add(mkSubPageButton(CAT_NETWORK, R.drawable.entiny_network_notifications, LocaleController.getString(R.string.InuNetworkAndNotifications)))
@@ -123,6 +124,7 @@ class InuSettingsActivity : SettingsPageActivity() {
             BUTTON_AI -> presentFragment(AiSettingsActivity())
             CAT_PROFILE_ACCOUNTS -> presentFragment(SchemaPageActivity(Schemas.PROFILE))
             CAT_PRIVACY -> presentFragment(SchemaPageActivity(Schemas.PRIVACY))
+            CAT_TOOLS -> presentFragment(SchemaPageActivity(ToolsSchema.TOOLS))
             CAT_RESTRICTED -> presentFragment(SchemaPageActivity(Schemas.RESTRICTED))
             CAT_NETWORK -> presentFragment(SchemaPageActivity(Schemas.NETWORK))
             CAT_SLOP -> presentFragment(SchemaPageActivity(Schemas.SLOP))
@@ -144,6 +146,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         private val BUTTON_AI = InuUtils.generateId()
         private val CAT_PROFILE_ACCOUNTS = InuUtils.generateId()
         private val CAT_PRIVACY = InuUtils.generateId()
+        private val CAT_TOOLS = InuUtils.generateId()
         private val CAT_SLOP = InuUtils.generateId()
         private val CAT_ANNOYANCES = InuUtils.generateId()
         private val CAT_RESTRICTED = InuUtils.generateId()

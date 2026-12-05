@@ -89,6 +89,31 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE199 | word filter actions | active | hide, clean, blur, mute, archive, mark read, forward to saved, keyword alert or block the sender when a word matches |
 | FE200 | hijri chat dates | active | chat date separators show the hijri day beside the stock date when hijri date is on |
 | FE201 | live font apply | active | applies a custom font to every open screen without a restart, with a restart button for leftovers |
+| FE202 | no server updates | active | the update check, update popups and the about-page update section are off in this fork |
+| FE203 | arabic settings search | active | settings search ignores arabic letter forms and the "al" prefix and finds words mid-title; fork pages now feed their rows to search |
+| FE204 | intruder photo | active | silent front-camera photo on a wrong passcode, kept in app storage with a viewer |
+| FE205 | shake for panic | active | three quick shakes send the app to the background and lock it when a passcode exists |
+| FE206 | recents screen | active | hide the task-switcher preview or remove the app from recents |
+| FE207 | link guard | active | warning before punycode hosts, url shorteners and brand look-alike domains |
+| FE208 | risky file warning | active | confirmation before opening installers and scripts sent by others |
+| FE209 | auto-delete my messages | active | deletes your own messages older than a set age in chosen chats, every six hours or on demand |
+| FE210 | away reply | active | one reply per private chat per cooldown, skipping bots and optionally contacts |
+| FE211 | private notes | active | a device-only note per chat from the chat menu, shown when the chat opens |
+| FE212 | online alerts | active | notification when a chosen person comes online, at most every fifteen minutes |
+| FE213 | contact change alerts | active | notification and log when a contact changes name, username or photo |
+| FE214 | local chat statistics | active | totals, most active members, hourly activity and top words from cached messages |
+| FE215 | focus mode | active | only chosen chats stay in the list for a set time |
+| FE216 | daily usage limit | active | foreground time per day with one reminder past the limit |
+| FE217 | adhkar | active | morning and evening adhkar pages with tap counting and reminders after fajr and asr |
+| FE218 | tasbih | active | tap counter with the tasbih of al-zahra in the order of the chosen madhab |
+| FE219 | verse of the day | active | one short verse a day as a notification and on the adhkar page |
+| FE220 | religious occasions | active | coming year of occasions by madhab with alerts the day before and on the day |
+| FE221 | post to my channels | active | message menu item copying a post to a saved channel list without the forward header |
+| FE222 | group moderation words | active | word filter actions to delete for everyone or delete and ban where you have the right |
+| FE223 | welcome members | active | greeting with the newcomer's name in chosen groups |
+| FE224 | save chat media | active | chat menu item saving the latest 300 photos and videos through the stock saver |
+| FE225 | one-hand mode | active | shifts the app content down by a set share of the screen |
+| FE226 | sender bubble colours | active | a light per-sender tint on incoming group bubbles |
 
 ### unlocks & restrictions
 
