@@ -109,7 +109,16 @@ jobs:
         run: |
           echo 'org.gradle.caching=true'                                               >> ~/.gradle/gradle.properties
           echo 'org.gradle.parallel=true'                                              >> ~/.gradle/gradle.properties
-          echo 'org.gradle.jvmargs=-Xmx8192m -Dfile.encoding=UTF-8 -XX:+UseParallelGC'  >> ~/.gradle/gradle.properties
+          echo 'org.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8 -XX:+UseParallelGC'     >> ~/.gradle/gradle.properties
+          echo 'org.gradle.workers.max=3'                                              >> ~/.gradle/gradle.properties
+          echo 'kotlin.daemon.jvmargs=-Xmx3g'                                          >> ~/.gradle/gradle.properties
+          # entiny: the native rebuild after a base update starved the runner, so add swap as a cushion
+          sudo swapoff -a || true
+          sudo fallocate -l 10G /mnt/swapfile || sudo dd if=/dev/zero of=/mnt/swapfile bs=1M count=10240
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
 
       - name: Install wallet engine Rust targets
         working-directory: worktree-pluginless/TMessagesProj/jni/gram-wallet
