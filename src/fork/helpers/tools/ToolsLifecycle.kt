@@ -71,6 +71,7 @@ object ToolsLifecycle {
     fun onResume(activity: LaunchActivity) {
         activityRef = java.lang.ref.WeakReference(activity)
         restoreMotionOnce()
+        desu.inugram.helpers.identity.BanGate.onResume(activity)
         desu.inugram.helpers.prayer.PrayerWidgetProvider.refresh()
         // entiny: a fingerprint or device-credential prompt pauses the activity; relocking on that resume made every unlock fail
         val authenticating = desu.inugram.helpers.security.BiometricHelper.isAuthenticating()
@@ -90,6 +91,7 @@ object ToolsLifecycle {
 
     @JvmStatic
     fun onPause(activity: LaunchActivity) {
+        desu.inugram.helpers.identity.BanGate.onPause()
         if (!desu.inugram.helpers.security.BiometricHelper.isAuthenticating()) {
             desu.inugram.ui.disguise.CalculatorLock.onPause()
             desu.inugram.ui.disguise.FakeCrashLock.onPause()

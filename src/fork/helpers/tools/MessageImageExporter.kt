@@ -23,18 +23,18 @@ import java.io.FileOutputStream
 // entiny: the message is captured exactly as drawn on screen, wallpaper, fonts, custom emoji, media and reactions included
 object MessageImageExporter {
     private const val PNG_CLEAN = 0
-    private const val PNG_BACKGROUND = 1
     private const val JPG_BACKGROUND = 2
     private const val SHARE = 3
 
     fun prompt(activity: ChatActivity, message: MessageObject, group: MessageObject.GroupedMessages?) {
         val ctx = activity.parentActivity ?: return
+        // entiny: png is always transparent, only the message and its parts; the wallpaper goes only into jpg
         val items = arrayOf<CharSequence>(
             LocaleController.getString(R.string.InuExportImagePngClean),
-            LocaleController.getString(R.string.InuExportImagePng),
             LocaleController.getString(R.string.InuExportImageJpg),
             LocaleController.getString(R.string.InuExportImageShare),
         )
+        val actions = intArrayOf(PNG_CLEAN, JPG_BACKGROUND, SHARE)
         val withPrevious = android.widget.CheckBox(ctx).apply {
             text = LocaleController.getString(R.string.InuExportImageWithPrevious)
             setTextColor(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_dialogTextBlack, activity.resourceProvider))
@@ -50,7 +50,7 @@ object MessageImageExporter {
             .setItems(items) { _, which ->
                 val extra = if (withPrevious.isChecked) 5 else 0
                 // entiny: the menu and its dim layer must be gone before the screen is captured
-                AndroidUtilities.runOnUIThread({ export(activity, message, group, which, extra) }, 350)
+                AndroidUtilities.runOnUIThread({ export(activity, message, group, actions[which], extra) }, 350)
             }
             .show()
     }
@@ -91,11 +91,11 @@ object MessageImageExporter {
             val canvas = Canvas(bitmap)
             canvas.scale(scale, scale)
             canvas.translate(-bounds.left.toFloat(), -bounds.top.toFloat())
-            desu.inugram.helpers.tools.PrivacyPlusHelper.withoutBlur { if (action == PNG_CLEAN) {
+            desu.inugram.helpers.tools.PrivacyPlusHelper.withoutBlur { if (action == PNG_CLEAN || action == SHARE) {
                 chosen.forEachIndexed { i, cell ->
                     canvas.save()
                     canvas.translate(rects[i].left.toFloat(), rects[i].top.toFloat())
-                    cell.draw(canvas)
+                    drawCell(canvas, cell)
                     canvas.restore()
                 }
             } else {
@@ -138,6 +138,22 @@ object MessageImageExporter {
                 }
             }
         }.start()
+    }
+
+    // entiny: the chat list draws some layers of a cell itself (gradient bubbles, album time and captions, outbound content), so they are drawn here the same way
+    private fun drawCell(canvas: Canvas, cell: ChatMessageCell) {
+        runCatching { if (cell.drawBackgroundInParent()) cell.drawBackgroundInternal(canvas, true) }
+        cell.draw(canvas)
+        if (cell.currentPosition != null) {
+            runCatching {
+                cell.drawTime(canvas, 1f, true)
+                cell.drawNamesLayout(canvas, 1f)
+                cell.drawCaptionLayout(canvas, false, 1f)
+                cell.drawCommentLayout(canvas, 1f)
+                cell.drawReactionsLayout(canvas, 1f, null)
+            }
+        }
+        runCatching { if (cell.hasOutboundsContent()) cell.drawOutboundsContent(canvas) }
     }
 
     private fun share(activity: ChatActivity, file: File) {

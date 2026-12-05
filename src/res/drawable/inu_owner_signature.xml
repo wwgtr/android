@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="539.6dp" android:height="240dp" android:viewportWidth="1785.48" android:viewportHeight="794.07">
+    <group android:translateX="-52.572" android:translateY="-491.221">
+        <group android:translateX="1531.573" android:translateY="891.922" android:scaleX="0.405" android:scaleY="0.405">
+            <group android:translateX="0.0" android:translateY="0.0">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M587 0 L577 0 L471 104 L564 266 L401 217 L421 122 L380 112 C342 203 284 213 182 214 L209 131 L168 112 L100 214 L20 214 L0 242 L0 465 L20 498 L94 498 L118 423 C149 465 204 497 297 498 L304 498 L323 436 L319 450 L568 534 L643 289 L643 259 C643 149 632 77 587 0" />
+            </group>
+        </group>
+        <group android:translateX="1234.358" android:translateY="735.808" android:scaleX="2.39" android:scaleY="2.39">
+            <group android:translateX="-149.658203125" android:translateY="154.3267030596234">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M290.04-53.71L290.04-53.71Q296.88-53.71 296.88-40.04L296.88-40.04Q296.88-4.88 278.32-4.88L278.32-4.88Q137.21-4.88 125.49-70.80L125.49-70.80Q125-75.20 123.54-79.59L123.54-79.59Q119.14-80.08 102.54-57.62L102.54-57.62Q66.89-8.79 9.28-8.79L9.28-8.79Q2.44-8.79 2.44-22.46L2.44-22.46Q2.44-57.62 21.00-57.62L21.00-57.62Q56.15-57.62 84.47-80.08L84.47-80.08Q96.19-89.36 119.14-119.14L119.14-119.14Q130.86-134.77 136.72-133.79L136.72-133.79Q141.60-132.81 140.14-121.09L140.14-121.09Q138.18-104.49 149.90-89.36L149.90-89.36Q178.71-53.71 290.04-53.71Z" />
+            </group>
+        </group>
+        <group android:translateX="92.572" android:translateY="743.858" android:scaleX="0.412" android:scaleY="0.412">
+            <group android:translateX="0.0" android:translateY="0.0">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M1987 371 C1987 336 1975 306 1949 281 C1922 256 1892 243 1857 243 C1821 243 1792 254 1768 276 C1744 298 1719 334 1694 384 C1659 452 1640 504 1636 541 L13 541 L0 567 L158 805 L1720 805 L1778 748 C1820 791 1904 834 2037 821 L2023 541 L1937 541 C1971 459 1987 403 1987 371Z M1801 428 C1835 428 1867 440 1895 467 L1895 480 L1801 554 L1706 480 L1706 467 C1735 440 1766 428 1801 428Z M1865 69 C1859 36 1812 16 1761 0 C1731 31 1706 67 1690 106 C1731 124 1766 148 1796 175 C1824 153 1871 99 1865 69" />
+            </group>
+        </group>
+        <group android:translateX="1158.184" android:translateY="1450.446" android:scaleX="2.02" android:scaleY="2.02">
+            <group android:translateX="-75.1953125" android:translateY="154.29977568069307">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M97.17-336.91L147.95-307.13L123.54-263.18L73.73-292.48L53.22-255.86L2.44-285.64L26.86-329.59L76.66-300.29L97.17-336.91Z" />
+            </group>
+        </group>
+        <group android:translateX="1544.564" android:translateY="953.499" android:scaleX="2.02" android:scaleY="2.02">
+            <group android:translateX="-127.9296875" android:translateY="154.29977568069307">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M251.46-319.34L251.46-319.34Q253.42-316.41 249.02-306.88Q244.63-297.36 242.68-296.39L242.68-296.39Q180.66-273.44 118.65-250.49L118.65-250.49Q39.55-220.21 4.39-200.20L4.39-200.20Q2.44-204.10 4.39-215.33L4.39-215.33Q6.35-225.10 9.28-227.54L9.28-227.54Q120.61-277.34 251.46-319.34Z" />
+            </group>
+        </group>
+        <group android:translateX="1021.144" android:translateY="857.611" android:scaleX="2.02" android:scaleY="2.02">
+            <group android:translateX="-67.5" android:translateY="495.4455445544554">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M131-609L131-609Q134-606 131-594L131-594Q129-582 125-582L125-582Q125-582 119-590Q113-598 106-598L106-598Q92-598 86-545.50Q80-493 75-494L75-494Q69-494 62-517L62-517Q54-546 35-562L35-562Q34-560 32-558L32-558Q29-557 15.50-564.50Q2-572 1-578L1-578Q-2-605 11-605L11-605Q35-606 62-554L62-554Q66-543 73-529L73-529Q76-554 81-579L81-579Q89-625 106-624L106-624Q119-624 131-609Z" />
+            </group>
+        </group>
+        <group android:translateX="360.267" android:translateY="886.815" android:scaleX="1.52" android:scaleY="1.52">
+            <group android:translateX="-49.0" android:translateY="495.2631578947368">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M96-556L96-556Q96-536 79-516L79-516Q61-493 37-493L37-493Q1-493 1-533L1-533Q1-545 30.50-585Q60-625 66-625L66-625Q70-625 70-621L70-621Q70-617 46.50-584Q23-551 23-546L23-546Q23-524 45-524L45-524Q56-524 66-531L66-531Q74-536 74-540L74-540Q74-544 61.50-552Q49-560 49-565L49-565Q49-571 54.50-581Q60-591 65-591L65-591Q74-591 85-579Q96-567 96-556Z" />
+            </group>
+        </group>
+        <group android:translateX="1493.747" android:translateY="696.501" android:scaleX="1.52" android:scaleY="1.52">
+            <group android:translateX="-46.50000000000001" android:translateY="495.2631578947368">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M50-502L50-502Q48-495 44-493L44-493Q44-494 43-494.50Q42-495 42-497L42-497Q44-507 44-515L44-515Q44-552 10-582L10-582Q10-586 14.50-595Q19-604 22-604L22-604Q29-600 36-591L36-591Q55-563 55-530L55-530Q55-515 50-502Z" />
+            </group>
+        </group>
+    </group>
+</vector>

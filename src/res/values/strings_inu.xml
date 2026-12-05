@@ -2845,7 +2845,7 @@
     <string name="InuAutoReactMembersWhoHint">Username or numeric ID</string>
     <string name="InuExportImage">Save as image</string>
     <string name="InuExportImagePng">Save as PNG</string>
-    <string name="InuExportImageJpg">Save as JPG</string>
+    <string name="InuExportImageJpg">JPG with chat background</string>
     <string name="InuExportImageShare">Share image</string>
     <string name="InuExportImageSaved">Saved to gallery</string>
     <string name="InuExportImageFailed">Could not create the image</string>
@@ -3062,7 +3062,7 @@
     <string name="InuCensorWordsFooter">These words are covered with spoiler particles in every message; tap to reveal. Applies to newly opened chats.</string>
     <string name="InuCensorWordsHint">Separate words with commas</string>
     <string name="InuCensorWordsList">Words</string>
-    <string name="InuExportImagePngClean">PNG high resolution, message only</string>
+    <string name="InuExportImagePngClean">Transparent PNG, message only</string>
     <string name="InuExportImageWithPrevious">Include the 5 messages above</string>
     <string name="InuFakeCrashClose">Close app</string>
     <string name="InuFakeCrashInfo">App info</string>
@@ -3272,7 +3272,7 @@
     <string name="InuRoyalMessage">Message</string>
     <string name="InuRoyalCopyId">Copy ID</string>
     <string name="InuRoyalShare">Share account</string>
-    <string name="InuRoyalWelcome">You are viewing the account of this build\'s developer 👑</string>
+    <string name="InuRoyalWelcome">You are viewing the account of this build\'s developer</string>
     <string name="InuRoyalSelf">This is your royal account</string>
     <string name="InuRoyalIdCopied">ID copied</string>
 </resources>

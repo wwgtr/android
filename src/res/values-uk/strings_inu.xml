@@ -3288,7 +3288,7 @@
     <string name="InuRoyalMessage">Message</string>
     <string name="InuRoyalCopyId">Copy ID</string>
     <string name="InuRoyalShare">Share account</string>
-    <string name="InuRoyalWelcome">You are viewing the account of this build\'s developer 👑</string>
+    <string name="InuRoyalWelcome">You are viewing the account of this build\'s developer</string>
     <string name="InuRoyalSelf">This is your royal account</string>
     <string name="InuRoyalIdCopied">ID copied</string>
 </resources>

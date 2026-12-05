@@ -48,12 +48,33 @@ import org.telegram.ui.UpdateLayoutWrapper
 class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.NotificationCenterDelegate {
     override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuAbout)
 
+    private var signature: android.view.View? = null
+
+    // entiny: the owner's name drawn from his own signature artwork, tinted with the theme text colour
+    private fun signatureView(): android.view.View {
+        signature?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); return it }
+        val box = android.widget.FrameLayout(context)
+        box.setBackgroundColor(getThemedColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite))
+        val image = android.widget.ImageView(context).apply {
+            setImageResource(R.drawable.inu_owner_signature)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            setColorFilter(getThemedColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText))
+            contentDescription = desu.inugram.helpers.identity.DevIdentity.devLabel()
+        }
+        box.addView(image, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 88f, android.view.Gravity.CENTER, 24f, 14f, 24f, 14f))
+        box.layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(116f))
+        signature = box
+        return box
+    }
+
     private var updateLayout: IUpdateLayout? = null
     private var updateWrapper: UpdateLayoutWrapper? = null
     private var checkingUpdates = false
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         items.add(UItem.asCustomShadow(InuSettingsHeader(context)))
+        items.add(UItem.asShadow(null))
+        items.add(UItem.asCustom(signatureView()))
         items.add(UItem.asShadow(null))
         val devIdentity = desu.inugram.helpers.identity.DevIdentity
         if (devIdentity.devId != 0L) {

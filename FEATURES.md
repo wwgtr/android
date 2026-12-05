@@ -151,7 +151,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE261 | quran and qibla | removed | quran reader and player with reciters, resume, sleep timer and daily wird; qibla compass with alignment tick (2026-12-05); removed at the owner's request, only prayer times, hijri date and jafari occasions stay (2026-12-06) |
 | FE262 | islamic tools | active | hijri calendar with converter and prayer home screen widget stay; day duas, khatma, qada, zakat and khums, greeting cards and silent at the mosque removed at the owner's request (2026-12-06) |
 | FE263 | feature conflict fixes | active | private in-app banner, censored words stay hidden with spoilers shown, lock on leave default off with 30 second pick grace, unique secret codes, lock layer note, calculator holds icon changes, active route row, smart connect yields to device vpn, adaptive warp watchdog, highlight note under generic notifications, mosque keeps manual ringer, voice tools download missing media, export lifts privacy blur, hidden chats in forward search option, auto reaction waits in ghost mode, away reply quiet during prayer, call recording java path only when recording (2026-12-06) |
-| FE264 | royal owner profile | active | the owner account gets a gold crown bar on its profile, a crown button in the private chat and a royal card with message, share, channels and copy id buttons for anyone who opens it (2026-12-06) |
+| FE264 | royal owner profile | active | vector icons only, no emoji; the owner account gets a gold crown bar on its profile, a crown button in the private chat and a royal card with message, share, channels and copy id buttons for anyone who opens it (2026-12-06) |
+| FE265 | barred accounts | active | listed accounts that insult islam see only one line of text over the whole app, notifications hide their content (2026-12-06) |
+| FE266 | owner signature | active | the owner name from his own vector artwork at the top of the about page, tinted with the theme (2026-12-06) |
 
 ### unlocks & restrictions
 

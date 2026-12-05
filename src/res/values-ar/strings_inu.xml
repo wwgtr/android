@@ -2855,7 +2855,7 @@
     <string name="InuAutoReactMembersWhoHint">اليوزر أو الآيدي الرقمي</string>
     <string name="InuExportImage">حفظ كصورة</string>
     <string name="InuExportImagePng">حفظ بصيغة PNG</string>
-    <string name="InuExportImageJpg">حفظ بصيغة JPG</string>
+    <string name="InuExportImageJpg">JPG مع خلفية المحادثة</string>
     <string name="InuExportImageShare">مشاركة الصورة</string>
     <string name="InuExportImageSaved">حُفظت في المعرض</string>
     <string name="InuExportImageFailed">تعذّر إنشاء الصورة</string>
@@ -3075,7 +3075,7 @@
     <string name="InuCensorWordsFooter">هالكلمات تتغطى بتأثير التشويش بكل الرسائل، والضغط يكشفها. يطبّق على المحادثات اللي تفتحها من جديد.</string>
     <string name="InuCensorWordsHint">افصل الكلمات بفاصلة</string>
     <string name="InuCensorWordsList">الكلمات</string>
-    <string name="InuExportImagePngClean">PNG عالي الدقة، الرسالة فقط</string>
+    <string name="InuExportImagePngClean">PNG شفاف، الرسالة فقط</string>
     <string name="InuExportImageWithPrevious">مع 5 رسائل قبلها</string>
     <string name="InuFakeCrashClose">إغلاق التطبيق</string>
     <string name="InuFakeCrashInfo">معلومات التطبيق</string>
@@ -3285,7 +3285,7 @@
     <string name="InuRoyalMessage">مراسلة</string>
     <string name="InuRoyalCopyId">نسخ المعرّف</string>
     <string name="InuRoyalShare">مشاركة الحساب</string>
-    <string name="InuRoyalWelcome">أنت في حساب مطوّر هذه النسخة 👑</string>
+    <string name="InuRoyalWelcome">أنت في حساب مطوّر هذه النسخة</string>
     <string name="InuRoyalSelf">هذا حسابك الملكي</string>
     <string name="InuRoyalIdCopied">نُسخ المعرّف</string>
 </resources>

@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.ColorFilter
-import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -68,9 +67,9 @@ object RoyalProfile {
                 elevation = AndroidUtilities.dp(6f).toFloat()
                 isClickable = true
             }
-            bar.addView(pill(context, "💬", LocaleController.getString(R.string.InuRoyalMessage)) { openChat(fragment) }, LayoutHelper.createLinear(0, 44, 1f, 2, 0, 2, 0))
-            bar.addView(pill(context, "👑", LocaleController.getString(R.string.InuRoyalCard), filled = true) { showCard(fragment) }, LayoutHelper.createLinear(0, 44, 1.2f, 2, 0, 2, 0))
-            bar.addView(pill(context, "🆔", LocaleController.getString(R.string.InuRoyalCopyId)) { copyId(fragment) }, LayoutHelper.createLinear(0, 44, 1f, 2, 0, 2, 0))
+            bar.addView(pill(context, R.drawable.msg_message, LocaleController.getString(R.string.InuRoyalMessage)) { openChat(fragment) }, LayoutHelper.createLinear(0, 44, 1f, 2, 0, 2, 0))
+            bar.addView(pill(context, R.drawable.inu_royal_crown, LocaleController.getString(R.string.InuRoyalCard), filled = true) { showCard(fragment) }, LayoutHelper.createLinear(0, 44, 1.2f, 2, 0, 2, 0))
+            bar.addView(pill(context, R.drawable.msg_copy, LocaleController.getString(R.string.InuRoyalCopyId)) { copyId(fragment) }, LayoutHelper.createLinear(0, 44, 1f, 2, 0, 2, 0))
             val bottom = AndroidUtilities.navigationBarHeight + AndroidUtilities.dp(12f)
             root.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
                 leftMargin = AndroidUtilities.dp(14f)
@@ -98,7 +97,7 @@ object RoyalProfile {
         try {
             if (!isRoyal(dialogId)) return
             val menu = fragment.actionBar?.createMenu() ?: return
-            val item = menu.addItemAt(0, MENU_ID, 0, null, 0, CrownDrawable(), AndroidUtilities.dp(48f), LocaleController.getString(R.string.InuRoyalCard), fragment.resourceProvider)
+            val item = menu.addItemAt(0, MENU_ID, 0, null, 0, CrownDrawable(fragment.parentActivity ?: return), AndroidUtilities.dp(48f), LocaleController.getString(R.string.InuRoyalCard), fragment.resourceProvider)
             item.setOnClickListener { showCard(fragment) }
             item.contentDescription = LocaleController.getString(R.string.InuRoyalCard)
             if (!isSelf(fragment.currentAccount)) {
@@ -143,11 +142,10 @@ object RoyalProfile {
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
             }
         }
-        root.addView(TextView(context).apply {
-            text = "👑"
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 34f)
-            gravity = Gravity.CENTER
-        }, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT))
+        root.addView(android.widget.ImageView(context).apply {
+            setImageResource(R.drawable.inu_royal_crown)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+        }, LayoutHelper.createLinear(48, 48, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0))
 
         val ring = FrameLayout(context).apply {
             background = GradientDrawable().apply {
@@ -163,7 +161,7 @@ object RoyalProfile {
             drawable.setInfo(account, user)
             avatar.setForUserOrChat(user, drawable)
         } else {
-            drawable.setInfo(DevIdentity.devId, "👑", null)
+            drawable.setInfo(DevIdentity.devId, DevIdentity.devLabel(), null)
             avatar.setImageDrawable(drawable)
         }
         ring.addView(avatar, LayoutHelper.createFrame(90, 90f))
@@ -221,33 +219,40 @@ object RoyalProfile {
         }
         val close = { runCatching { sheet.dismiss() } }
         root.addView(row(
-            pill(context, "💬", LocaleController.getString(R.string.InuRoyalMessage), filled = true) { close(); openChat(fragment) },
-            pill(context, "🔗", LocaleController.getString(R.string.InuRoyalShare)) { close(); share(fragment, username) },
+            pill(context, R.drawable.msg_message, LocaleController.getString(R.string.InuRoyalMessage), filled = true) { close(); openChat(fragment) },
+            pill(context, R.drawable.msg_share, LocaleController.getString(R.string.InuRoyalShare)) { close(); share(fragment, username) },
         ), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 14f, 0f, 0f))
         val updates = DevIdentity.updatesChannel()
         val fonts = DevIdentity.fontsChannel()
         if (updates.isNotEmpty() || fonts.isNotEmpty()) {
             val views = ArrayList<View>()
-            if (updates.isNotEmpty()) views.add(pill(context, "📢", DevIdentity.updatesLabel().ifEmpty { updates }) { close(); openLink(fragment, updates) })
-            if (fonts.isNotEmpty()) views.add(pill(context, "🔤", DevIdentity.fontsLabel().ifEmpty { fonts }) { close(); openLink(fragment, fonts) })
+            if (updates.isNotEmpty()) views.add(pill(context, R.drawable.msg_channel, DevIdentity.updatesLabel().ifEmpty { updates }) { close(); openLink(fragment, updates) })
+            if (fonts.isNotEmpty()) views.add(pill(context, R.drawable.msg_text_outlined, DevIdentity.fontsLabel().ifEmpty { fonts }) { close(); openLink(fragment, fonts) })
             root.addView(row(*views.toTypedArray()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
         }
         root.addView(row(
-            pill(context, "🆔", LocaleController.getString(R.string.InuRoyalCopyId)) { copyId(fragment) },
+            pill(context, R.drawable.msg_copy, LocaleController.getString(R.string.InuRoyalCopyId)) { copyId(fragment) },
         ), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
         return root
     }
 
-    private fun pill(context: Context, emoji: String, label: String, filled: Boolean = false, onClick: () -> Unit): View =
+    private fun pill(context: Context, iconRes: Int, label: String, filled: Boolean = false, onClick: () -> Unit): View =
         TextView(context).apply {
-            text = "$emoji  $label"
+            text = label
             gravity = Gravity.CENTER
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
             typeface = if (filled) AndroidUtilities.bold() else Typeface.DEFAULT
-            setTextColor(if (filled) NIGHT else GOLD)
+            val tint = if (filled) NIGHT else GOLD
+            setTextColor(tint)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(AndroidUtilities.dp(8f), 0, AndroidUtilities.dp(8f), 0)
+            setPadding(AndroidUtilities.dp(10f), 0, AndroidUtilities.dp(10f), 0)
+            context.resources.getDrawable(iconRes, null)?.mutate()?.let { icon ->
+                if (iconRes != R.drawable.inu_royal_crown || filled) icon.colorFilter = android.graphics.PorterDuffColorFilter(tint, android.graphics.PorterDuff.Mode.SRC_IN)
+                icon.setBounds(0, 0, AndroidUtilities.dp(20f), AndroidUtilities.dp(20f))
+                setCompoundDrawablesRelative(icon, null, null, null)
+                compoundDrawablePadding = AndroidUtilities.dp(6f)
+            }
             background = GradientDrawable().apply {
                 cornerRadius = AndroidUtilities.dp(22f).toFloat()
                 if (filled) {
@@ -291,22 +296,22 @@ object RoyalProfile {
     }
 
     // entiny: the crown keeps its own colours, the action bar tint is ignored on purpose
-    private class CrownDrawable : Drawable() {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = AndroidUtilities.dp(20f).toFloat()
-            textAlign = Paint.Align.CENTER
-        }
+    private class CrownDrawable(context: Context) : Drawable() {
+        private val inner: Drawable? = context.resources.getDrawable(R.drawable.inu_royal_crown, null)?.mutate()
 
         override fun draw(canvas: Canvas) {
-            val b = bounds
-            val y = b.exactCenterY() - (paint.descent() + paint.ascent()) / 2f
-            canvas.drawText("👑", b.exactCenterX(), y, paint)
+            val d = inner ?: return
+            val size = AndroidUtilities.dp(24f)
+            val l = bounds.centerX() - size / 2
+            val t = bounds.centerY() - size / 2
+            d.setBounds(l, t, l + size, t + size)
+            d.draw(canvas)
         }
 
         override fun getIntrinsicWidth(): Int = AndroidUtilities.dp(24f)
         override fun getIntrinsicHeight(): Int = AndroidUtilities.dp(24f)
         override fun setAlpha(alpha: Int) {
-            paint.alpha = alpha
+            inner?.alpha = alpha
         }
 
         override fun setColorFilter(colorFilter: ColorFilter?) {}

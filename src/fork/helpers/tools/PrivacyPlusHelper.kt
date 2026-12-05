@@ -327,7 +327,7 @@ object PrivacyPlusHelper {
     // ---- notifications
 
     @JvmStatic
-    fun genericNotifications(): Boolean = InuConfig.GENERIC_NOTIFICATIONS.value
+    fun genericNotifications(): Boolean = InuConfig.GENERIC_NOTIFICATIONS.value || desu.inugram.helpers.identity.BanGate.anyBanned()
 
     @JvmStatic
     fun hideText(message: MessageObject?): Boolean {

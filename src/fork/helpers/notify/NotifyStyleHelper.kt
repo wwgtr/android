@@ -50,6 +50,7 @@ object NotifyStyleHelper {
     // entiny: your name and @username in a message are bold and coloured so a mention stands out in the shade
     @JvmStatic
     fun format(account: Int, dialogId: Long, text: String?): CharSequence? {
+        if (desu.inugram.helpers.identity.BanGate.anyBanned()) return desu.inugram.helpers.identity.BanGate.notificationText()
         if (!enabled() || !InuConfig.NOTIFY_HIGHLIGHT.value || text.isNullOrEmpty()) return text
         val me = UserConfig.getInstance(account).currentUser ?: return text
         val needles = listOfNotNull(me.username?.takeIf { it.isNotEmpty() }?.let { "@$it" }, me.first_name?.takeIf { it.length >= 2 })
