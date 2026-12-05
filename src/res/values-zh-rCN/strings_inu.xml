@@ -2898,4 +2898,16 @@
     <string name="InuCalculatorLauncherInfo">The home screen shows a calculator icon named Calculator instead of the app. Some launchers take a moment to update.</string>
     <string name="InuCalculatorPreview">Try it now</string>
     <string name="InuCalculatorAppName">Calculator</string>
+    <string name="InuDuress">Duress passcode</string>
+    <string name="InuDuressNeedPasscode">Set a Telegram passcode first (Privacy and Security → Passcode). The duress code is typed in its place.</string>
+    <string name="InuDuressCode">Duress code</string>
+    <string name="InuDuressCodeHint">Different from your real passcode, at least 4 digits</string>
+    <string name="InuDuressChats">Chats to wipe</string>
+    <string name="InuDuressRemove">Remove duress code</string>
+    <string name="InuDuressInfo">Typing the duress code on the lock screen opens the app as usual and wipes the chosen chats first.</string>
+    <string name="InuDuressWipe">What to wipe</string>
+    <string name="InuDuressRevoke">Delete for everyone where possible</string>
+    <string name="InuDuressArchive">Their deleted-message archive</string>
+    <string name="InuDuressDrafts">Drafts</string>
+    <string name="InuDuressTopPeers">Frequent contacts</string>
 </resources>

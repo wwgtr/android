@@ -66,6 +66,24 @@ object ChatLockHelper {
         }, null)
     }
 
+    // entiny: a locked chat opened from anywhere asks first; a long-press peek is refused instead of prompting
+    @JvmStatic
+    fun interceptPresent(layout: org.telegram.ui.ActionBar.INavigationLayout, params: org.telegram.ui.ActionBar.INavigationLayout.NavigationParams): Boolean {
+        if (!InuConfig.CHAT_LOCK.value) return false
+        val fragment = params.fragment as? org.telegram.ui.ChatActivity ?: return false
+        val args = fragment.arguments ?: return false
+        val dialogId = when {
+            args.getLong("user_id", 0L) != 0L -> args.getLong("user_id")
+            args.getLong("chat_id", 0L) != 0L -> -args.getLong("chat_id")
+            else -> return false
+        }
+        val account = fragment.currentAccount
+        if (!needsAuth(account, dialogId)) return false
+        if (params.preview) return true
+        open(layout.parentActivity, account, dialogId) { layout.presentFragment(params) }
+        return true
+    }
+
     fun locked(account: Int): Set<Long> {
         val cache = lockedCache ?: loadAll().also { lockedCache = it }
         return cache[account] ?: emptySet()

@@ -1,0 +1,50 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 926ee92..e14183c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -19378,6 +19378,9 @@ public class MessagesController extends BaseController implements NotificationCe
+                                 }
+                                 continue;
+                             }
++                            if (desu.inugram.helpers.dialogs.ManualHideHelper.shouldBlockCall(currentAccount, call.admin_id)) {
++                                continue;
++                            }
+                             boolean notificationsDisabled = false;
+                             if (!NotificationManagerCompat.from(ApplicationLoader.applicationContext).areNotificationsEnabled()) {
+                                 notificationsDisabled = true;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+index 3384a45..a98ebe1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
+@@ -2085,6 +2085,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+         boolean preview = params.preview;
+         ActionBarPopupWindow.ActionBarPopupWindowLayout menu = params.menuView;
+         desu.inugram.helpers.dialogs.LinkedChatsHelper.inheritAccount(getLastFragment(), fragment);
++        if (desu.inugram.helpers.security.ChatLockHelper.interceptPresent(this, params)) {
++            return false;
++        }
+ 
+         if (fragment == null || checkTransitionAnimation() || animationInProgress || startedTracking || delegate != null && check && !delegate.needPresentFragment(this, params) || !fragment.onFragmentCreate()) {
+             return false;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+index faf62ed..d61114e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/DialogCell.java
+@@ -2874,7 +2874,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+         try {
+             buttonCreated = false;
+             if (!TextUtils.isEmpty(buttonString)) {
+-                if (message != null) buttonString = desu.inugram.helpers.dialogs.DialogPreviewHelper.spoil(buttonString);
++                if (message != null) buttonString = desu.inugram.helpers.dialogs.DialogPreviewHelper.spoilFor(buttonString, currentAccount, currentDialogId);
+                 buttonString = Emoji.replaceEmoji(buttonString, currentMessagePaint.getFontMetricsInt(), false);
+                 CharSequence buttonStringFinal = TextUtils.ellipsize(buttonString, currentMessagePaint, messageWidth - dp(26), TextUtils.TruncateAt.END);
+                 buttonLayout = new StaticLayout(buttonStringFinal, currentMessagePaint, messageWidth - dp(20), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+@@ -2913,7 +2913,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
+                     }
+                 }
+             }
+-            if (message != null) messageString = desu.inugram.helpers.dialogs.DialogPreviewHelper.spoil(messageString);
++            if (message != null) messageString = desu.inugram.helpers.dialogs.DialogPreviewHelper.spoilFor(messageString, currentAccount, currentDialogId);
+             if ((useForceThreeLines || SharedConfig.useThreeLinesLayout) && !hasTags() && currentDialogFolderId != 0 && currentDialogFolderDialogsCount > 1) {
+                 messageStringFinal = messageNameString;
+                 messageNameString = null;

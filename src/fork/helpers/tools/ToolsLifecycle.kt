@@ -67,6 +67,7 @@ object ToolsLifecycle {
     @JvmStatic
     fun onPause(activity: LaunchActivity) {
         desu.inugram.ui.disguise.CalculatorLock.onPause()
+        desu.inugram.helpers.security.ChatLockHelper.revokeAll()
         unregisterShake()
         UsageTimerHelper.onPause()
     }

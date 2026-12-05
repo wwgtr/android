@@ -46,6 +46,7 @@ object NotificationsHelper {
         // #endif
         return BlockedMessagesHelper.shouldHide(messageObject)
             || ParanoiaHelper.isHidden(messageObject.currentAccount, messageObject.dialogId)
+            || desu.inugram.helpers.prayer.PrayerQuietHelper.suppressesNotifications()
     }
 
     /** drops a message already shown, like a push the full message or an edit now hides */

@@ -2920,4 +2920,16 @@
     <string name="InuCalculatorLauncherInfo">تظهر في الشاشة الرئيسية أيقونة آلة حاسبة باسم «الآلة الحاسبة» بدل التطبيق. بعض الواجهات تحتاج لحظات لتتحدث.</string>
     <string name="InuCalculatorPreview">جرّبها الآن</string>
     <string name="InuCalculatorAppName">الآلة الحاسبة</string>
+    <string name="InuDuress">رمز الطوارئ</string>
+    <string name="InuDuressNeedPasscode">عيّن رمز قفل تلجرام أولاً (الخصوصية والأمان ← رمز القفل). رمز الطوارئ يُكتب مكانه.</string>
+    <string name="InuDuressCode">رمز الطوارئ</string>
+    <string name="InuDuressCodeHint">مختلف عن رمزك الحقيقي، 4 أرقام على الأقل</string>
+    <string name="InuDuressChats">المحادثات التي تُمسح</string>
+    <string name="InuDuressRemove">إزالة رمز الطوارئ</string>
+    <string name="InuDuressInfo">كتابة رمز الطوارئ في شاشة القفل تفتح التطبيق كالمعتاد بعد مسح المحادثات المختارة.</string>
+    <string name="InuDuressWipe">ما الذي يُمسح</string>
+    <string name="InuDuressRevoke">الحذف عند الجميع حيث يمكن</string>
+    <string name="InuDuressArchive">أرشيف رسائلها المحذوفة</string>
+    <string name="InuDuressDrafts">المسودات</string>
+    <string name="InuDuressTopPeers">جهات الاتصال المتكررة</string>
 </resources>

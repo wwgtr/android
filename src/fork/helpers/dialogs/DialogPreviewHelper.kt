@@ -19,6 +19,17 @@ object DialogPreviewHelper {
     }
 
     @JvmStatic
+    fun spoilFor(text: CharSequence, account: Int, dialogId: Long): CharSequence {
+        if (text.isEmpty()) return text
+        val mask = desu.inugram.helpers.security.ChatLockHelper.shouldMaskPreview(account, dialogId) ||
+            ManualHideHelper.shouldMaskPreview(account, dialogId)
+        if (!mask) return spoil(text)
+        val run = TextStyleSpan.TextStyleRun()
+        run.flags = TextStyleSpan.FLAG_STYLE_SPOILER
+        return SpannableStringBuilder(text).apply { setSpan(TextStyleSpan(run), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+    }
+
+    @JvmStatic
     fun spoil(text: CharSequence): CharSequence {
         if (!InuConfig.HIDE_DIALOG_PREVIEW.value || text.isEmpty()) return text
         val run = TextStyleSpan.TextStyleRun()

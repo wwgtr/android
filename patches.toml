@@ -3669,3 +3669,8 @@ message = "Keep the build owner's identity in the native library and mark the ow
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T17:00:00+03:00"
 message = "Add a calculator launcher entry for the calculator lock."
+
+[patches."entiny/wiring-fixes.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T17:30:00+03:00"
+message = "Gate locked chats on open, mask their previews and drop calls from hidden chats."

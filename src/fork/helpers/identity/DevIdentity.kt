@@ -100,10 +100,6 @@ object DevIdentity {
     }
 
     @JvmStatic
-    fun badgeForPeer(rawId: Long, user: TLRPC.User?, chat: TLRPC.Chat?): BadgeRegistry.Badge? =
-        if (rawId > 0) badgeForUser(user) else badgeForChat(chat)
-
-    @JvmStatic
     fun tintName(paint: TextPaint, message: MessageObject?) {
         if (message == null || message.isOutOwner) return
         if (isDev(message.fromChatId)) paint.color = GOLD

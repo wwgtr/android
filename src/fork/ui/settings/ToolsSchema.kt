@@ -89,6 +89,7 @@ object ToolsSchema {
             )
         }
         section(R.string.InuToolsPrivacy) {
+            link(R.string.InuDuress, R.drawable.msg_permissions, slug = "duress-open") { desu.inugram.ui.tools.DuressSettingsActivity() }
             toggle(InuConfig.INTRUDER_SELFIE, R.string.InuIntruderSelfie, R.string.InuIntruderSelfieInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuIntruderLog, R.drawable.msg_photos, visible = { InuConfig.INTRUDER_SELFIE.value }, slug = "intruder-log-open") { IntruderLogActivity() }
             toggle(InuConfig.PANIC_SHAKE, R.string.InuPanicShake, R.string.InuPanicShakeInfo, onChange = { page, _ -> page.refresh() })

@@ -126,6 +126,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE236 | build owner identity | active | the owner id, the updates and fonts channels and their labels live in the native library; the owner gets a badge, a gold name and bubble edge in groups, the channels get badges, and about links to all three |
 | FE237 | calculator lock | active | a working calculator covers the app until the code and = are typed, with lock delay, light or dark look, button colour, calculator launcher icon and name, and a preview |
 | FE238 | owner-only badges | active | upstream developer and tester badges are no longer fetched or shown, only this build's owner and channels |
+| FE239 | wiring pass | active | chat lock now asks before a locked chat opens and refuses its peek, masks its preview and relocks when the app leaves; hidden chats drop incoming calls; prayer quiet silences notifications; member messages and duress passcode got their entry points (2026-12-05) |
 
 ### unlocks & restrictions
 
