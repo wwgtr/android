@@ -79,14 +79,6 @@ object Schemas {
         "confirm-before-sending" to listOf("confirm-send-sticker", "confirm-send-gif"),
         "disable-call-proximity" to listOf("call-proximity"),
         "dialogs-fab-hide-on-scroll" to listOf("dialogs-fab-offset-for-bottom-bar"),
-        "ghost-mode-master" to listOf(
-            "ghost-silent-send",
-            "ghost-schedule-send",
-            "ghost-story-alert",
-            "ghost-hide-app-bar-icon",
-            "ghost-launcher-shortcut",
-            "ghost-hide-seen-mentions",
-        ),
         "hide-bottom-bar-non-joined" to listOf("hide-join-bar"),
         "hide-reactions-entry" to listOf("hide-reaction-entry"),
         "mention-separator-for-bots" to listOf("mention-separator-bots"),
@@ -568,6 +560,7 @@ object Schemas {
                 InuConfig.DONT_AUTOPLAY_WIDGETS, R.string.InuDontAutoplayWidgets, R.string.InuDontAutoplayWidgetsInfo,
                 onChange = { _, new -> if (new) WidgetMedia.inu_onAutoplayDisabled() },
             )
+            toggle(InuConfig.DISABLE_TELEMETRY, R.string.InuDisableTelemetry, R.string.InuDisableTelemetryInfo)
             toggle(InuConfig.FORCE_RELAY_CALLS, R.string.InuForceRelayCalls, R.string.InuForceRelayCallsInfo)
         }
         section(R.string.InuStripTrackingParams) {
@@ -1069,9 +1062,10 @@ object Schemas {
         section(R.string.InuSideMenu) {
             toggle(
                 InuConfig.NAVIGATION_DRAWER, R.string.InuNavigationDrawer, R.string.InuNavigationDrawerInfo,
-                onChange = { page, _ ->
-                    page.refresh()
-                    page.showRestart()
+                onChange = { page, new ->
+                    val needsRestart = DrawerHelper.setEnabled(page.getParentLayout(), new)
+                    page.rebuildSoft()
+                    if (needsRestart) page.showRestart()
                 },
             )
             toggle(
@@ -1362,10 +1356,10 @@ object Schemas {
             ) { IconPacksActivity() }
             choice(
                 InuConfig.NOTIFICATION_ICON, R.string.InuNotificationIcon,
-                listOf(R.string.InuNotificationIconTelegram, R.string.InuNotificationIconInugram, R.string.InuNotificationIconOldEntinygram),
+                listOf(R.string.InuNotificationIconTelegram, R.string.InuNotificationIconEntinygram, R.string.InuNotificationIconOldEntinygram),
                 values = intArrayOf(
                     InuConfig.NotificationIconItem.TELEGRAM,
-                    InuConfig.NotificationIconItem.INUGRAM,
+                    InuConfig.NotificationIconItem.ENTINYGRAM,
                     InuConfig.NotificationIconItem.OLD_ENTINYGRAM,
                 ),
                 onChange = { page -> page.showRestart() },
@@ -1600,6 +1594,7 @@ object Schemas {
                     listOf(
                         ExpandableBoolGroup.Option(R.string.InuHideMessageSummary, InuConfig.HIDE_MESSAGE_SUMMARY),
                         ExpandableBoolGroup.Option(R.string.InuHideIvSummary, InuConfig.HIDE_IV_SUMMARY),
+                        ExpandableBoolGroup.Option(R.string.InuHideAiRewriteMenu, InuConfig.HIDE_AI_REWRITE_MENU),
                     ),
                     sectionId = id,
                 )

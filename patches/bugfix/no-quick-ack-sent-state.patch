@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 050ae82e3e..628d3bfa92 100644
+index 0645d17541..6cc85d5256 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -8666,13 +8666,7 @@ protected void performSendMessageRequest(final TLObject req, final MessageObject
+@@ -8666,13 +8666,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                      }
                  });
              }

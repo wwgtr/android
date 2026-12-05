@@ -41,7 +41,7 @@ const USAGE: &str = "usage: entiny <command>
   sort-strings [--check]
   export [--check] [--tip=<revision>] [repository]
   patch entiny/<name>.patch [revision]
-  changed-patches
+  changed-patches [revision]
   lint-patches [--check]
   rebase <commit|latest>
   setup [--force] [--ci] [--no-submodules] [--pluginless]
@@ -54,7 +54,7 @@ const USAGE: &str = "usage: entiny <command>
   push-theme [light|dark|amoled ...] [-s <serial>] [--watch] [--clear]
   sync-badges-bundle
   generate-splash-art
-  rebase-conflicts [--snapshot]
+  rebase-conflicts
   forced-indexes
   leaks-report <dump> [--mat <path>] [--xmx 8g] [--out <dir>] [--no-run-mat]
   heap-probe <dump> <command> [args...]
@@ -80,7 +80,7 @@ fn run() -> Result<ExitCode> {
         "sort-strings" => sort_strings::run(&root, rest.iter().any(|a| a == "--check")),
         "export" => export::run(&root, rest),
         "patch" => register::run(&root, rest),
-        "changed-patches" => changed::run(&root),
+        "changed-patches" => changed::run(&root, rest),
         "lint-patches" => lint::run(&root, rest),
         "rebase" => rebase::run(&root, rest),
         "setup" => setup::run(&root, rest),
@@ -97,7 +97,7 @@ fn run() -> Result<ExitCode> {
         "push-theme" => theme::push(&root, rest),
         "sync-badges-bundle" => badges::sync(&root),
         "generate-splash-art" => splash::generate(&root),
-        "rebase-conflicts" => conflicts::roots(&root, rest),
+        "rebase-conflicts" => conflicts::stopped(&root),
         "forced-indexes" => conflicts::forced_indexes(&root),
         "leaks-report" => leaks::report(rest),
         "heap-probe" => leaks::probe(&root, rest),

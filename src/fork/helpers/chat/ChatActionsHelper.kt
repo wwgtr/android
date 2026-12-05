@@ -122,9 +122,9 @@ object ChatActionsHelper {
     private fun isEntinyItemAvailable(item: ChatMenuConfig.Item, activity: ChatActivity): Boolean {
         val notEncrypted = activity.currentEncryptedChat == null && activity.dialogId != 0L
         return when (item) {
+            // entiny: offered for channels with ghost mode off too, since their live override still applies
             ChatMenuConfig.Item.GHOST_MODE ->
-                activity.dialogId != UserConfig.getInstance(activity.currentAccount).clientUserId &&
-                    (GhostHelper.isGhostActive() || !GhostHelper.isChannelDialog(activity.dialogId))
+                activity.dialogId != UserConfig.getInstance(activity.currentAccount).clientUserId
             ChatMenuConfig.Item.CHAT_LOCAL_NAME -> InuConfig.LOCAL_NAMES.value && notEncrypted
             ChatMenuConfig.Item.TYPING_SPOOF -> notEncrypted &&
                 TypingSpoofHelper.canSpoofTyping(activity.currentAccount, activity.dialogId)
@@ -637,7 +637,9 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_DELETE_MY_REACTIONS.id -> SelfReactionWipeHelper.confirmAndDelete(activity, activity.currentAccount, activity.dialogId)
             ChatMenuConfig.Item.CHAT_FORWARD_ALL.id -> ForwardAllHelper.confirmAndPick(activity)
             ChatMenuConfig.Item.REGEX_CHAT_FILTERS.id -> activity.presentFragment(desu.inugram.ui.settings.RegexChatFilterSettingsActivity(activity.dialogId))
-            ChatMenuConfig.Item.GHOST_MODE.id -> GhostHelper.showChatOverridesDialog(activity, activity.currentAccount, activity.dialogId)
+            ChatMenuConfig.Item.GHOST_MODE.id -> GhostHelper.showChatOverridesDialog(activity, activity.currentAccount, activity.dialogId) {
+                GhostHelper.applyChatTitleGhost(activity, activity.avatarContainer?.titleTextView)
+            }
 
             ACTION_SELECT_RANGE -> fillSelectionGaps(activity)
             ACTION_SEL_SELECT_ALL -> selectAllLoaded(activity)
@@ -1238,29 +1240,43 @@ object ChatActionsHelper {
     }
 
     private fun saveSelectionToGallery(menu: SelectionMenu) {
-        val fragment = menu.fragment
-        val parent = fragment.parentActivity ?: return
+        val parent = menu.fragment.parentActivity ?: return
         if (requestStoragePermissionIfNeeded(parent)) return
-        var photos = 0
-        var videos = 0
-        for (msg in collectSelected(menu)) {
-            when {
-                msg.isPhoto -> photos++
-                msg.isVideo -> videos++
-                else -> continue
-            }
-            ChatActivity.inu_saveMessageToGallery(fragment.currentAccount, parent, msg)
-        }
-        val count = photos + videos
-        if (count > 0) {
-            val type = when {
-                videos == 0 -> BulletinFactory.FileType.PHOTOS
-                photos == 0 -> BulletinFactory.FileType.VIDEOS
-                else -> BulletinFactory.FileType.MEDIA
-            }
-            BulletinFactory.of(fragment).createDownloadBulletin(type, count, fragment.resourceProvider).show()
-        }
+        saveToGallery(menu.fragment, collectSelected(menu))
         menu.clearSelection.run()
+    }
+
+    @JvmStatic
+    fun saveUncachedVideosToGallery(fragment: BaseFragment, messages: List<MessageObject>): Boolean {
+        if (messages.none { it.isVideo && !it.attachPathExists && !it.mediaExists }) return false
+        saveToGallery(fragment, messages)
+        return true
+    }
+
+    private fun saveToGallery(fragment: BaseFragment, messages: List<MessageObject>) {
+        val parent = fragment.parentActivity ?: return
+        val media = messages.filter { it.isPhoto || it.isVideo }
+        val failed = media.filterNot { ChatActivity.inu_saveMessageToGallery(fragment.currentAccount, parent, it) }
+        val uncached = ArrayList(failed.filter { it.isVideo })
+        val saved = media.size - failed.size
+        val videos = media.count { it.isVideo }
+        val showBulletin = { count: Int ->
+            if (count > 0 && fragment.parentActivity != null) {
+                val type = when {
+                    videos == 0 -> BulletinFactory.FileType.PHOTOS
+                    videos == media.size -> BulletinFactory.FileType.VIDEOS
+                    else -> BulletinFactory.FileType.MEDIA
+                }
+                BulletinFactory.of(fragment).createDownloadBulletin(type, count, fragment.resourceProvider).show()
+            }
+        }
+        if (uncached.isEmpty()) {
+            showBulletin(saved)
+            return
+        }
+        MediaController.inu_saveFilesFromMessages(parent, fragment.accountInstance, uncached, 1) { count ->
+            showBulletin(saved + count)
+        }
     }
 
     private fun pinSelection(activity: ChatActivity) {

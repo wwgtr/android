@@ -2797,7 +2797,7 @@ object ChatHelper {
 
             else -> LocaleController.getString(R.string.AppName)
         }
-        if (GhostHelper.isHidingActivity()) {
+        if (GhostHelper.isHidingActivity() && !InuConfig.GHOST_HIDE_APP_BAR_ICON.value) {
             val ssb = SpannableStringBuilder("  ").append(baseTitle)
             val span = ColoredImageSpan(R.drawable.inu_ghost_filled, ColoredImageSpan.ALIGN_CENTER).apply {
                 setSize(AndroidUtilities.dp(20f))
@@ -2812,7 +2812,7 @@ object ChatHelper {
 
     @JvmStatic
     fun overridesStoriesTitle(): Boolean =
-        InuConfig.DIALOGS_TITLE_TEXT.value != InuConfig.DialogsTitleTextItem.INUGRAM && !ParanoiaHelper.isDisguised()
+        InuConfig.DIALOGS_TITLE_TEXT.value != InuConfig.DialogsTitleTextItem.ENTINYGRAM && !ParanoiaHelper.isDisguised()
 
     // entiny: read the settled page live — a cached title goes stale on folder rename
     private fun folderTitleOf(fragment: BaseFragment?): CharSequence? {

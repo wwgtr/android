@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
-index 4a2c758596..26db85ee3c 100644
+index c4c7b551e1..8cfc3b26bf 100644
 --- a/TMessagesProj/build.gradle
 +++ b/TMessagesProj/build.gradle
-@@ -69,6 +69,7 @@ dependencies {
+@@ -70,6 +70,7 @@ dependencies {
      compileOnly 'org.checkerframework:checker-compat-qual:2.5.0'
      compileOnly 'com.google.j2objc:j2objc-annotations:2.8'
  
@@ -28,10 +28,10 @@ index 0db89d7363..98faf72866 100644
  
  </manifest>
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-index 609110e0f1..c4f29385ea 100644
+index 0973419756..a153839e95 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
-@@ -112,6 +112,9 @@ protected IMapsProvider onCreateMapsProvider() {
+@@ -112,6 +112,9 @@ public class ApplicationLoader extends Application {
      }
  
      public static PushListenerController.IPushListenerServiceProvider getPushProvider() {
@@ -45,7 +45,7 @@ diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerCont
 index 74b8c99508..3192c8bcd8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/PushListenerController.java
-@@ -34,11 +34,13 @@ public class PushListenerController {
+@@ -34,11 +34,13 @@ import java.util.concurrent.CountDownLatch;
  @Keep
  public class PushListenerController {
      public static final int PUSH_TYPE_FIREBASE = 2,
