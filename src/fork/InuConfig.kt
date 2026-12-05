@@ -2592,4 +2592,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val MESSAGE_IMAGE_EXPORT = BoolItem("message_image_export", false)
+
+    @JvmField
+    val CALL_RECORDING = BoolItem("call_recording", false)
 }

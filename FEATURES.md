@@ -122,6 +122,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE232 | arabic prayer numerals | active | prayer times in arabic-indic digits with ص and م when the app is in arabic |
 | FE233 | prayer location | active | real gps fix with permission prompt and a self-contained osm map picker in place of the stock location screen |
 | FE234 | no support row | active | the support entry is gone from the about page |
+| FE235 | private call recording | active | both sides of a private call mixed to an m4a file, forcing the java audio device while on, with a recordings page |
 
 ### unlocks & restrictions
 

@@ -60,6 +60,8 @@ object ToolsSchema {
                 listOf(R.string.InuRecentsOff, R.string.InuRecentsHidePreview, R.string.InuRecentsExclude), intArrayOf(0, 1, 2),
                 onChange = { page -> page.parentActivity?.let { ToolsLifecycle.applyRecents(it) } },
             )
+            toggle(InuConfig.CALL_RECORDING, R.string.InuCallRecording, R.string.InuCallRecordingInfo, onChange = { page, _ -> page.refresh() })
+            link(R.string.InuCallRecordings, R.drawable.msg_voicechat, value = { desu.inugram.helpers.calls.CallRecorder.recordings().size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.CALL_RECORDING.value }, slug = "call-recordings-open") { desu.inugram.ui.tools.CallRecordingsActivity() }
             toggle(InuConfig.LINK_GUARD, R.string.InuLinkGuard, R.string.InuLinkGuardInfo)
             toggle(InuConfig.DANGEROUS_FILE_WARN, R.string.InuDangerousFile, R.string.InuDangerousFileInfo)
             toggle(InuConfig.AUTO_DELETE_MINE, R.string.InuAutoDeleteMine, R.string.InuAutoDeleteMineInfo, onChange = { page, _ -> page.refresh() })

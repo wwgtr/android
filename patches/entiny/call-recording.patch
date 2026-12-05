@@ -1,0 +1,93 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/CallAudioDevice.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/CallAudioDevice.java
+index 18d2273..380a8d3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/CallAudioDevice.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/CallAudioDevice.java
+@@ -71,7 +71,7 @@ public final class CallAudioDevice {
+         if (BuildVars.LOGS_ENABLED) {
+             FileLog.d("CallAudioDevice: " + name + " -> " + modeToString(mode));
+         }
+-        return prepare(mode);
++        return prepare(desu.inugram.helpers.calls.CallRecorder.forceJava() ? MODE_JAVA : mode);
+     }
+ 
+     /** The ADM for media playout (live stories, RTMP streams), whatever the config says. */
+@@ -170,6 +170,7 @@ public final class CallAudioDevice {
+                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                     .build())
+                 .setSamplesReadyCallback(samples -> {
++                    desu.inugram.helpers.calls.CallRecorder.onMic(samples.getData(), samples.getSampleRate(), samples.getChannelCount());
+                     final SamplesCallback callback = samplesCallback;
+                     if (callback != null) {
+                         callback.onSamples(samples.getData(), samples.getSampleRate(), samples.getChannelCount());
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+index f85b953..c7a938c 100755
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+@@ -4451,6 +4451,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
+ 		if (BuildVars.LOGS_ENABLED) {
+ 			FileLog.d("=============== VoIPService STOPPING ===============");
+ 		}
++		desu.inugram.helpers.calls.CallRecorder.stop();
+ 		stopForeground(true);
+ 		stopRinging();
+ 		if (currentAccount >= 0) {
+@@ -5127,6 +5128,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
+ 			FileLog.d("== Call " + getCallID() + " state changed to " + state + " ==");
+ 		}
+ 		currentState = state;
++		desu.inugram.helpers.calls.CallRecorder.onState(this, state);
+ 		if (currentState == STATE_ESTABLISHED) {
+ 			destroyConverting();
+ 		}
+diff --git a/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/InuPlayoutTap.java b/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/InuPlayoutTap.java
+new file mode 100644
+index 0000000..a51e90b
+--- /dev/null
++++ b/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/InuPlayoutTap.java
+@@ -0,0 +1,13 @@
++package org.webrtc.audio;
++
++import java.nio.ByteBuffer;
++
++public final class InuPlayoutTap {
++  public interface Listener {
++    void onPlayout(ByteBuffer data, int size, int sampleRate, int channels);
++  }
++
++  public static volatile Listener listener;
++
++  private InuPlayoutTap() {}
++}
+diff --git a/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/WebRtcAudioTrack.java b/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/WebRtcAudioTrack.java
+index 8e96107..4f4f2b3 100644
+--- a/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/WebRtcAudioTrack.java
++++ b/TMessagesProj_Modules/webrtc/src/main/java/org/webrtc/audio/WebRtcAudioTrack.java
+@@ -62,6 +62,8 @@ class WebRtcAudioTrack {
+   private final ThreadUtils.ThreadChecker threadChecker = new ThreadUtils.ThreadChecker();
+ 
+   private ByteBuffer byteBuffer;
++  private int inu_sampleRate;
++  private int inu_channels;
+ 
+   private @Nullable final AudioAttributes audioAttributes;
+   private @Nullable AudioTrack audioTrack;
+@@ -120,6 +122,10 @@ class WebRtcAudioTrack {
+           byteBuffer.put(emptyBytes);
+           byteBuffer.position(0);
+         }
++        final InuPlayoutTap.Listener inu_tap = InuPlayoutTap.listener;
++        if (inu_tap != null) {
++          inu_tap.onPlayout(byteBuffer, sizeInBytes, inu_sampleRate, inu_channels);
++        }
+         int bytesWritten = audioTrack.write(byteBuffer, sizeInBytes, AudioTrack.WRITE_BLOCKING);
+         if (bytesWritten != sizeInBytes) {
+           Logging.e(TAG, "AudioTrack.write played invalid number of bytes: " + bytesWritten);
+@@ -191,6 +197,8 @@ class WebRtcAudioTrack {
+         "initPlayout(sampleRate=" + sampleRate + ", channels=" + channels
+             + ", bufferSizeFactor=" + bufferSizeFactor + ")");
+     final int bytesPerFrame = channels * (BITS_PER_SAMPLE / 8);
++    inu_sampleRate = sampleRate;
++    inu_channels = channels;
+     try {
+       byteBuffer =
+           ByteBuffer.allocateDirect(bytesPerFrame * (sampleRate / BUFFERS_PER_SECOND));

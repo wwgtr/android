@@ -2865,4 +2865,14 @@
     <string name="InuSecretHideChangeCode">Change secret code</string>
     <string name="InuSecretHideUnhide">Unhide</string>
     <string name="InuSecretHideUnhideAsk">Return this chat to the chat list?</string>
+    <string name="InuCallRecording">Record private calls</string>
+    <string name="InuCallRecordingInfo">Records both sides of every private voice call into an audio file once it connects. Group calls are not affected.</string>
+    <string name="InuCallRecordings">Call recordings</string>
+    <string name="InuCallRecordingsEmpty">No recordings yet.</string>
+    <string name="InuCallRecordingsInfo">Recordings stay in the app until you save or delete them.</string>
+    <string name="InuCallRecordingPlay">Play</string>
+    <string name="InuCallRecordingShare">Share</string>
+    <string name="InuCallRecordingSave">Save to music</string>
+    <string name="InuCallRecordingStarted">Call recording started</string>
+    <string name="InuCallRecordingSaved">Call recording saved</string>
 </resources>

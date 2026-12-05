@@ -2887,4 +2887,14 @@
     <string name="InuSecretHideChangeCode">تغيير الرمز السري</string>
     <string name="InuSecretHideUnhide">إظهار</string>
     <string name="InuSecretHideUnhideAsk">إرجاع هذه المحادثة لقائمة المحادثات؟</string>
+    <string name="InuCallRecording">تسجيل المكالمات الخاصة</string>
+    <string name="InuCallRecordingInfo">يسجّل الطرفين في كل مكالمة صوتية خاصة بملف صوتي بمجرد اتصالها. مكالمات المجموعات لا تتأثر.</string>
+    <string name="InuCallRecordings">تسجيلات المكالمات</string>
+    <string name="InuCallRecordingsEmpty">لا توجد تسجيلات بعد.</string>
+    <string name="InuCallRecordingsInfo">تبقى التسجيلات داخل التطبيق حتى تحفظها أو تحذفها.</string>
+    <string name="InuCallRecordingPlay">تشغيل</string>
+    <string name="InuCallRecordingShare">مشاركة</string>
+    <string name="InuCallRecordingSave">حفظ في الموسيقى</string>
+    <string name="InuCallRecordingStarted">بدأ تسجيل المكالمة</string>
+    <string name="InuCallRecordingSaved">حُفظ تسجيل المكالمة</string>
 </resources>

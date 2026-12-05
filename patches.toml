@@ -3654,3 +3654,8 @@ message = "Let files get a custom name and thumbnail before they are sent."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T15:30:00+03:00"
 message = "Hide chats from the list behind a secret code typed into chat search."
+
+[patches."entiny/call-recording.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T16:00:00+03:00"
+message = "Tap the call microphone and playout so private calls can be recorded."
