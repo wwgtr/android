@@ -17,8 +17,18 @@ class AutoReactionChatsActivity : ChatSelectionActivity() {
     override fun selected(): List<Long> =
         InuConfig.AUTO_REACTION_CHATS.value.mapNotNull { it.toLongOrNull() }.sorted()
 
+    override fun pickFromAllChats(): Boolean = true
+
     override fun setSelected(dialogId: Long, value: Boolean) {
         if (AutoReactionHelper.isTarget(dialogId) != value) AutoReactionHelper.toggleTarget(dialogId)
+        if (!value) {
+            AutoReactionHelper.setChatEmoji(dialogId, null)
+            return
+        }
+        AutoReactionHelper.pickEmoji(this, true) { emoji ->
+            AutoReactionHelper.setChatEmoji(dialogId, emoji)
+            listView?.adapter?.update(true)
+        }
     }
 
     companion object {

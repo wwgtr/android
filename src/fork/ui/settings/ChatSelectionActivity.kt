@@ -29,6 +29,8 @@ abstract class ChatSelectionActivity : SettingsPageActivity() {
 
     protected open fun accepts(dialogId: Long): Boolean = true
 
+    protected open fun pickFromAllChats(): Boolean = false
+
     override fun getTitle(): CharSequence = LocaleController.getString(titleRes())
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
@@ -47,7 +49,7 @@ abstract class ChatSelectionActivity : SettingsPageActivity() {
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when {
-            item.id == BUTTON_ADD -> DialogPicker.pick(this) { dialogId ->
+            item.id == BUTTON_ADD -> DialogPicker.pick(this, pickFromAllChats()) { dialogId ->
                 if (accepts(dialogId)) {
                     setSelected(dialogId, true)
                     listView?.adapter?.update(true)

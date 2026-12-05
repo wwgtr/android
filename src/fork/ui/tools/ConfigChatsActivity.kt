@@ -11,7 +11,10 @@ class ConfigChatsActivity(
     private val empty: Int,
     private val add: Int,
     private val filter: (Long) -> Boolean = { true },
+    private val allChats: Boolean = true,
 ) : ChatSelectionActivity() {
+    override fun pickFromAllChats(): Boolean = allChats
+
     override fun titleRes(): Int = title
 
     override fun infoRes(): Int = info

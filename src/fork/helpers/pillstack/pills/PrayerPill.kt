@@ -29,7 +29,9 @@ class PrayerPill(context: Context, resourcesProvider: Theme.ResourcesProvider?) 
     }
 
     // entiny: the quiet window wins, it is the state the user most needs to see at a glance
-    private fun label(): String {
+    private fun label(): String = labelLatin().let { if (PrayerHelper.useArabicNumerals()) PrayerHelper.arabicDigits(it) else it }
+
+    private fun labelLatin(): String {
         if (!PrayerHelper.isEnabled()) return LocaleController.getString(R.string.InuPrayerLocationNotSet)
         if (PrayerQuietHelper.isQuietNow()) {
             return LocaleController.formatString(R.string.InuPrayerQuietLeft, PrayerQuietHelper.minutesLeft())

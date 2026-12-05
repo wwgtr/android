@@ -195,6 +195,8 @@ object ChatHelper {
     const val OPTION_SELECT = 538
     const val OPTION_CONVERT_PRICES = 539
     const val OPTION_POST_CHANNELS = 540
+    const val OPTION_EXPORT_IMAGE = 541
+    const val OPTION_AUTO_REACT_MEMBER = 542
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -564,6 +566,19 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuSetReminder))
             options.add(OPTION_SET_REMINDER)
             icons.add(R.drawable.msg_notifications)
+        }
+
+        if (InuConfig.MESSAGE_IMAGE_EXPORT.value && !noforwards) {
+            items.add(LocaleController.getString(R.string.InuExportImage))
+            options.add(OPTION_EXPORT_IMAGE)
+            icons.add(R.drawable.msg_gallery)
+        }
+
+        if (InuConfig.AUTO_REACTION.value && selectedObject.id > 0 && dialogId < 0 && !selectedObject.isOut && selectedObject.fromChatId > 0) {
+            val on = desu.inugram.helpers.chat.AutoReactionHelper.isMemberTarget(dialogId, selectedObject.fromChatId)
+            items.add(LocaleController.getString(if (on) R.string.InuAutoReactMemberOff else R.string.InuAutoReactMember))
+            options.add(OPTION_AUTO_REACT_MEMBER)
+            icons.add(R.drawable.msg_reactions2)
         }
 
         if (selectedObject.id > 0 && !noforwards && desu.inugram.helpers.tools.ChannelPostHelper.isAvailable()) {
@@ -1148,6 +1163,10 @@ object ChatHelper {
                 // #endif
                 forwardToSavedMessages(activity, messages)
             }
+
+            OPTION_EXPORT_IMAGE -> desu.inugram.helpers.tools.MessageImageExporter.prompt(activity, selectedObject, selectedObjectGroup)
+
+            OPTION_AUTO_REACT_MEMBER -> desu.inugram.helpers.chat.AutoReactionHelper.toggleMember(activity, selectedObject.dialogId, selectedObject.fromChatId)
 
             OPTION_POST_CHANNELS -> {
                 val messages = selectedObjectGroup?.messages ?: listOf(selectedObject)

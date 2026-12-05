@@ -6,10 +6,11 @@ import org.telegram.ui.DialogsActivity
 
 object DialogPicker {
     @JvmStatic
-    fun pick(fragment: BaseFragment, onPicked: (Long) -> Unit) {
+    @JvmOverloads
+    fun pick(fragment: BaseFragment, all: Boolean = false, onPicked: (Long) -> Unit) {
         val args = Bundle().apply {
             putBoolean("onlySelect", true)
-            putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD)
+            putInt("dialogsType", if (all) DialogsActivity.DIALOGS_TYPE_DEFAULT else DialogsActivity.DIALOGS_TYPE_FORWARD)
             putBoolean("canSelectTopics", true)
         }
         val picker = DialogsActivity(args)

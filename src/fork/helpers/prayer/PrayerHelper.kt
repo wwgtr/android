@@ -33,6 +33,7 @@ object PrayerHelper {
         InuConfig.PRAYER_LOCATION.value = "$latitude,$longitude"
         InuConfig.PRAYER_LOCATION_ADDRESS.value = address.orEmpty()
         AdhanScheduler.reschedule()
+        HmomenPrayerSource.refresh(force = true)
     }
 
     @JvmStatic
@@ -139,7 +140,7 @@ object PrayerHelper {
     fun timesOn(dayShift: Int): PrayerTimes.Times? {
         val p = point() ?: return null
         val noon = startOfDay(dayShift)
-        return PrayerTimes.compute(
+        val local = PrayerTimes.compute(
             noon.get(Calendar.YEAR),
             noon.get(Calendar.MONTH) + 1,
             noon.get(Calendar.DAY_OF_MONTH),
@@ -150,6 +151,7 @@ object PrayerHelper {
             asr(),
             highLats(),
         )
+        return HmomenPrayerSource.overlay(dayShift, local)
     }
 
     @JvmStatic
@@ -184,10 +186,21 @@ object PrayerHelper {
         return null
     }
 
+    // entiny: arabic-indic digits with ص and م, the way prayer times are printed in arabic timetables
+    fun arabicDigits(text: String): String = buildString(text.length) {
+        for (c in text) append(if (c in '0'..'9') ('٠' + (c - '0')) else c)
+    }
+
+    fun useArabicNumerals(): Boolean = InuConfig.PRAYER_ARABIC_NUMERALS.value && LocaleController.isRTL
+
     fun formatClock(minutes: Int): String {
         if (minutes < 0) return "--:--"
         val hour = minutes / 60
         val minute = minutes % 60
+        if (useArabicNumerals()) {
+            val suffix = if (hour < 12) "ص" else "م"
+            return arabicDigits(String.format(java.util.Locale.US, "%d:%02d", ((hour + 11) % 12) + 1, minute)) + " " + suffix
+        }
         return if (is24Hour()) {
             String.format(java.util.Locale.US, "%02d:%02d", hour, minute)
         } else {

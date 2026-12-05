@@ -18,14 +18,12 @@ import desu.inugram.helpers.prayer.Qibla
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
-import org.telegram.tgnet.TLRPC
 import org.telegram.ui.Cells.TextCell
+import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.BulletinFactory
-import org.telegram.ui.Components.ChatAttachAlertLocationLayout
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
-import org.telegram.ui.LocationActivity
 
 class PrayerSettingsActivity : SettingsPageActivity() {
 
@@ -66,6 +64,7 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         }
         items.add(UItem.asShadow(LocaleController.getString(if (jafari) R.string.InuPrayerMadhabJafariInfo else R.string.InuPrayerMadhabSunniInfo)))
 
+        desu.inugram.helpers.prayer.HmomenPrayerSource.refresh { refreshRows() }
         val times = PrayerHelper.today()
         if (times != null) {
             items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerToday)))
@@ -79,9 +78,11 @@ class PrayerSettingsActivity : SettingsPageActivity() {
             PrayerHelper.point()?.let { p ->
                 val bearing = Qibla.bearing(p.first, p.second)
                 val km = Qibla.distanceKm(p.first, p.second)
-                items.add(UItem.asButton(ROW_QIBLA, LocaleController.getString(R.string.InuQibla), String.format(java.util.Locale.US, "%.0f° · %,.0f km", bearing, km)))
+                val qibla = String.format(java.util.Locale.US, "%.0f° · %,.0f km", bearing, km)
+                items.add(UItem.asButton(ROW_QIBLA, LocaleController.getString(R.string.InuQibla), if (PrayerHelper.useArabicNumerals()) PrayerHelper.arabicDigits(qibla) else qibla))
             }
-            items.add(UItem.asShadow(null))
+            val source = if (desu.inugram.helpers.prayer.HmomenPrayerSource.isOnline()) R.string.InuPrayerSourceOnline else R.string.InuPrayerSourceLocal
+            items.add(UItem.asShadow(LocaleController.getString(source)))
         }
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuPrayerNotifyFor)))
@@ -169,8 +170,26 @@ class PrayerSettingsActivity : SettingsPageActivity() {
     }
 
     private fun requestAutoLocation() {
-        PrayerLocationHelper.requestAuto { ok ->
-            if (!ok) showError(LocaleController.getString(R.string.InuPrayerLocationAutoFailed))
+        if (!PrayerLocationHelper.isLocationServiceOn()) {
+            val ctx = parentActivity ?: return
+            AlertDialog.Builder(ctx, resourceProvider)
+                .setTitle(LocaleController.getString(R.string.InuPrayerLocationAuto))
+                .setMessage(LocaleController.getString(R.string.InuPrayerGpsOff))
+                .setPositiveButton(LocaleController.getString(R.string.InuPrayerGpsOpen)) { _, _ ->
+                    runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                }
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .show()
+            return
+        }
+        runCatching { BulletinFactory.of(this).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.InuPrayerLocating)).show() }
+        PrayerLocationHelper.requestAuto(parentActivity) { ok ->
+            if (ok) {
+                runCatching { BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.InuPrayerLocated)).show() }
+                desu.inugram.helpers.prayer.HmomenPrayerSource.refresh(force = true) { refreshRows() }
+            } else {
+                showError(LocaleController.getString(R.string.InuPrayerLocationAutoFailed))
+            }
             refreshRows()
         }
     }
@@ -188,29 +207,13 @@ class PrayerSettingsActivity : SettingsPageActivity() {
     // entiny: every failure surfaces as a bulletin, a silent no-op on this row already cost a debugging round
     private fun openMapPicker() {
         try {
-            val fragment = LocationActivity(ChatAttachAlertLocationLayout.LOCATION_TYPE_BIZ)
-            PrayerHelper.point()?.let { current ->
-                val initial = TLRPC.TL_channelLocation()
-                val geo = TLRPC.TL_geoPoint()
-                geo.lat = current.first
-                geo._long = current.second
-                initial.geo_point = geo
-                initial.address = InuConfig.PRAYER_LOCATION_ADDRESS.value
-                fragment.setInitialLocation(initial)
-            }
-            fragment.setDelegate { location, _, _, _, _ ->
-                val geo = location?.geo
-                if (geo == null) {
-                    showError(LocaleController.getString(R.string.InuPrayerMapFailed))
-                    return@setDelegate
-                }
-                val address = fragment.addressName?.takeIf { it.isNotEmpty() }
-                    ?: (location as? TLRPC.TL_messageMediaVenue)?.address
+            val start = PrayerHelper.point()
+            presentFragment(desu.inugram.ui.tools.MapPointPickerActivity(start?.first, start?.second) { lat, lon ->
                 PrayerLocationHelper.useManual()
-                PrayerHelper.setPoint(geo.lat, geo._long, address)
+                PrayerHelper.setPoint(lat, lon, null)
+                PrayerLocationHelper.describe(lat, lon)
                 refreshRows()
-            }
-            if (!presentFragment(fragment)) showError(LocaleController.getString(R.string.InuPrayerMapFailed))
+            })
         } catch (e: Throwable) {
             FileLog.e(e)
             showError(LocaleController.getString(R.string.InuPrayerMapFailed) + "\n" + (e.message ?: e.javaClass.simpleName))

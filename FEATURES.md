@@ -114,7 +114,14 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE224 | save chat media | active | chat menu item saving the latest 300 photos and videos through the stock saver |
 | FE225 | one-hand mode | active | shifts the app content down by a set share of the screen |
 | FE226 | sender bubble colours | active | a light per-sender tint on incoming group bubbles |
-| FE227 | file name and icon | active | before files are sent, each can get a new name and a custom thumbnail picked from the gallery |
+| FE227 | file name and icon | active | before files are sent, a card per file lets you rename it in place and pick a thumbnail from the gallery |
+| FE228 | secret hidden chats | active | hide chats from the long-press menu; they only come back when the secret code is typed into chat search |
+| FE229 | message as image | active | save or share any message as png or jpg exactly as drawn, media, custom emoji and reactions included |
+| FE230 | member auto reactions | active | auto-react to one member inside a group, chosen from their message or by username or id, plus a reaction per chat, channels included |
+| FE231 | online prayer source | active | today's times from the al-kafeel json endpoint documented by haqibat al-mumin, falling back to the matching local calculation |
+| FE232 | arabic prayer numerals | active | prayer times in arabic-indic digits with ص and م when the app is in arabic |
+| FE233 | prayer location | active | real gps fix with permission prompt and a self-contained osm map picker in place of the stock location screen |
+| FE234 | no support row | active | the support entry is gone from the about page |
 
 ### unlocks & restrictions
 

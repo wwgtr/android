@@ -3649,3 +3649,8 @@ message = "Hook server update removal, arabic settings search and the extra tool
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T14:00:00+03:00"
 message = "Let files get a custom name and thumbnail before they are sent."
+
+[patches."entiny/secret-hide.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-05T15:30:00+03:00"
+message = "Hide chats from the list behind a secret code typed into chat search."

@@ -87,6 +87,7 @@ object ToolsSchema {
             link(R.string.InuContactChangesLog, R.drawable.msg_log, visible = { InuConfig.CONTACT_CHANGES.value }, slug = "contact-changes-open") { ContactChangesActivity() }
             toggle(InuConfig.CHAT_STATS, R.string.InuChatStats, R.string.InuChatStatsToggleInfo)
             toggle(InuConfig.FILE_DRESS, R.string.InuFileDress, R.string.InuFileDressInfo)
+            toggle(InuConfig.MESSAGE_IMAGE_EXPORT, R.string.InuMessageImageExport, R.string.InuMessageImageExportInfo)
             toggle(InuConfig.FOCUS_MODE, R.string.InuFocusMode, R.string.InuFocusModeInfo, onChange = { page, on -> if (!on) FocusModeHelper.stop(); page.refresh() })
             link(R.string.InuFocusChats, R.drawable.msg_pin, value = { count(InuConfig.FOCUS_CHATS) }, visible = { InuConfig.FOCUS_MODE.value }, slug = "focus-chats-open") {
                 ConfigChatsActivity(InuConfig.FOCUS_CHATS, R.string.InuFocusChats, R.string.InuFocusModeInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
@@ -112,6 +113,7 @@ object ToolsSchema {
             link(R.string.InuAdhkarEvening, R.drawable.menu_night_mode_24, slug = "adhkar-evening-open") { AdhkarActivity(true) }
             link(R.string.InuTasbih, R.drawable.msg_reactions2, slug = "tasbih-open") { TasbihActivity() }
             link(R.string.InuOccasions, R.drawable.msg_calendar2, slug = "occasions-open") { OccasionsActivity() }
+            toggle(InuConfig.PRAYER_ARABIC_NUMERALS, R.string.InuPrayerArabicNumerals, R.string.InuPrayerArabicNumeralsInfo)
             toggle(InuConfig.ADHKAR_REMINDER, R.string.InuAdhkarReminder, R.string.InuAdhkarReminderInfo)
             toggle(InuConfig.DAILY_VERSE, R.string.InuDailyVerse, R.string.InuDailyVerseInfo)
             toggle(InuConfig.OCCASIONS_NOTIFY, R.string.InuOccasionsNotify, R.string.InuOccasionsNotifyInfo)
@@ -119,7 +121,7 @@ object ToolsSchema {
         section(R.string.InuToolsAdmin) {
             toggle(InuConfig.POST_TO_CHANNELS, R.string.InuPostToChannels, R.string.InuPostToChannelsInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuPostChannelsList, R.drawable.msg_channel, value = { count(InuConfig.POST_CHANNELS) }, visible = { InuConfig.POST_TO_CHANNELS.value }, slug = "post-channels-open") {
-                ConfigChatsActivity(InuConfig.POST_CHANNELS, R.string.InuPostChannelsList, R.string.InuPostToChannelsInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChannel, filter = ::isChannel)
+                ConfigChatsActivity(InuConfig.POST_CHANNELS, R.string.InuPostChannelsList, R.string.InuPostToChannelsInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChannel, filter = ::isChannel, allChats = false)
             }
             toggle(InuConfig.WELCOME_MEMBERS, R.string.InuWelcome, R.string.InuWelcomeInfo, onChange = { page, _ -> page.refresh() })
             textRow("welcome-text", R.string.InuWelcomeText, R.string.InuWelcomeTextHint, InuConfig.WELCOME_TEXT, visible = { InuConfig.WELCOME_MEMBERS.value })

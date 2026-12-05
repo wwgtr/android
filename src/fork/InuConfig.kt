@@ -2577,4 +2577,19 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val FILE_DRESS = BoolItem("file_dress", false)
+
+    @JvmField
+    val PRAYER_ARABIC_NUMERALS = BoolItem("prayer_arabic_numerals", true)
+
+    @JvmField
+    val SECRET_HIDE_CODE = StringItem("secret_hide_code", "", exportable = false)
+
+    @JvmField
+    val AUTO_REACTION_MEMBERS = StringSetItem("auto_reaction_members")
+
+    @JvmField
+    val AUTO_REACTION_CHAT_EMOJI = StringSetItem("auto_reaction_chat_emoji")
+
+    @JvmField
+    val MESSAGE_IMAGE_EXPORT = BoolItem("message_image_export", false)
 }

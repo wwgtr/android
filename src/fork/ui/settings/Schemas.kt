@@ -599,6 +599,7 @@ object Schemas {
         section(R.string.InuAutoReaction) {
             toggle(InuConfig.AUTO_REACTION, R.string.InuAutoReaction, R.string.InuAutoReactionInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuAutoReactionChats, R.drawable.msg_emoji_smiles, value = { InuConfig.AUTO_REACTION_CHATS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-chats-open") { AutoReactionChatsActivity() }
+            link(R.string.InuAutoReactMembers, R.drawable.msg_reactions2, value = { InuConfig.AUTO_REACTION_MEMBERS.value.size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.AUTO_REACTION.value }, slug = "auto-reaction-members-open") { AutoReactMembersActivity() }
         }
         section {
             link(R.string.InuMassDelete, R.drawable.msg_delete, slug = "mass-delete-open") { MassDeleteActivity() }
