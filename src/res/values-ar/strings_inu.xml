@@ -3602,4 +3602,24 @@
     <string name="InuUploaderComposeTarget">الملف يذهب إلى: %1$s. التقدم الحي والسرعة يظهران في محادثة بوت الرفع.</string>
     <string name="InuUploaderClean">تنظيف ذاكرة GitHub</string>
     <string name="InuUploaderCleaned">حُذف %1$d تشغيل و%2$d أيقونة</string>
+    <string name="InuQuickProtect">الحماية السريعة</string>
+    <string name="InuQuickFingerprint">الفتح بالبصمة</string>
+    <string name="InuQuickDuress">رمز الحذف</string>
+    <string name="InuQuickOn">مفعّل</string>
+    <string name="InuQuickOff">غير مفعّل</string>
+    <string name="InuQuickNoBiometric">لا توجد بصمة مسجّلة في هذا الهاتف</string>
+    <string name="InuQuickProtectInfo">رمزان: رمزك العادي يفتح التطبيق، ورمز الحذف يفتحه أيضاً لكن بعد مسح المحادثات التي اخترتها. مع القفل بمجرد الخروج يطلب التطبيق الرمز لحظة خروجك منه.</string>
+    <string name="InuCallHdQuality">مكالمات عالية الجودة</string>
+    <string name="InuCallHdQualityInfo">يوقف توفير البيانات في المكالمات، ويستخدم إلغاء الصدى والضوضاء الخاص بمحرك الاتصال، ويرفع سقف دقة الصوت، ويصوّر مكالمات الفيديو بدقة 1080p. يستهلك بيانات أكثر.</string>
+    <string name="InuScreenRecording">تسجيل شاشة الاتصال</string>
+    <string name="InuScreenRecordingInfo">سجّل شاشة مكالمة الفيديو أو البث المباشر مع الصوت. في المكالمة الجماعية أو البث تجده في القائمة ⋮، وفي المكالمة الخاصة اضغط مطولاً على اسم الشخص. المكالمات تستخدم مسار الصوت الجافا ما دام هذا مفعلاً حتى يمكن تسجيل الصوت.</string>
+    <string name="InuScreenRecordQuality">جودة التسجيل</string>
+    <string name="InuScreenRecordQ720">720p</string>
+    <string name="InuScreenRecordQ1080">1080p</string>
+    <string name="InuScreenRecordQNative">الدقة الكاملة للشاشة، 60 إطاراً</string>
+    <string name="InuScreenRecordToggle">تسجيل الشاشة</string>
+    <string name="InuScreenRecordStarted">بدأ تسجيل الشاشة. استخدم الزر نفسه مرة أخرى للإيقاف</string>
+    <string name="InuScreenRecordSaved">حُفظ تسجيل الشاشة في المعرض</string>
+    <string name="InuScreenRecordFailed">فشل تسجيل الشاشة</string>
+    <string name="InuScreenRecordNoCall">تسجيل الشاشة يعمل أثناء مكالمة أو بث مباشر</string>
 </resources>

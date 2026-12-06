@@ -3586,4 +3586,24 @@
     <string name="InuUploaderComposeTarget">The file goes to: %1$s. Live progress and speed show in the uploader bot chat.</string>
     <string name="InuUploaderClean">Clean up GitHub</string>
     <string name="InuUploaderCleaned">Removed %1$d runs and %2$d icons</string>
+    <string name="InuQuickProtect">Quick protection</string>
+    <string name="InuQuickFingerprint">Unlock with fingerprint</string>
+    <string name="InuQuickDuress">Delete code</string>
+    <string name="InuQuickOn">On</string>
+    <string name="InuQuickOff">Off</string>
+    <string name="InuQuickNoBiometric">No fingerprint is enrolled on this phone</string>
+    <string name="InuQuickProtectInfo">Two codes: your normal passcode opens the app, the delete code opens it too but first wipes the chats you picked. With lock on leave the app asks for a code the moment you leave it.</string>
+    <string name="InuCallHdQuality">HD calls</string>
+    <string name="InuCallHdQualityInfo">Turns data saving off in calls, uses the call engine\'s own echo and noise cancelling, raises the voice bitrate ceiling and films video calls at 1080p. Uses more data.</string>
+    <string name="InuScreenRecording">Call screen recording</string>
+    <string name="InuScreenRecordingInfo">Record the screen of a video call or live stream with its sound. In a group call or stream it is in the ⋮ menu; in a private call, long press the person\'s name. Calls use the java audio path while this is on, so the sound can be recorded.</string>
+    <string name="InuScreenRecordQuality">Recording quality</string>
+    <string name="InuScreenRecordQ720">720p</string>
+    <string name="InuScreenRecordQ1080">1080p</string>
+    <string name="InuScreenRecordQNative">Full screen resolution, 60 fps</string>
+    <string name="InuScreenRecordToggle">Record screen</string>
+    <string name="InuScreenRecordStarted">Screen recording started. Use the same button again to stop</string>
+    <string name="InuScreenRecordSaved">Screen recording saved to the gallery</string>
+    <string name="InuScreenRecordFailed">Screen recording failed</string>
+    <string name="InuScreenRecordNoCall">Screen recording works during a call or live stream</string>
 </resources>

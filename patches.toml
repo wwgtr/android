@@ -3700,6 +3700,16 @@ author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T22:00:00+03:00"
 message = "Lock on leave, fall back to any biometric on the passcode screen, and respect the fake crash cover."
 
+[patches."entiny/fingerprint-any-biometric.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-06T20:00:00+03:00"
+message = "Show the fingerprint button on the passcode screen whenever any biometric can unlock."
+
+[patches."entiny/call-hd-quality.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-06T20:10:00+03:00"
+message = "Route call data saving, echo and noise processing, the server config and camera capture size through the hd calls setting."
+
 [patches."entiny/hidden-vault-entry.patch"]
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-05T22:01:00+03:00"
@@ -3739,3 +3749,8 @@ message = "Make the voice encoder profile configurable, send photos in HD and tu
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-06T04:00:00+03:00"
 message = "Add chromatic aberration, vibrancy, smoother corners, refraction height and strength controls to the liquid glass shader."
+
+[patches."entiny/screen-recording.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-06T20:20:00+03:00"
+message = "Record the screen of a call or live stream from the group call menu or a long press on the caller name."

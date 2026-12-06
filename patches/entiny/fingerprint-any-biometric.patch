@@ -1,0 +1,12 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+index fa711e6..4bf7124 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
+@@ -1449,6 +1449,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+         Activity parentActivity = AndroidUtilities.findActivity(getContext());
+         if (Build.VERSION.SDK_INT >= 23 && parentActivity != null && SharedConfig.useFingerprintLock) {
+             try {
++                if (desu.inugram.helpers.security.BiometricHelper.canAuthenticate()) return true;
+                 FingerprintManagerCompat fingerprintManager = FingerprintManagerCompat.from(ApplicationLoader.applicationContext);
+                 return fingerprintManager.isHardwareDetected() && fingerprintManager.hasEnrolledFingerprints() && FingerprintController.isKeyReady() && !FingerprintController.checkDeviceFingerprintsChanged();
+             } catch (Throwable e) {

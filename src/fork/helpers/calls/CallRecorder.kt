@@ -66,6 +66,7 @@ object CallRecorder {
     @JvmStatic
     // entiny: the java audio path is only forced when this call will really be recorded, other calls keep the native path
     fun forceJava(): Boolean {
+        if (InuConfig.SCREEN_RECORDING.value) return true
         if (!InuConfig.CALL_RECORDING.value) return false
         val service = VoIPService.getSharedInstance() ?: return true
         if (service.groupCall != null) return InuConfig.CALL_RECORDING_GROUPS.value
@@ -75,6 +76,7 @@ object CallRecorder {
 
     @JvmStatic
     fun onState(service: VoIPService, state: Int) {
+        if (state == VoIPService.STATE_ENDED || state == VoIPService.STATE_HANGING_UP || state == VoIPService.STATE_FAILED) ScreenRecorder.stop()
         // entiny: group calls and channel live streams record too, unless that is switched off
         if (service.groupCall != null && !InuConfig.CALL_RECORDING_GROUPS.value) return
         when (state) {
@@ -85,18 +87,42 @@ object CallRecorder {
 
     @JvmStatic
     fun onMic(data: ByteArray?, rate: Int, channels: Int) {
-        val s = session ?: return
         if (data == null) return
-        s.queue.offer(Frame(true, toMono(data, data.size, channels), rate))
+        val s = session
+        val sink = screenSink
+        if (s == null && sink == null) return
+        val mono = toMono(data, data.size, channels)
+        s?.queue?.offer(Frame(true, mono, rate))
+        sink?.onPcm(true, mono, rate)
+    }
+
+    fun interface PcmSink {
+        fun onPcm(mic: Boolean, pcm: ShortArray, rate: Int)
+    }
+
+    // entiny: the screen recorder listens to the same mixed call audio as the recorder
+    @Volatile
+    var screenSink: PcmSink? = null
+        set(value) {
+            field = value
+            updateTap()
+        }
+
+    private fun updateTap() {
+        InuPlayoutTap.listener = if (session != null || screenSink != null) playoutListener else null
     }
 
     private val playoutListener = InuPlayoutTap.Listener { buffer, size, rate, channels ->
-        val s = session ?: return@Listener
+        val s = session
+        val sink = screenSink
+        if (s == null && sink == null) return@Listener
         val bytes = ByteArray(size)
         val dup = buffer.duplicate()
         dup.position(0)
         dup.get(bytes, 0, size)
-        s.queue.offer(Frame(false, toMono(bytes, size, channels), rate))
+        val mono = toMono(bytes, size, channels)
+        s?.queue?.offer(Frame(false, mono, rate))
+        sink?.onPcm(false, mono, rate)
     }
 
     private fun toMono(bytes: ByteArray, size: Int, channels: Int): ShortArray {
@@ -133,7 +159,7 @@ object CallRecorder {
         }
         val s = Session(file)
         session = s
-        InuPlayoutTap.listener = playoutListener
+        updateTap()
         s.start()
         AndroidUtilities.runOnUIThread {
             runCatching { BulletinFactory.global().createSimpleBulletin(R.raw.voip_record_start, LocaleController.getString(R.string.InuCallRecordingStarted)).show() }
@@ -148,7 +174,7 @@ object CallRecorder {
             val f = File(s.file.path + ".json")
             if (f.exists()) f.writeText(org.json.JSONObject(f.readText()).put("ended", System.currentTimeMillis()).toString())
         }
-        InuPlayoutTap.listener = null
+        updateTap()
         s.finish()
     }
 

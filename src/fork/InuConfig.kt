@@ -1205,6 +1205,15 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val HD_BLUETOOTH_CALL_AUDIO = BoolItem("hd_bluetooth_call_audio", true)
 
     @JvmField
+    val CALL_HD_QUALITY = BoolItem("call_hd_quality", true)
+
+    @JvmField
+    val SCREEN_RECORDING = BoolItem("screen_recording", true)
+
+    @JvmField
+    val SCREEN_RECORD_QUALITY = IntItem("screen_record_quality", 1)
+
+    @JvmField
     val CALL_ROTATION = BoolItem("call_rotation", false)
 
     @JvmField

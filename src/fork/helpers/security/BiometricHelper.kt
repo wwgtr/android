@@ -33,6 +33,7 @@ object BiometricHelper {
     @JvmStatic
     fun isAuthenticating(): Boolean = android.os.SystemClock.elapsedRealtime() < guardUntil
 
+    @JvmStatic
     fun canAuthenticate(): Boolean {
         val manager = BiometricManager.from(ApplicationLoader.applicationContext)
         // entiny: the prompt itself accepts weak sensors, so requiring a strong one here left many phones without any fingerprint unlock

@@ -1,0 +1,52 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/Instance.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/Instance.java
+index 913b570..7f7cd6f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/Instance.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/Instance.java
+@@ -79,6 +79,7 @@ public final class Instance {
+     }
+ 
+     public static void setGlobalServerConfig(String serverConfigJson) {
++        serverConfigJson = desu.inugram.helpers.calls.CallQuality.overlay(serverConfigJson);
+         try {
+             globalServerConfig = new ServerConfig(new JSONObject(serverConfigJson));
+             if (instance != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VideoCapturerDevice.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VideoCapturerDevice.java
+index 96b0a7b..dfad026 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VideoCapturerDevice.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VideoCapturerDevice.java
+@@ -231,7 +231,7 @@ public class VideoCapturerDevice {
+                         cameraRotationObserver = new CameraRotationObserver(nativeCapturerObserver, enumerator.isFrontFacing(cameraName));
+                         videoCapturer.initialize(videoCapturerSurfaceTextureHelper, ApplicationLoader.applicationContext, cameraRotationObserver);
+                         FileLog.d("VideoCapturerDevice init(" + ptr + "): videoCapturer.startCapture CAMERA");
+-                        videoCapturer.startCapture(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS);
++                        videoCapturer.startCapture(desu.inugram.helpers.calls.CallQuality.width(CAPTURE_WIDTH), desu.inugram.helpers.calls.CallQuality.height(CAPTURE_HEIGHT), CAPTURE_FPS);
+                     });
+                 } else {
+                     FileLog.d("VideoCapturerDevice init(" + ptr + "): videoCapturer.switchCamera CAMERA");
+@@ -310,7 +310,7 @@ public class VideoCapturerDevice {
+                 }
+                 if (state == Instance.VIDEO_STATE_ACTIVE) {
+                     FileLog.d("VideoCapturerDevice onStateChanged(" + ptr + ", " + state + "): videoCapturer.startCapture");
+-                    videoCapturer.startCapture(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS);
++                    videoCapturer.startCapture(desu.inugram.helpers.calls.CallQuality.width(CAPTURE_WIDTH), desu.inugram.helpers.calls.CallQuality.height(CAPTURE_HEIGHT), CAPTURE_FPS);
+                 } else {
+                     try {
+                         FileLog.d("VideoCapturerDevice onStateChanged(" + ptr + ", " + state + "): videoCapturer.stopCapture");
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+index c7a938c..6bafbd0 100755
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
+@@ -3721,10 +3721,10 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
+ 			final MessagesController messagesController = MessagesController.getInstance(currentAccount);
+ 			final double initializationTimeout = messagesController.callConnectTimeout / 1000.0;
+ 			final double receiveTimeout = messagesController.callPacketTimeout / 1000.0;
+-			final int voipDataSaving = convertDataSavingMode(preferences.getInt("VoipDataSaving", VoIPHelper.getDataSavingDefault()));
++			final int voipDataSaving = desu.inugram.helpers.calls.CallQuality.dataSaving(convertDataSavingMode(preferences.getInt("VoipDataSaving", VoIPHelper.getDataSavingDefault())));
+ 			final Instance.ServerConfig serverConfig = Instance.getGlobalServerConfig();
+-			final boolean enableAec = !(sysAecAvailable && serverConfig.useSystemAec);
+-			final boolean enableNs = !(sysNsAvailable && serverConfig.useSystemNs);
++			final boolean enableAec = desu.inugram.helpers.calls.CallQuality.engineProcessing(!(sysAecAvailable && serverConfig.useSystemAec));
++			final boolean enableNs = desu.inugram.helpers.calls.CallQuality.engineProcessing(!(sysNsAvailable && serverConfig.useSystemNs));
+ 			final String logFilePath = BuildVars.DEBUG_VERSION ? VoIPHelper.getLogFilePath("voip" + privateCall.id) : VoIPHelper.getLogFilePath("" + privateCall.id, false);
+ 			final String statsLogFilePath = VoIPHelper.getLogFilePath("" + privateCall.id, true);
+ 			if (desu.inugram.InuConfig.FORCE_RELAY_CALLS.getValue()) {

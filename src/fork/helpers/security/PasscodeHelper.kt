@@ -51,10 +51,18 @@ object PasscodeHelper {
     // entiny: with lock on leave the app locks a second after it goes to the background, whatever the auto-lock delay says
     @JvmStatic
     fun autoLockIn(): Int {
+        enableLockOnLeaveOnce()
         if (!desu.inugram.InuConfig.LOCK_ON_LEAVE.value) return SharedConfig.autoLockIn
         // entiny: leaving to pick a photo or file gives a 30 second grace so the app does not lock mid attach
         val picking = pickAt > 0 && android.os.SystemClock.elapsedRealtime() - pickAt < 120_000
         return if (picking) 30 else 1
+    }
+
+    // entiny: the owner asked for the app to lock the moment it is left, so it is switched on once when a passcode exists; turning it off later sticks
+    private fun enableLockOnLeaveOnce() {
+        if (prefs.getBoolean("lockLeaveMigrated", false) || SharedConfig.passcodeHash.isNullOrEmpty()) return
+        prefs.edit { putBoolean("lockLeaveMigrated", true) }
+        desu.inugram.InuConfig.LOCK_ON_LEAVE.value = true
     }
 
     @Volatile

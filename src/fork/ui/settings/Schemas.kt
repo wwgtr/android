@@ -534,6 +534,9 @@ object Schemas {
         }
         section(R.string.InuCallsSection) {
             toggle(InuConfig.CALL_CONFIRMATION, R.string.InuCallConfirmation)
+            toggle(InuConfig.CALL_HD_QUALITY, R.string.InuCallHdQuality, R.string.InuCallHdQualityInfo)
+            toggle(InuConfig.SCREEN_RECORDING, R.string.InuScreenRecording, R.string.InuScreenRecordingInfo, onChange = { page, _ -> page.refresh() })
+            choice(InuConfig.SCREEN_RECORD_QUALITY, R.string.InuScreenRecordQuality, listOf(R.string.InuScreenRecordQ720, R.string.InuScreenRecordQ1080, R.string.InuScreenRecordQNative), intArrayOf(0, 1, 2), visible = { InuConfig.SCREEN_RECORDING.value })
             toggle(InuConfig.HD_BLUETOOTH_CALL_AUDIO, R.string.InuHdBluetoothCallAudio, R.string.InuHdBluetoothCallAudioInfo)
             toggle(InuConfig.CALL_ROTATION, R.string.InuCallRotation, R.string.InuCallRotationInfo)
             toggle(InuConfig.DISABLE_CALL_PROXIMITY, R.string.InuDisableCallProximity, R.string.InuDisableCallProximityInfo)

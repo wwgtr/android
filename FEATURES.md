@@ -172,6 +172,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE282 | proxy settings from chat | active | chat menu entry that opens the proxy list (2026-12-06) |
 | FE283 | upload from link via github | active | five step setup inside the app (github device login, private repo with the worker, bot made through botfather, sealed secrets, test); a free runner downloads a direct link and the user's bot uploads it up to 2000 mb, then the app copies it into the chat it was asked from; chat menu and message menu entries, request log with retry (2026-12-06); a compose page before each upload sets the file name with the extension fixed and repeats collapsed, and an optional icon sent as the telegram thumbnail; the bot chat shows a live progress bar with download speed, remaining time and upload time; a cleanup button deletes finished runs and leftover icons on github (2026-12-06) |
 | FE284 | message details | active | message menu sheet with ids, chat and sender, dates, counters, reactions, forward and reply origin, text stats with language, and the full media record (name, size, mime, resolution, duration, bitrate, codec, sticker set, dc, ids, local path); tap a row to copy or copy all (2026-12-06) |
+| FE285 | hd calls | active | calls skip data saving, use the engine's own echo and noise cancelling, a higher voice bitrate ceiling for the legacy engine and 1080p camera capture; on by default (2026-12-06) |
+| FE286 | call screen recording | active | records the screen of a video call or live stream with the mixed call sound into the gallery, at 720p, 1080p or full resolution at 60 fps; group call menu or long press on the caller name, stops by itself when the call ends (2026-12-06) |
+| FE287 | quick protection | active | passcode page section with lock on leave, fingerprint unlock, the delete code and intruder photos; lock on leave switches on once when a passcode exists, and the fingerprint now works with any enrolled biometric (2026-12-06) |
 
 ### unlocks & restrictions
 
@@ -1129,6 +1132,9 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E476 | round-video-recorder | active | round video recorder resolution, frame rate, bitrate and controls |  |
 | E477 | reaction-premium-limit | active | local premium does not raise the server reaction limit |  |
 | E478 | ghost-live-anonymous | active | restore ghost mode controls and watch live streams and calls with ghost mode join-as and fallback rules |  |
+| E479 | fingerprint-any-biometric | active | show the passcode screen fingerprint button whenever any biometric can unlock |  |
+| E480 | call-hd-quality | active | route call data saving, echo and noise processing, server config and camera capture size through hd calls |  |
+| E481 | screen-recording | active | screen recording entry in the group call menu and on a long press of the caller name, projection result routed from launch activity |  |
 
 ### patches: inugram (549)
 

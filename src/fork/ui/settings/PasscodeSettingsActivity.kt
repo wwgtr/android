@@ -62,6 +62,16 @@ class PasscodeSettingsActivity : SettingsPageActivity() {
             )
         )
         items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuQuickProtect)))
+        items.add(UItem.asCheck(Q_LOCK_LEAVE, LocaleController.getString(R.string.InuLockOnLeave)).setChecked(desu.inugram.InuConfig.LOCK_ON_LEAVE.value))
+        items.add(UItem.asCheck(Q_FINGERPRINT, LocaleController.getString(R.string.InuQuickFingerprint)).setChecked(SharedConfig.useFingerprintLock))
+        items.add(UItem.asButton(Q_DURESS, R.drawable.msg_delete, LocaleController.getString(R.string.InuQuickDuress),
+            LocaleController.getString(if (desu.inugram.helpers.security.DuressHelper.hasCode()) R.string.InuQuickOn else R.string.InuQuickOff)))
+        items.add(UItem.asCheck(Q_INTRUDER, LocaleController.getString(R.string.InuIntruderSelfie)).setChecked(desu.inugram.InuConfig.INTRUDER_SELFIE.value))
+        items.add(UItem.asButton(Q_INTRUDER_LOG, R.drawable.msg_photos, LocaleController.getString(R.string.InuIntruderLog)))
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuQuickProtectInfo)))
+
         items.add(
             UItem.asCheck(SHOW_IN_SETTINGS, LocaleController.getString(R.string.InuPasscodeShowInSettings))
                 .setChecked(!PasscodeHelper.isSettingsHidden())
@@ -104,6 +114,24 @@ class PasscodeSettingsActivity : SettingsPageActivity() {
         }
         when (id) {
             OPEN_STOCK -> presentFragment(PasscodeActivity.determineOpenFragment())
+            Q_LOCK_LEAVE -> {
+                desu.inugram.InuConfig.LOCK_ON_LEAVE.value = !desu.inugram.InuConfig.LOCK_ON_LEAVE.value
+                (view as? TextCheckCell)?.isChecked = desu.inugram.InuConfig.LOCK_ON_LEAVE.value
+            }
+            Q_FINGERPRINT -> {
+                SharedConfig.useFingerprintLock = !SharedConfig.useFingerprintLock
+                SharedConfig.saveConfig()
+                (view as? TextCheckCell)?.isChecked = SharedConfig.useFingerprintLock
+                if (SharedConfig.useFingerprintLock && !desu.inugram.helpers.security.BiometricHelper.canAuthenticate()) {
+                    org.telegram.ui.Components.BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.InuQuickNoBiometric)).show()
+                }
+            }
+            Q_DURESS -> presentFragment(desu.inugram.ui.tools.DuressSettingsActivity())
+            Q_INTRUDER -> {
+                desu.inugram.InuConfig.INTRUDER_SELFIE.value = !desu.inugram.InuConfig.INTRUDER_SELFIE.value
+                (view as? TextCheckCell)?.isChecked = desu.inugram.InuConfig.INTRUDER_SELFIE.value
+            }
+            Q_INTRUDER_LOG -> presentFragment(desu.inugram.ui.tools.IntruderLogActivity())
             SHOW_IN_SETTINGS -> {
                 PasscodeHelper.setSettingsHidden(!PasscodeHelper.isSettingsHidden())
                 (view as? TextCheckCell)?.isChecked = !PasscodeHelper.isSettingsHidden()
@@ -207,6 +235,11 @@ class PasscodeSettingsActivity : SettingsPageActivity() {
         private val SHOW_IN_SETTINGS = InuUtils.generateId()
         private val SET_PANIC = InuUtils.generateId()
         private val REMOVE_PANIC = InuUtils.generateId()
+        private val Q_LOCK_LEAVE = InuUtils.generateId()
+        private val Q_FINGERPRINT = InuUtils.generateId()
+        private val Q_DURESS = InuUtils.generateId()
+        private val Q_INTRUDER = InuUtils.generateId()
+        private val Q_INTRUDER_LOG = InuUtils.generateId()
         private const val ACCOUNT_ROW_BASE = 10_000
     }
 }
