@@ -149,6 +149,9 @@ object ToolsSchema {
     }
 
     val PRIVACY_PLUS = schema("tools-privacy-plus", R.string.InuPrivacyPlus, R.drawable.msg_permissions) {
+        section(R.string.InuBlockedManager) {
+            link(R.string.InuBlockedManager, R.drawable.msg_block2, slug = "blocked-manager-open") { BlockedManagerActivity() }
+        }
         section(R.string.InuPrivacyPlus, R.string.InuPrivacyPlusFooter) {
             toggle(InuConfig.SECURE_WHOLE_APP, R.string.InuSecureWholeApp, R.string.InuSecureWholeAppInfo)
             toggle(InuConfig.SECURE_CHATS_ENABLED, R.string.InuSecureChats, R.string.InuSecureChatsInfo, visible = { !InuConfig.SECURE_WHOLE_APP.value }, onChange = { page, _ -> page.refresh() })

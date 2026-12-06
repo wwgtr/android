@@ -167,6 +167,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE277 | voice effects | active | echo, cave, helium, monster, man, woman, robot, noise and deep effects when turning audio or a recorded voice into a voice note (2026-12-06) |
 | FE278 | delete all saved gifs | active | one row removes every saved gif from the account, paced (2026-12-06) |
 | FE279 | members manager | active | group menu page that pages in all members, filters admins, bots, deleted, mutual, premium or no username, selects one, all or a range, then removes, adds to another group or copies ids (2026-12-06) |
+| FE280 | animated sticker to gif | active | message option that renders an animated sticker through the lottie engine into a transparent looping 30 fps gif in the gallery (2026-12-06) |
+| FE281 | blocked users manager | active | the whole blocked list with search by name, username or id, filters, one, all or range selection and paced unblock (2026-12-06) |
+| FE282 | proxy settings from chat | active | chat menu entry that opens the proxy list (2026-12-06) |
 
 ### unlocks & restrictions
 

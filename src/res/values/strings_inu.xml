@@ -3416,4 +3416,12 @@
     <string name="InuMembersRemoved">%1$d members removed</string>
     <string name="InuMembersAdded">Adding %1$d members</string>
     <string name="InuMembersNone">No members match this filter</string>
+    <string name="InuStickerGif">Save as GIF</string>
+    <string name="InuStickerGifSaved">GIF saved to the gallery</string>
+    <string name="InuStickerGifFailed">Could not make the GIF</string>
+    <string name="InuBlockedManager">Blocked users manager</string>
+    <string name="InuBlockedSearch">Search</string>
+    <string name="InuBlockedSearchHint">Name, username or ID</string>
+    <string name="InuBlockedUnblock">Unblock %1$d</string>
+    <string name="InuBlockedUnblocked">%1$d users unblocked</string>
 </resources>

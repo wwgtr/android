@@ -205,6 +205,7 @@ object ChatHelper {
     const val OPTION_LINKS = 548
     const val OPTION_COPY_FILENAME = 549
     const val OPTION_LANGUAGE = 550
+    const val OPTION_STICKER_GIF = 551
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -616,6 +617,11 @@ object ChatHelper {
                 items.add(LocaleController.formatString(R.string.InuCopyFileName, if (name.length > 28) name.take(25) + "…" else name))
                 options.add(OPTION_COPY_FILENAME)
                 icons.add(R.drawable.msg_copy)
+            }
+            if (desu.inugram.helpers.media.StickerGif.canSave(selectedObject)) {
+                items.add(LocaleController.getString(R.string.InuStickerGif))
+                options.add(OPTION_STICKER_GIF)
+                icons.add(R.drawable.msg_gif)
             }
             if (desu.inugram.helpers.chat.MessageTools.hasText(selectedObject)) {
                 items.add(LocaleController.getString(R.string.InuMessageLanguage))
@@ -1235,6 +1241,8 @@ object ChatHelper {
             OPTION_COPY_FILENAME -> desu.inugram.helpers.chat.MessageTools.copyFileName(activity, selectedObject)
 
             OPTION_LANGUAGE -> desu.inugram.helpers.chat.MessageTools.showLanguage(activity, selectedObject)
+
+            OPTION_STICKER_GIF -> desu.inugram.helpers.media.StickerGif.save(activity, selectedObject)
 
             OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
                 desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)

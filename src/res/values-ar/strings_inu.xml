@@ -3429,4 +3429,12 @@
     <string name="InuMembersRemoved">أُزيل %1$d عضو</string>
     <string name="InuMembersAdded">جاري إضافة %1$d عضو</string>
     <string name="InuMembersNone">لا يوجد أعضاء بهذا التصنيف</string>
+    <string name="InuStickerGif">حفظ كـ GIF</string>
+    <string name="InuStickerGifSaved">حُفظ GIF في المعرض</string>
+    <string name="InuStickerGifFailed">تعذّر إنشاء GIF</string>
+    <string name="InuBlockedManager">إدارة المحظورين</string>
+    <string name="InuBlockedSearch">بحث</string>
+    <string name="InuBlockedSearchHint">الاسم أو المعرّف أو الآيدي</string>
+    <string name="InuBlockedUnblock">إلغاء حظر %1$d</string>
+    <string name="InuBlockedUnblocked">أُلغي حظر %1$d مستخدم</string>
 </resources>
