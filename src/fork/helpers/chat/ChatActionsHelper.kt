@@ -148,6 +148,7 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_LOCAL_STATS, ChatMenuConfig.Item.CHAT_NOTE -> activity.dialogId != 0L
             ChatMenuConfig.Item.CHAT_SAVE_MEDIA -> notEncrypted
             ChatMenuConfig.Item.FIND_MEMBER_BY_ID -> activity.dialogId < 0 && activity.currentChat != null
+            ChatMenuConfig.Item.MEMBERS_MANAGER -> activity.dialogId < 0 && activity.currentChat?.let { !org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(it) } == true
             else -> true
         }
     }
@@ -599,6 +600,7 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_LOCAL_STATS.id -> activity.presentFragment(desu.inugram.ui.tools.ChatStatsActivity(activity.dialogId))
             ChatMenuConfig.Item.CHAT_SAVE_MEDIA.id -> desu.inugram.helpers.tools.ChatMediaSaver.start(activity)
             ChatMenuConfig.Item.FIND_MEMBER_BY_ID.id -> desu.inugram.helpers.chat.FindMemberById.prompt(activity)
+            ChatMenuConfig.Item.MEMBERS_MANAGER.id -> activity.presentFragment(desu.inugram.ui.settings.MembersManagerActivity(-activity.dialogId))
             ChatMenuConfig.Item.GO_TO_MESSAGE.id -> showGoToMessageDialog(activity)
             ChatMenuConfig.Item.DELETED_MESSAGES.id -> ArchiveChatHistory.open(activity, activity.dialogId, ArchiveChatHistory.KIND_DELETED)
             ChatMenuConfig.Item.EDITED_MESSAGES.id -> ArchiveChatHistory.open(activity, activity.dialogId, ArchiveChatHistory.KIND_EDITED)

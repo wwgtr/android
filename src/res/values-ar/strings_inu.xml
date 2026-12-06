@@ -3406,4 +3406,27 @@
     <string name="InuDeleteAllGifsConfirm">حذف كل المتحركات المحفوظة (%1$d) من حسابك؟</string>
     <string name="InuGifsDeleted">حُذفت %1$d متحركة</string>
     <string name="InuNoGifs">لا توجد متحركات محفوظة</string>
+    <string name="InuMembersManager">إدارة الأعضاء</string>
+    <string name="InuMembersAll">الكل</string>
+    <string name="InuMembersAdmins">المشرفون</string>
+    <string name="InuMembersBots">البوتات</string>
+    <string name="InuMembersDeleted">الحسابات المحذوفة</string>
+    <string name="InuMembersMutual">جهات الاتصال المشتركة</string>
+    <string name="InuMembersPremium">المشتركون في بريميوم</string>
+    <string name="InuMembersNoUsername">بدون معرّف</string>
+    <string name="InuMembersFilter">عرض</string>
+    <string name="InuMembersLoading">جاري تحميل الأعضاء… %1$d</string>
+    <string name="InuMembersCount">%1$d معروض من %2$d · %3$d محدد</string>
+    <string name="InuMembersSelectAll">تحديد كل المعروضين</string>
+    <string name="InuMembersRange">تحديد نطاق</string>
+    <string name="InuMembersRangeOn">اضغط على أول عضو وآخر عضو</string>
+    <string name="InuMembersClear">إلغاء التحديد</string>
+    <string name="InuMembersCopyIds">نسخ %1$d آيدي</string>
+    <string name="InuMembersAddTo">إضافة %1$d إلى مجموعة أخرى</string>
+    <string name="InuMembersRemove">إزالة %1$d من المجموعة</string>
+    <string name="InuMembersRemoveTitle">إزالة الأعضاء</string>
+    <string name="InuMembersRemoveConfirm">إزالة %1$d عضواً محدداً من هذه المجموعة؟</string>
+    <string name="InuMembersRemoved">أُزيل %1$d عضو</string>
+    <string name="InuMembersAdded">جاري إضافة %1$d عضو</string>
+    <string name="InuMembersNone">لا يوجد أعضاء بهذا التصنيف</string>
 </resources>

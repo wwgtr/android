@@ -3416,4 +3416,27 @@ Anche concedendoli, un plugin può comunque:</string>
     <string name="InuDeleteAllGifsConfirm">Remove all %1$d saved GIFs from your account?</string>
     <string name="InuGifsDeleted">%1$d GIFs removed</string>
     <string name="InuNoGifs">No saved GIFs</string>
+    <string name="InuMembersManager">Manage members</string>
+    <string name="InuMembersAll">All</string>
+    <string name="InuMembersAdmins">Admins</string>
+    <string name="InuMembersBots">Bots</string>
+    <string name="InuMembersDeleted">Deleted accounts</string>
+    <string name="InuMembersMutual">Mutual contacts</string>
+    <string name="InuMembersPremium">Premium</string>
+    <string name="InuMembersNoUsername">Without username</string>
+    <string name="InuMembersFilter">Show</string>
+    <string name="InuMembersLoading">Loading members… %1$d</string>
+    <string name="InuMembersCount">%1$d shown of %2$d · %3$d selected</string>
+    <string name="InuMembersSelectAll">Select all shown</string>
+    <string name="InuMembersRange">Select a range</string>
+    <string name="InuMembersRangeOn">Tap the first and last member</string>
+    <string name="InuMembersClear">Clear selection</string>
+    <string name="InuMembersCopyIds">Copy %1$d IDs</string>
+    <string name="InuMembersAddTo">Add %1$d to another group</string>
+    <string name="InuMembersRemove">Remove %1$d from the group</string>
+    <string name="InuMembersRemoveTitle">Remove members</string>
+    <string name="InuMembersRemoveConfirm">Remove %1$d selected members from this group?</string>
+    <string name="InuMembersRemoved">%1$d members removed</string>
+    <string name="InuMembersAdded">Adding %1$d members</string>
+    <string name="InuMembersNone">No members match this filter</string>
 </resources>

@@ -196,7 +196,8 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
         CHAT_NOTE("chat_note", R.string.InuUserNote, R.drawable.msg_edit),
         CHAT_LOCAL_STATS("chat_local_stats", R.string.InuChatStats, R.drawable.msg_stats),
         CHAT_SAVE_MEDIA("chat_save_media", R.string.InuSaveChatMedia, R.drawable.msg_download),
-        FIND_MEMBER_BY_ID("find_member_by_id", R.string.InuFindMemberById, R.drawable.msg_search);
+        FIND_MEMBER_BY_ID("find_member_by_id", R.string.InuFindMemberById, R.drawable.msg_search),
+        MEMBERS_MANAGER("members_manager", R.string.InuMembersManager, R.drawable.msg_groups);
 
         // entiny: fork-owned entries get an id from their position, no ACTION_* constant to keep in sync
         constructor(key: String, labelRes: Int, iconRes: Int) : this(key, emptyList(), labelRes, iconRes)
@@ -208,7 +209,7 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
             get() = when (this) {
                 CLEAR_DELETED, TYPING_SPOOF, REGEX_CHAT_FILTERS, DELETED_MESSAGES, EDITED_MESSAGES,
                 GHOST_MODE, CHAT_LOCAL_NAME, CHAT_MARK_READ, SHOW_HIDDEN_MESSAGES,
-                CHAT_NOTE, CHAT_LOCAL_STATS, CHAT_SAVE_MEDIA, FIND_MEMBER_BY_ID -> true
+                CHAT_NOTE, CHAT_LOCAL_STATS, CHAT_SAVE_MEDIA, FIND_MEMBER_BY_ID, MEMBERS_MANAGER -> true
                 else -> false
             }
 
@@ -225,6 +226,7 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
                 CHAT_LOCAL_STATS -> InuConfig.CHAT_STATS.value
                 CHAT_SAVE_MEDIA -> InuConfig.SAVE_CHAT_MEDIA.value
                 FIND_MEMBER_BY_ID -> InuConfig.FIND_MEMBER_BY_ID.value
+                MEMBERS_MANAGER -> InuConfig.FIND_MEMBER_BY_ID.value
                 else -> true
             }
 

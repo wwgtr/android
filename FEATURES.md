@@ -166,6 +166,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE276 | message tools | active | links in message with copy one or all, copy the attached file name from the menu, and the detected language of the text (2026-12-06) |
 | FE277 | voice effects | active | echo, cave, helium, monster, man, woman, robot, noise and deep effects when turning audio or a recorded voice into a voice note (2026-12-06) |
 | FE278 | delete all saved gifs | active | one row removes every saved gif from the account, paced (2026-12-06) |
+| FE279 | members manager | active | group menu page that pages in all members, filters admins, bots, deleted, mutual, premium or no username, selects one, all or a range, then removes, adds to another group or copies ids (2026-12-06) |
 
 ### unlocks & restrictions
 
