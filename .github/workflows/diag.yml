@@ -5,55 +5,17 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 20
     steps:
-      - name: Tools
-        run: |
-          pip install -q -U "yt-dlp[default]" bgutil-ytdlp-pot-provider 2>&1 | tail -2
-          curl -fsSL https://deno.land/install.sh | sh -s -- -y > /tmp/deno.log 2>&1 || tail -3 /tmp/deno.log
-          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-          "$HOME/.deno/bin/deno" --version | head -1 || echo "NO DENO"
-          docker run -d --name pot -p 4416:4416 brainicism/bgutil-ytdlp-pot-provider > /dev/null && echo pot started
-      - name: WARP
-        run: |
-          cd "$RUNNER_TEMP"
-          asset() { curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$1/releases/latest" | python3 -c "import json,sys;print(next(a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if '$2' in a['name']))"; }
-          curl -sfL -o wgcf "$(asset ViRb3/wgcf linux_amd64)" && chmod +x wgcf
-          curl -sfL -o wp.tgz "$(asset windtf/wireproxy linux_amd64.tar.gz)" && tar xzf wp.tgz wireproxy && chmod +x wireproxy
-          ./wgcf register --accept-tos > /dev/null 2>&1; ./wgcf generate > /dev/null 2>&1
-          { cat wgcf-profile.conf; printf '\n[Socks5]\nBindAddress = 127.0.0.1:40000\n'; } > wp.conf
-          nohup ./wireproxy -c wp.conf > wireproxy.log 2>&1 &
-          sleep 6
-          curl -s --max-time 10 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace | grep -E "warp=" || echo WARP-FAIL
-      - name: YouTube
-        run: |
-          deno --version | head -1 || echo "no deno on PATH"
-          P="--proxy socks5://127.0.0.1:40000"
-          YT=https://www.youtube.com/watch?v=YjGXduyiOeM
-          echo "== formats via warp (top lines)"
-          timeout 120 yt-dlp --no-warnings $P -F "$YT" 2>&1 | grep -E "^(1[0-9]{2}|2[0-9]{2}|3[0-9]{2}|18|22|ERROR)" | awk '{print $1,$2,$3,$4}' | tail -15
-          echo "== -J flat via warp"
-          timeout 120 yt-dlp --no-warnings $P -J --flat-playlist --no-playlist "$YT" 2>&1 | python3 -c "import json,sys;d=json.load(sys.stdin);print('title ok', len(d.get('formats') or []), 'formats, max h', max([f.get('height') or 0 for f in d.get('formats') or []]))" 2>&1 | tail -1
-          echo "== real download <=1080 via warp"
-          mkdir -p /tmp/o && cd /tmp/o
-          timeout 300 yt-dlp --no-warnings $P -f "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b" -S "vcodec:h264,res,acodec:m4a" --merge-output-format mp4 --downloader aria2c --downloader-args "aria2c:-x 16 -s 16 -k 1M" -o "a.%(ext)s" "$YT" 2>&1 | tail -2
-          ls -la /tmp/o; ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 /tmp/o/a.mp4 2>/dev/null
-          rm -f /tmp/o/*
-          echo "== real download native downloader via warp"
-          timeout 300 yt-dlp --no-warnings $P -f "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b" -S "vcodec:h264,res,acodec:m4a" --merge-output-format mp4 --concurrent-fragments 8 -o "b.%(ext)s" "$YT" 2>&1 | tail -2
-          ls -la /tmp/o; ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 /tmp/o/b.mp4 2>/dev/null
-          echo "== download via warp, media direct (no proxy for googlevideo) not possible; skip"
-          echo "== audio mp3 via warp"
-          timeout 300 yt-dlp --no-warnings $P -f ba/b -x --audio-format mp3 -o "c.%(ext)s" "$YT" 2>&1 | tail -1; ls -la /tmp/o | grep c.mp3
       - name: TikTok and Instagram
+        continue-on-error: true
         run: |
-          P="--proxy socks5://127.0.0.1:40000"
-          t() { label="$1"; shift; out=$(timeout 120 yt-dlp --no-warnings -q --simulate --print "%(title).30s | %(format_id)s %(height)sp" "$@" 2>&1 | tail -1); echo "[$label] ${out:0:200}"; }
-          for u in "https://www.tiktok.com/@patroxofficial/video/6742501081818877190" "https://www.tiktok.com/@barudakhb_/video/6984138651336838402" "https://www.tiktok.com/@pokemonlife22/video/7059698374567611694" "https://www.tiktok.com/@moxypatch/video/7206382937372134662" "https://vm.tiktok.com/ZMYyBBMbC/"; do
-            t tt-direct "$u"; t tt-warp $P "$u"
+          set +e
+          pip install -q -U "yt-dlp[default]" 2>&1 | tail -1
+          t() { label="$1"; shift; out=$(timeout 90 yt-dlp --no-warnings -q --simulate --print "%(title).25s | %(format_id)s %(height)sp" "$@" 2>&1 | tail -1); echo "[$label] ${out:0:180}"; }
+          for u in "https://www.tiktok.com/@patroxofficial/video/6742501081818877190" "https://www.tiktok.com/@barudakhb_/video/6984138651336838402" "https://www.tiktok.com/@pokemonlife22/video/7059698374567611694" "https://www.tiktok.com/@moxypatch/video/7206382937372134662"; do
+            t tt "$u"
           done
           for u in "https://www.instagram.com/reel/Chunk8-jurw/" "https://www.instagram.com/p/BQ0eAlwhDrw/" "https://www.instagram.com/reel/CDUMkliABpa/" "https://www.instagram.com/reels/Cop84x6u7CP/"; do
-            t ig-direct "$u"; t ig-warp $P "$u"
+            t ig "$u"
           done
