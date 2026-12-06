@@ -1,0 +1,61 @@
+name: yt diag
+on:
+  push:
+    branches: [diag-yt]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tools
+        run: |
+          pip install -q -U "yt-dlp[default]" bgutil-ytdlp-pot-provider 2>&1 | tail -2
+          yt-dlp --version
+          curl -fsSL https://deno.land/install.sh | sh -s -- -y > /dev/null 2>&1 && echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+          docker run -d --name pot -p 4416:4416 brainicism/bgutil-ytdlp-pot-provider > /dev/null && echo pot started
+          which ffmpeg aria2c 7z || true
+      - name: WARP
+        run: |
+          cd "$RUNNER_TEMP"
+          asset() { curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$1/releases/latest" | python3 -c "import json,sys;print(next(a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if '$2' in a['name']))"; }
+          echo "wgcf: $(asset ViRb3/wgcf linux_amd64)"
+          echo "wireproxy: $(asset whyvl/wireproxy linux_amd64.tar.gz || asset pufferffish/wireproxy linux_amd64.tar.gz)"
+          curl -sfL -o wgcf "$(asset ViRb3/wgcf linux_amd64)" && chmod +x wgcf
+          curl -sfL -o wp.tgz "$(asset whyvl/wireproxy linux_amd64.tar.gz)" || curl -sfL -o wp.tgz "$(asset pufferffish/wireproxy linux_amd64.tar.gz)"
+          tar xzf wp.tgz wireproxy && chmod +x wireproxy
+          ./wgcf register --accept-tos 2>&1 | tail -2
+          ./wgcf generate 2>&1 | tail -1
+          { cat wgcf-profile.conf; printf '\n[Socks5]\nBindAddress = 127.0.0.1:40000\n'; } > wp.conf
+          nohup ./wireproxy -c wp.conf > wireproxy.log 2>&1 &
+          sleep 6
+          curl -s --max-time 10 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace | grep -E "warp|ip=" || { echo WARP-FAIL; tail -5 wireproxy.log; }
+          curl -s --max-time 10 https://www.cloudflare.com/cdn-cgi/trace | grep -E "warp|ip="
+      - name: Matrix
+        run: |
+          t() {
+            label="$1"; shift
+            out=$(timeout 120 yt-dlp --no-warnings --ignore-config -q --simulate --print "%(title).40s | %(format_id)s %(height)sp" "$@" 2>&1 | tail -1)
+            echo "[$label] ${out:0:220}"
+          }
+          YT=https://www.youtube.com/watch?v=YjGXduyiOeM
+          P="--proxy socks5://127.0.0.1:40000"
+          t yt-direct "$YT"
+          t yt-warp $P "$YT"
+          for c in default tv web_safari mweb android_vr web_embedded ios tv_simply; do
+            t "yt-direct-$c" --extractor-args "youtube:player_client=$c" "$YT"
+            t "yt-warp-$c" $P --extractor-args "youtube:player_client=$c" "$YT"
+          done
+          TT=https://www.tiktok.com/@leenabhushan/video/6748451240264420610
+          t tt-direct "$TT"; t tt-warp $P "$TT"
+          IG=https://www.instagram.com/reel/C2ZQ1d2tq7S/
+          t ig-direct "$IG"; t ig-warp $P "$IG"
+          IG2=https://www.instagram.com/p/aye83DjauH/
+          t ig2-direct "$IG2"; t ig2-warp $P "$IG2"
+          X=https://x.com/NASA/status/1700580187497476367
+          t x-direct "$X"
+          FB=https://www.facebook.com/watch/?v=10153231379946729
+          t fb-direct "$FB"
+          SC=https://soundcloud.com/ethmusic/lostin-powers-she-so-heavy
+          t sc-direct "$SC"
