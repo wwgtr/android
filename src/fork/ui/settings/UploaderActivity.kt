@@ -7,6 +7,7 @@ import desu.inugram.helpers.InuUtils
 import desu.inugram.helpers.uploader.GitHubApi
 import desu.inugram.helpers.uploader.SecretSealer
 import desu.inugram.helpers.uploader.UploaderHelper
+import desu.inugram.helpers.uploader.UploaderPrompt
 import desu.inugram.helpers.uploader.UploaderStore
 import desu.inugram.ui.showInputDialog
 import org.telegram.messenger.AndroidUtilities
