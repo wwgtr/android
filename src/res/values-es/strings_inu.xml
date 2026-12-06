@@ -256,10 +256,15 @@
     <string name="InuBackgroundServiceHideNotification">Ocultar notificación del servicio</string>
     <string name="InuBackgroundServiceHideNotificationInfo">Abre los ajustes del sistema para esta notificación. Si la desactivas, se oculta mientras el servicio sigue funcionando.</string>
     <string name="InuBackgroundServiceInfo">Mantiene la app conectada en segundo plano para que las notificaciones lleguen a tiempo.</string>
+    <string name="InuBackupArchiveLimitsApply">Aplicar límites</string>
+    <string name="InuBackupArchiveLimitsKeep">Mantener actuales</string>
+    <string name="InuBackupArchiveLimitsMessage">Esta copia establece límites más estrictos para el archivo:\n\n%1$s\n\nLos mensajes o archivos multimedia archivados más antiguos podrían eliminarse de forma permanente en la próxima limpieza.</string>
+    <string name="InuBackupArchiveLimitsTitle">Límites de archivo más estrictos</string>
     <string name="InuBackupExport">Exportar ajustes</string>
     <string name="InuBackupExportError">No se pudieron exportar los ajustes: %1$s</string>
     <string name="InuBackupImport">Importar ajustes</string>
     <string name="InuBackupImportBadFormat">El archivo no es una copia de ajustes válida</string>
+    <string name="InuBackupImportFailed">No se pudieron importar los ajustes</string>
     <string name="InuBackupImportNoChanges">Este archivo coincide con tus ajustes actuales</string>
     <string name="InuBackupImportSheetApply">Sí, aplicar</string>
     <string name="InuBackupImportSheetCancel">No, dejar como está</string>
@@ -270,12 +275,23 @@
         <item quantity="other">Se aplicarán **%1$d** cambios a los ajustes actuales.</item>
     </plurals>
     <string name="InuBackupImportSheetReplace">Reemplazar todos los ajustes</string>
+    <plurals name="InuBackupImportSheetReplaceChanges">
+        <item quantity="one">Reemplazar todos los ajustes afectará a **%1$d** ajuste.</item>
+        <item quantity="few">Reemplazar todos los ajustes afectará a **%1$d** ajustes.</item>
+        <item quantity="many">Reemplazar todos los ajustes afectará a **%1$d** ajustes.</item>
+        <item quantity="other">Reemplazar todos los ajustes afectará a **%1$d** ajustes.</item>
+    </plurals>
+    <plurals name="InuBackupImportSheetReplaceOnly">
+        <item quantity="one">No hay valores distintos para combinar. Reemplazar todos los ajustes restablecerá **%1$d** ajuste a su valor predeterminado.</item>
+        <item quantity="few">No hay valores distintos para combinar. Reemplazar todos los ajustes restablecerá **%1$d** ajustes a sus valores predeterminados.</item>
+        <item quantity="many">No hay valores distintos para combinar. Reemplazar todos los ajustes restablecerá **%1$d** ajustes a sus valores predeterminados.</item>
+        <item quantity="other">No hay valores distintos para combinar. Reemplazar todos los ajustes restablecerá **%1$d** ajustes a sus valores predeterminados.</item>
+    </plurals>
     <string name="InuBackupImportSheetTitle">¿Seguro que quieres aplicar estos ajustes?</string>
     <string name="InuBackupImportSuccess">Se importaron %1$d ajustes</string>
     <string name="InuBackupReset">Restablecer ajustes</string>
-    <string name="InuBackupResetConfirm">Todos los ajustes de entinyGram volverán a sus valores predeterminados. Tus chats, cuentas y los ajustes propios de Telegram no cambian.
-
-Esta acción no se puede deshacer.</string>
+    <string name="InuBackupResetConfirm">Todos los ajustes de entinyGram (incluido el traductor activo) volverán a sus valores predeterminados. Tus chats, cuentas, claves API guardadas, proveedores de IA y asignaciones de roles, puerta de enlace de UnifiedPush, códigos de acceso, proxies y ajustes de sincronización en la nube permanecerán intactos.\n\nEsta acción no se puede deshacer.</string>
+    <string name="InuBackupResetFailed">No se pudieron restablecer los ajustes</string>
     <string name="InuBackupResetNoChanges">Los ajustes ya están en sus valores predeterminados</string>
     <string name="InuBackupResetSuccess">Se restablecieron %1$d ajustes</string>
     <string name="InuBackupSettings">Copia y restablecimiento</string>
@@ -360,7 +376,14 @@ Esta acción no se puede deshacer.</string>
     <string name="InuCacheLogsCategory">Registros e informes de fallos</string>
     <string name="InuCacheManagement">Gestión de caché</string>
     <string name="InuCacheManagementInfo">Los fijados, las carpetas, la lista blanca del Modo Fantasma y la lista de presencia son configuración, no caché: aquí no se tocan.</string>
-    <string name="InuCacheMediaCategory">Archivos multimedia guardados</string>
+    <string name="InuCacheMediaCategory">Archivos adjuntos guardados</string>
+    <string name="InuArchiveMediaCounting">Calculando…</string>
+    <string name="InuArchiveMediaNoAccess">Sin acceso</string>
+    <string name="InuArchiveMediaPartialAccess">%1$s (algunas carpetas son inaccesibles)</string>
+    <string name="InuArchiveMediaSpaceOffer">Los archivos adjuntos guardados de esta cuenta ocupan %1$s. Revísalos o selecciona archivos para liberar espacio.</string>
+    <string name="InuArchiveMediaReview">Revisar</string>
+    <string name="InuArchiveMediaFreeSpace">Liberar espacio</string>
+    <string name="InuArchiveMediaLater">Más tarde</string>
     <string name="InuCachePillsCategory">Datos de la pila de píldoras</string>
     <string name="InuCachePresenceCategory">Registros de presencia</string>
     <string name="InuCacheRecentCategory">Chats recientes</string>
@@ -1947,11 +1970,12 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuProfilePhotosSelected">Seleccionadas: %1$d</string>
     <string name="InuProfilePreferMediaTab">Preferir la pestaña «Multimedia»</string>
     <string name="InuProfileRegDate">Fecha de registro</string>
-    <string name="InuProfileRegDateCopied">Fecha de registro y DC copiados</string>
+    <string name="InuProfileRegDateCopied">Fecha de registro copiada</string>
     <string name="InuProfileSettingsRowsItems">Filas</string>
     <string name="InuProfileSettingsRowsOrder">Orden de pantalla de ajustes</string>
     <string name="InuProfileSettingsRowsOrderInfo">Reordena u oculta las filas de la pantalla de ajustes. Arrastra para mover, activa el interruptor para ocultar.</string>
     <string name="InuProfileSettingsRowsReset">Restablecer valores predeterminados</string>
+    <string name="InuProtectedChatsMenuHint">Activa las acciones en chats protegidos: %1$s → %2$s → %3$s.</string>
     <plurals name="InuProxyImported">
         <item quantity="one">%1$d proxy importado</item>
         <item quantity="other">%1$d proxies importados</item>
@@ -2165,6 +2189,8 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuSelectionProcessTextInfo">Muestra las acciones de otras aplicaciones en el menú de selección de texto de mensajes</string>
     <string name="InuSelectionProcessTextItems">Acciones</string>
     <string name="InuSelectionProcessTextReset">Restablecer valores predeterminados</string>
+    <string name="InuSelectionTopNoQuote">Botón sin cita junto a Reenviar</string>
+    <string name="InuSelectionTopNoQuoteInfo">Añade un botón de reenviar sin cita junto a Reenviar en la parte superior al seleccionar mensajes</string>
     <string name="InuSelectRange">Seleccionar rango</string>
     <string name="InuSelfDestructKeep">Conservar</string>
     <string name="InuSelfDestructMedia">Multimedia autodestructiva</string>

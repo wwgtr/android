@@ -1,0 +1,99 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 0e56e1896a..fe09d9884a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -4752,6 +4752,7 @@ public class MessagesController extends BaseController implements NotificationCe
+             return false;
+         }
+         desu.inugram.helpers.LocalPremiumHelper.applyToSelfUser(user, currentAccount);
++        desu.inugram.helpers.badges.BadgeRegistry.applyTo(user);
+         fromCache = fromCache && user.id / 1000 != 333 && user.id != 777000;
+         TLRPC.User oldUser = users.get(user.id);
+         if (oldUser == user && !force) {
+@@ -4907,6 +4908,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         if (chat == null) {
+             return;
+         }
++        desu.inugram.helpers.badges.BadgeRegistry.applyTo(chat);
+         TLRPC.Chat oldChat = chats.get(chat.id);
+         if (oldChat == chat) {
+             return;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedEmojiDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedEmojiDrawable.java
+index 21d6ab6c05..e076d907a9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedEmojiDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/AnimatedEmojiDrawable.java
+@@ -1285,6 +1285,9 @@ public class AnimatedEmojiDrawable extends Drawable {
+                     if (((AnimatedEmojiDrawable) drawables[0]).imageReceiver != null) {
+                         ((AnimatedEmojiDrawable) drawables[0]).imageReceiver.setRoundRadius(dp(4));
+                     }
++                    if (cacheType == CACHE_TYPE_EMOJI_STATUS && desu.inugram.helpers.badges.BadgeRegistry.isBadgeEmoji(((AnimatedEmojiDrawable) drawables[0]).getDocumentId())) {
++                        canvas.scale(1.18f, 1.18f, bounds.centerX(), bounds.centerY());
++                    }
+                     if (progress < 1) {
+                         float scale = overshootInterpolator.getInterpolation(progress);
+                         canvas.scale(scale, scale, bounds.centerX(), bounds.centerY());
+@@ -1564,4 +1567,4 @@ public class AnimatedEmojiDrawable extends Drawable {
+             }
+         }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index cce673ec08..d8ab927433 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3013,7 +3013,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+         }
+         Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
+         statusDrawableGiftId = null;
+-        if (emojiStatusId != null) {
++        if (emojiStatusId != null && !desu.inugram.InuConfig.HIDE_PREMIUM_BADGE.getValue()) {
+             final boolean isCollectible = user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible;
+             statusDrawable.set(emojiStatusId, animated);
+             statusDrawable.setParticles(isCollectible, animated);
+@@ -3028,7 +3028,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 showSelectStatusDialog();
+             });
+             SelectAnimatedEmojiDialog.preload(currentAccount);
+-        } else if (user != null && MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
++        } else if (user != null && MessagesController.getInstance(currentAccount).isPremiumUser(user) && !desu.inugram.InuConfig.HIDE_PREMIUM_BADGE.getValue()) {
+             if (premiumStar == null) {
+                 premiumStar = getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate();
+                 premiumStar = new AnimatedEmojiDrawable.WrapSizeDrawable(premiumStar, dp(18), dp(18)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index c876d875cd..31f9c8f43c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -12097,8 +12097,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (leftIcon == null && currentEncryptedChat == null && user.bot_verification_icon != 0) {
+                     nameTextView.setLeftDrawableOutside(true);
+                     leftIcon = getBotVerificationDrawable(user.bot_verification_icon, false);
++                    if (desu.inugram.helpers.badges.BadgeRegistry.hasBadge(user.id)) {
++                        final long inu_userId = user.id;
++                        nameTextView.setLeftDrawableOnClick(v -> desu.inugram.helpers.badges.BadgeRegistry.showInfoBulletin(ProfileActivity.this, inu_userId));
++                    } else {
++                        nameTextView.setLeftDrawableOnClick(null);
++                    }
+                 } else {
+                     nameTextView.setLeftDrawableOutside(false);
++                    nameTextView.setLeftDrawableOnClick(null);
+                 }
+                 nameTextView.setLeftDrawable(leftIcon);
+                 if (rightIconIsStatus || rightIconIsPremium) {
+@@ -12371,8 +12378,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 if (chat.bot_verification_icon != 0) {
+                     nameTextView.setLeftDrawableOutside(true);
+                     nameTextView.setLeftDrawable(getBotVerificationDrawable(chat.bot_verification_icon, false));
++                    if (desu.inugram.helpers.badges.BadgeRegistry.hasBadge(-chat.id)) {
++                        final long inu_chatId = -chat.id;
++                        nameTextView.setLeftDrawableOnClick(v -> desu.inugram.helpers.badges.BadgeRegistry.showInfoBulletin(ProfileActivity.this, inu_chatId));
++                    } else {
++                        nameTextView.setLeftDrawableOnClick(null);
++                    }
+                 } else {
+                     nameTextView.setLeftDrawable(null);
++                    nameTextView.setLeftDrawableOnClick(null);
+                 }
+                 profileStatusText = appendCommunityHiddenRow(profileStatusString);
+                 photoDescriptionText = null;

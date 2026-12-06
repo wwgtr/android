@@ -1,5 +1,6 @@
 package desu.inugram.helpers
 
+import desu.inugram.InuHooks
 import desu.inugram.helpers.archive.ArchiveStore
 import desu.inugram.InuConfig
 import desu.inugram.helpers.archive.ArchiveCache
@@ -13,6 +14,7 @@ import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLoader
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.MessagesStorage
+import org.telegram.messenger.UserConfig
 import java.io.File
 
 object CacheStatsHelper {
@@ -20,48 +22,63 @@ object CacheStatsHelper {
 
     data class Stat(val kind: Kind, val count: Int, val size: Long)
 
-    fun load(account: Int, onResult: (List<Stat>) -> Unit) {
-        val storage = MessagesStorage.getInstance(account) ?: return
+    internal class Snapshot(val stats: List<Stat>, val media: ArchiveMediaHelper.SavedUsage)
+
+    internal fun load(account: Int, onResult: (Snapshot?) -> Unit) {
+        val generation = InuHooks.slotGeneration(account)
+        val userId = UserConfig.getInstance(account).clientUserId
+        fun scan(rows: List<Stat>, paths: List<String>) {
+            ArchiveMediaHelper.postMediaWork {
+                val media = ArchiveMediaHelper.scanSavedUsage(userId, paths)
+                val aggregate = Stat(Kind.MEDIA, media.accounts.values.sumOf { it.count }, media.accounts.values.sumOf { it.bytes })
+                AndroidUtilities.runOnUIThread {
+                    val current = InuHooks.isCurrentSlot(account, generation) &&
+                        UserConfig.getInstance(account).clientUserId == userId
+                    onResult(if (current) Snapshot(rows + aggregate, media) else null)
+                }
+            }
+        }
+        val storage = MessagesStorage.getInstance(account)
+        if (storage == null) {
+            scan(emptyList(), emptyList())
+            return
+        }
         storage.storageQueue.postRunnable {
-            val db = storage.database ?: return@postRunnable
-            val deleted = InuDatabaseHelper.getTableStat(db, "inu_deleted_messages", "text", 250L)
-            val edits = InuDatabaseHelper.getTableStat(db, "inu_edit_history", "text", 150L)
-            val recent = InuDatabaseHelper.getTableStat(db, "inu_recent_dialogs", null, 16L)
-            val presence = InuDatabaseHelper.getTableStat(db, "inu_presence_logs", "status_type", 24L)
-            val media = ArchiveMediaHelper.savedMediaFiles(account, db)
-            val temp = tempDirs().flatMap(::filesIn)
-            val logs = logFiles()
-            val pills = listOf(InuConfig.PILL_STACK_RATE_CACHE.value, InuConfig.PILL_STACK_GOLD_CACHE.value).filter { it.isNotEmpty() }
-            val stats = listOf(
-                Stat(Kind.DELETED, deleted.count, deleted.estimatedSize),
-                Stat(Kind.EDITS, edits.count, edits.estimatedSize),
-                Stat(Kind.MEDIA, media.size, media.sumOf { it.length() }),
-                Stat(Kind.PRESENCE, presence.count, presence.estimatedSize),
-                Stat(Kind.RECENT, recent.count, recent.estimatedSize),
-                Stat(Kind.PILLS, pills.size, pills.sumOf { it.length.toLong() }),
-                Stat(Kind.TEMP, temp.size, temp.sumOf { it.length() }),
-                Stat(Kind.LOGS, logs.size, logs.sumOf { it.length() }),
-            )
-            AndroidUtilities.runOnUIThread { onResult(stats) }
+            val db = storage.database
+            if (db == null || !InuHooks.isCurrentSlot(account, generation)) {
+                scan(emptyList(), emptyList())
+                return@postRunnable
+            }
+            val paths = runCatching { ArchiveStore.savedMediaPaths(db) }.onFailure { FileLog.e(it) }.getOrDefault(emptyList())
+            val rows = runCatching {
+                val deleted = InuDatabaseHelper.getTableStat(db, "inu_deleted_messages", "text", 250L)
+                val edits = InuDatabaseHelper.getTableStat(db, "inu_edit_history", "text", 150L)
+                val recent = InuDatabaseHelper.getTableStat(db, "inu_recent_dialogs", null, 16L)
+                val presence = InuDatabaseHelper.getTableStat(db, "inu_presence_logs", "status_type", 24L)
+                val temp = tempDirs().flatMap(::filesIn)
+                val logs = logFiles()
+                val pills = listOf(InuConfig.PILL_STACK_RATE_CACHE.value, InuConfig.PILL_STACK_GOLD_CACHE.value).filter { it.isNotEmpty() }
+                listOf(
+                    Stat(Kind.DELETED, deleted.count, deleted.estimatedSize),
+                    Stat(Kind.EDITS, edits.count, edits.estimatedSize),
+                    Stat(Kind.PRESENCE, presence.count, presence.estimatedSize),
+                    Stat(Kind.RECENT, recent.count, recent.estimatedSize),
+                    Stat(Kind.PILLS, pills.size, pills.sumOf { it.length.toLong() }),
+                    Stat(Kind.TEMP, temp.size, temp.sumOf { it.length() }),
+                    Stat(Kind.LOGS, logs.size, logs.sumOf { it.length() }),
+                )
+            }.onFailure { FileLog.e(it) }.getOrDefault(emptyList())
+            scan(rows, paths)
         }
     }
 
-    fun clear(account: Int, kind: Kind, onDone: Runnable) {
+    fun clear(account: Int, kind: Kind, onDone: (Boolean) -> Unit) {
         when (kind) {
             Kind.DELETED -> ArchiveCache.clearCache(account, null, true, onDone)
             Kind.EDITS -> ArchiveCache.clearEditHistory(account, onDone)
-            Kind.MEDIA -> onStorage(account, onDone) {
-                val files = ArchiveMediaHelper.savedMediaFiles(account, it)
-                ArchiveStore.detachSavedMedia(it)
-                desu.inugram.helpers.archive.KeptMedia.release(account, it)
-                files.forEach(ArchiveMediaHelper::deleteSavedMediaFile)
-                ArchiveCache.invalidateMediaCache(account)
-            }
+            Kind.MEDIA -> onDone(false)
             Kind.PRESENCE -> PresenceHelper.clearLogs(account, null, onDone)
-            Kind.RECENT -> {
-                RecentChatsHelper.clearRecentDialogs(account)
-                onDone.run()
-            }
+            Kind.RECENT -> RecentChatsHelper.clearRecentDialogs(account, onDone)
             Kind.PILLS -> {
                 InuConfig.PILL_STACK_RATE_CACHE.value = ""
                 InuConfig.PILL_STACK_RATE_CACHE_TIME.value = 0L
@@ -69,7 +86,7 @@ object CacheStatsHelper {
                 InuConfig.PILL_STACK_GOLD_CACHE_TIME.value = 0L
                 ExchangeRates.clearCache()
                 GoldPrice.clearCache()
-                onDone.run()
+                onDone(true)
             }
             Kind.TEMP -> onFiles(onDone) { tempDirs().flatMap(::filesIn).forEach { runCatching { it.delete() } } }
             Kind.LOGS -> onFiles(onDone) {
@@ -79,18 +96,10 @@ object CacheStatsHelper {
         }
     }
 
-    private fun onStorage(account: Int, onDone: Runnable, block: (org.telegram.SQLite.SQLiteDatabase) -> Unit) {
-        val storage = MessagesStorage.getInstance(account) ?: return
-        storage.storageQueue.postRunnable {
-            storage.database?.let(block)
-            AndroidUtilities.runOnUIThread(onDone)
-        }
-    }
-
-    private fun onFiles(onDone: Runnable, block: () -> Unit) {
+    private fun onFiles(onDone: (Boolean) -> Unit, block: () -> Unit) {
         Thread {
-            block()
-            AndroidUtilities.runOnUIThread(onDone)
+            val result = runCatching(block).onFailure { FileLog.e(it) }
+            AndroidUtilities.runOnUIThread { onDone(result.isSuccess) }
         }.start()
     }
 

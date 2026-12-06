@@ -255,10 +255,15 @@
     <string name="InuBackgroundServiceHideNotification">پنهان کردن اعلان سرویس</string>
     <string name="InuBackgroundServiceHideNotificationInfo">تنظیمات سیستم این اعلان را باز می‌کند. خاموش کردن آن، اعلان را پنهان می‌کند و سرویس به کار خود ادامه می‌دهد.</string>
     <string name="InuBackgroundServiceInfo">برنامه را در پس‌زمینه متصل نگه می‌دارد تا اعلان‌ها به‌موقع برسند، حتی بدون سرویس‌های گوگل.</string>
+    <string name="InuBackupArchiveLimitsApply">اعمال محدودیت‌ها</string>
+    <string name="InuBackupArchiveLimitsKeep">حفظ فعلی</string>
+    <string name="InuBackupArchiveLimitsMessage">این نسخه پشتیبان محدودیت‌های سخت‌گیرانه‌تری برای بایگانی تنظیم می‌کند:\n\n%1$s\n\nپیام‌ها یا رسانه‌های بایگانی‌شده قدیمی‌تر ممکن است در پاک‌سازی بعدی برای همیشه حذف شوند.</string>
+    <string name="InuBackupArchiveLimitsTitle">محدودیت‌های سخت‌گیرانه‌تر بایگانی</string>
     <string name="InuBackupExport">صادر کردن تنظیمات</string>
     <string name="InuBackupExportError">صادر کردن تنظیمات ناموفق بود: %1$s</string>
     <string name="InuBackupImport">وارد کردن تنظیمات</string>
     <string name="InuBackupImportBadFormat">این فایل پشتیبان معتبر تنظیمات نیست</string>
+    <string name="InuBackupImportFailed">وارد کردن تنظیمات ناموفق بود</string>
     <string name="InuBackupImportNoChanges">این فایل با تنظیمات فعلی شما یکی است</string>
     <string name="InuBackupImportSheetApply">بله، اعمال کن</string>
     <string name="InuBackupImportSheetCancel">نه، همین‌طور بماند</string>
@@ -269,10 +274,23 @@
         <item quantity="other">**%1$d** تغییر روی تنظیمات فعلی اعمال خواهد شد.</item>
     </plurals>
     <string name="InuBackupImportSheetReplace">جایگزینی همه تنظیمات</string>
+    <plurals name="InuBackupImportSheetReplaceChanges">
+        <item quantity="one">جایگزینی همه تنظیمات روی **%1$d** تنظیم اثر می‌گذارد.</item>
+        <item quantity="few">جایگزینی همه تنظیمات روی **%1$d** تنظیم اثر می‌گذارد.</item>
+        <item quantity="many">جایگزینی همه تنظیمات روی **%1$d** تنظیم اثر می‌گذارد.</item>
+        <item quantity="other">جایگزینی همه تنظیمات روی **%1$d** تنظیم اثر می‌گذارد.</item>
+    </plurals>
+    <plurals name="InuBackupImportSheetReplaceOnly">
+        <item quantity="one">مقدار متفاوتی برای ادغام وجود ندارد. جایگزینی همه تنظیمات **%1$d** تنظیم را به پیش‌فرض بازنشانی می‌کند.</item>
+        <item quantity="few">مقدار متفاوتی برای ادغام وجود ندارد. جایگزینی همه تنظیمات **%1$d** تنظیم را به پیش‌فرض بازنشانی می‌کند.</item>
+        <item quantity="many">مقدار متفاوتی برای ادغام وجود ندارد. جایگزینی همه تنظیمات **%1$d** تنظیم را به پیش‌فرض بازنشانی می‌کند.</item>
+        <item quantity="other">مقدار متفاوتی برای ادغام وجود ندارد. جایگزینی همه تنظیمات **%1$d** تنظیم را به پیش‌فرض بازنشانی می‌کند.</item>
+    </plurals>
     <string name="InuBackupImportSheetTitle">مطمئن هستید که می‌خواهید این تنظیمات اعمال شوند؟</string>
     <string name="InuBackupImportSuccess">%1$d تنظیم وارد شد</string>
     <string name="InuBackupReset">بازنشانی تنظیمات</string>
-    <string name="InuBackupResetConfirm">همه تنظیمات entinyGram به مقادیر پیش‌فرض بازنشانی می‌شوند. گفتگوها، حساب‌ها و تنظیمات خود تلگرام دست‌نخورده می‌مانند.\n\nاین کار قابل بازگشت نیست.</string>
+    <string name="InuBackupResetConfirm">همه تنظیمات entinyGram (از جمله مترجم فعال) به مقادیر پیش‌فرض بازنشانی می‌شوند. گفتگوها، حساب‌ها، کلیدهای API ذخیره‌شده، ارائه‌دهندگان هوش مصنوعی و اتصال نقش‌ها، درگاه UnifiedPush، رمزهای عبور، پروکسی‌ها و تنظیمات همگام‌سازی ابری دست‌نخورده می‌مانند.\n\nاین کار قابل بازگشت نیست.</string>
+    <string name="InuBackupResetFailed">بازنشانی تنظیمات ناموفق بود</string>
     <string name="InuBackupResetNoChanges">تنظیمات از قبل روی پیش‌فرض هستند</string>
     <string name="InuBackupResetSuccess">%1$d تنظیم بازنشانی شد</string>
     <string name="InuBackupSettings">پشتیبان‌گیری و بازنشانی</string>
@@ -357,7 +375,14 @@
     <string name="InuCacheLogsCategory">گزارش‌ها و گزارش‌های خرابی</string>
     <string name="InuCacheManagement">مدیریت حافظه نهان</string>
     <string name="InuCacheManagementInfo">سنجاق‌ها، پوشه‌ها، فهرست سفید حالت روح و فهرست حضور، پیکربندی‌اند نه حافظه نهان — اینجا دست‌نخورده می‌مانند.</string>
-    <string name="InuCacheMediaCategory">فایل‌های رسانه ذخیره‌شده</string>
+    <string name="InuCacheMediaCategory">پیوست‌های ذخیره‌شده</string>
+    <string name="InuArchiveMediaCounting">در حال محاسبه…</string>
+    <string name="InuArchiveMediaNoAccess">دسترسی وجود ندارد</string>
+    <string name="InuArchiveMediaPartialAccess">%1$s (برخی پوشه‌ها در دسترس نیستند)</string>
+    <string name="InuArchiveMediaSpaceOffer">پیوست‌های ذخیره‌شده این حساب %1$s فضا اشغال کرده‌اند. آن‌ها را بررسی کنید یا برای آزاد کردن فضا پرونده‌هایی را انتخاب کنید.</string>
+    <string name="InuArchiveMediaReview">بررسی</string>
+    <string name="InuArchiveMediaFreeSpace">آزاد کردن فضا</string>
+    <string name="InuArchiveMediaLater">بعداً</string>
     <string name="InuCachePillsCategory">داده‌های قرص‌های اطلاعات</string>
     <string name="InuCachePresenceCategory">گزارش‌های حضور</string>
     <string name="InuCacheRecentCategory">گفتگوهای اخیر</string>
@@ -1926,11 +1951,12 @@
     <string name="InuProfilePhotosSelected">انتخاب‌شده: %1$d</string>
     <string name="InuProfilePreferMediaTab">ترجیح زبانه «رسانه»</string>
     <string name="InuProfileRegDate">تاریخ ثبت‌نام</string>
-    <string name="InuProfileRegDateCopied">تاریخ ثبت‌نام و مرکز داده کپی شد</string>
+    <string name="InuProfileRegDateCopied">تاریخ ثبت‌نام کپی شد</string>
     <string name="InuProfileSettingsRowsItems">ردیف‌ها</string>
     <string name="InuProfileSettingsRowsOrder">ترتیب صفحه تنظیمات</string>
     <string name="InuProfileSettingsRowsOrderInfo">ردیف‌های صفحه تنظیمات را مرتب یا پنهان کنید. برای جابه‌جایی بکشید، برای پنهان کردن کلید را تغییر دهید.</string>
     <string name="InuProfileSettingsRowsReset">بازنشانی به پیش‌فرض</string>
+    <string name="InuProtectedChatsMenuHint">فعال‌سازی عملکردها در چت‌های محافظت‌شده: %1$s → %2$s → %3$s.</string>
     <plurals name="InuProxyImported">
         <item quantity="one">%1$d پروکسی درون‌ریزی شد</item>
         <item quantity="other">%1$d پروکسی درون‌ریزی شد</item>
@@ -2142,6 +2168,8 @@
     <string name="InuSelectionProcessTextInfo">عملیات ارائه‌شده توسط برنامه‌های دیگر را در منوی انتخاب متن پیام نشان می‌دهد</string>
     <string name="InuSelectionProcessTextItems">کنش‌ها</string>
     <string name="InuSelectionProcessTextReset">بازنشانی به پیش‌فرض</string>
+    <string name="InuSelectionTopNoQuote">دکمه بدون نقل‌قول کنار بازارسال</string>
+    <string name="InuSelectionTopNoQuoteInfo">هنگام انتخاب پیام‌ها، دکمه بازارسال بدون نقل‌قول را کنار بازارسال در بالا اضافه می‌کند</string>
     <string name="InuSelectRange">انتخاب محدوده</string>
     <string name="InuSelfDestructKeep">نگه داشتن</string>
     <string name="InuSelfDestructMedia">رسانه خودمخرب</string>

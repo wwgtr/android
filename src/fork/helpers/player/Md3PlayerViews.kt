@@ -23,6 +23,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.PathParser
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.LiteMode
 import org.telegram.messenger.MessageObject
 import org.telegram.ui.Components.BackupImageView
@@ -36,11 +37,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private fun dp(value: Float): Int = AndroidUtilities.dp(value)
-
 private fun dpf(value: Float): Float = AndroidUtilities.dpf2(value)
 
-private fun clamp01(v: Float): Float = max(0f, min(1f, v))
+internal fun clamp01(v: Float): Float = max(0f, min(1f, v))
 
 private const val TAU = (PI * 2).toFloat()
 

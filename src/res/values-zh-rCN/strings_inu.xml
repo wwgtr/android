@@ -255,10 +255,15 @@
     <string name="InuBackgroundServiceHideNotification">隐藏服务通知</string>
     <string name="InuBackgroundServiceHideNotificationInfo">打开此通知的系统设置。关闭后通知会隐藏，但服务仍会继续运行。</string>
     <string name="InuBackgroundServiceInfo">让应用在后台保持连接，即使没有 Google 服务，通知也能及时到达。</string>
+    <string name="InuBackupArchiveLimitsApply">应用限制</string>
+    <string name="InuBackupArchiveLimitsKeep">保留当前</string>
+    <string name="InuBackupArchiveLimitsMessage">此备份设置了更严格的归档限制：\n\n%1$s\n\n较早的已归档消息或媒体可能会在下次清理时被永久删除。</string>
+    <string name="InuBackupArchiveLimitsTitle">更严格的归档限制</string>
     <string name="InuBackupExport">导出设置</string>
     <string name="InuBackupExportError">导出设置失败: %1$s</string>
     <string name="InuBackupImport">导入设置</string>
     <string name="InuBackupImportBadFormat">文件不是有效的设置备份</string>
+    <string name="InuBackupImportFailed">导入设置失败</string>
     <string name="InuBackupImportNoChanges">该文件与当前设置一致</string>
     <string name="InuBackupImportSheetApply">是，应用</string>
     <string name="InuBackupImportSheetCancel">否，保持不变</string>
@@ -267,10 +272,19 @@
         <item quantity="other">将对当前设置应用 **%1$d** 项更改。</item>
     </plurals>
     <string name="InuBackupImportSheetReplace">替换所有设置</string>
+    <plurals name="InuBackupImportSheetReplaceChanges">
+        <item quantity="one">替换所有设置将影响 **%1$d** 项设置。</item>
+        <item quantity="other">替换所有设置将影响 **%1$d** 项设置。</item>
+    </plurals>
+    <plurals name="InuBackupImportSheetReplaceOnly">
+        <item quantity="one">没有可合并的新值。替换所有设置会将 **%1$d** 项设置重置为默认值。</item>
+        <item quantity="other">没有可合并的新值。替换所有设置会将 **%1$d** 项设置重置为默认值。</item>
+    </plurals>
     <string name="InuBackupImportSheetTitle">确定要应用这些设置吗？</string>
     <string name="InuBackupImportSuccess">已导入 %1$d 项设置</string>
     <string name="InuBackupReset">重置设置</string>
-    <string name="InuBackupResetConfirm">所有 entinyGram 设置将被重置为默认值。您的聊天、账号和 Telegram 自身设置将保持不变。\n\n此操作无法撤销。</string>
+    <string name="InuBackupResetConfirm">所有 entinyGram 设置（包括当前翻译器）将被重置为默认值。您的聊天、账号、已保存的 API 密钥、AI 提供商及角色绑定、UnifiedPush 网关、密码锁、代理和云同步设置将保持不变。\n\n此操作无法撤销。</string>
+    <string name="InuBackupResetFailed">重置设置失败</string>
     <string name="InuBackupResetNoChanges">设置已是默认值</string>
     <string name="InuBackupResetSuccess">已重置 %1$d 项设置</string>
     <string name="InuBackupSettings">备份与重置</string>
@@ -355,7 +369,14 @@
     <string name="InuCacheLogsCategory">日志和崩溃报告</string>
     <string name="InuCacheManagement">缓存管理</string>
     <string name="InuCacheManagementInfo">置顶、文件夹、幽灵白名单和监视列表属于配置而非缓存，此处不会更改。</string>
-    <string name="InuCacheMediaCategory">已保存的媒体文件</string>
+    <string name="InuCacheMediaCategory">已保存的附件</string>
+    <string name="InuArchiveMediaCounting">正在计算…</string>
+    <string name="InuArchiveMediaNoAccess">无法访问</string>
+    <string name="InuArchiveMediaPartialAccess">%1$s（部分文件夹无法访问）</string>
+    <string name="InuArchiveMediaSpaceOffer">此账号保存的附件占用 %1$s。你可以查看附件，或选择文件以释放空间。</string>
+    <string name="InuArchiveMediaReview">查看</string>
+    <string name="InuArchiveMediaFreeSpace">释放空间</string>
+    <string name="InuArchiveMediaLater">稍后</string>
     <string name="InuCachePillsCategory">药丸栈数据</string>
     <string name="InuCachePresenceCategory">在线状态记录</string>
     <string name="InuCacheRecentCategory">最近的聊天</string>
@@ -1916,11 +1937,12 @@
     <string name="InuProfilePhotosSelected">已选择：%1$d</string>
     <string name="InuProfilePreferMediaTab">优先「媒体」标签</string>
     <string name="InuProfileRegDate">注册日期</string>
-    <string name="InuProfileRegDateCopied">已复制注册日期与数据中心</string>
+    <string name="InuProfileRegDateCopied">已复制注册日期</string>
     <string name="InuProfileSettingsRowsItems">行项目</string>
     <string name="InuProfileSettingsRowsOrder">设置屏幕顺序</string>
     <string name="InuProfileSettingsRowsOrderInfo">重新排序或隐藏设置界面的行。拖动移动，开关切换隐藏。</string>
     <string name="InuProfileSettingsRowsReset">恢复默认</string>
+    <string name="InuProtectedChatsMenuHint">在受保护的聊天中启用操作：%1$s → %2$s → %3$s。</string>
     <plurals name="InuProxyImported">
         <item quantity="other">已导入 %1$d 个代理</item>
     </plurals>
@@ -2131,6 +2153,8 @@
     <string name="InuSelectionProcessTextInfo">在消息文本选择菜单中显示其他应用提供的操作</string>
     <string name="InuSelectionProcessTextItems">操作</string>
     <string name="InuSelectionProcessTextReset">恢复默认</string>
+    <string name="InuSelectionTopNoQuote">转发旁的无引用按钮</string>
+    <string name="InuSelectionTopNoQuoteInfo">选择消息时，在顶部“转发”旁添加“无引用转发”按钮</string>
     <string name="InuSelectRange">范围选择</string>
     <string name="InuSelfDestructKeep">保留</string>
     <string name="InuSelfDestructMedia">阅后即焚媒体</string>

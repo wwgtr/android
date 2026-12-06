@@ -5,9 +5,7 @@ import desu.inugram.helpers.archive.DeletedMessagesHelper
 import desu.inugram.helpers.archive.EditHistoryHelper
 import desu.inugram.helpers.dialogs.FolderHelper
 import android.Manifest
-import android.content.ClipData
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -34,8 +32,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import desu.inugram.InuHooks
 import desu.inugram.InuConfig
 // #if PLUGINS
 import desu.inugram.helpers.plugins.ui.ActionKey
@@ -59,6 +57,7 @@ import desu.inugram.helpers.ai.AiSummaryHelper
 import desu.inugram.helpers.WebAppHelper
 import desu.inugram.helpers.cloud.SettingsBackupHelper
 import desu.inugram.helpers.font.FontImportHelper
+import desu.inugram.helpers.media.MediaShareHelper
 import desu.inugram.helpers.menu.MenuOrderEntry
 import desu.inugram.helpers.icons.IconPackHelper
 import desu.inugram.helpers.menu.MessageMenuConfig
@@ -114,6 +113,7 @@ import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UndoView
 import org.telegram.ui.Components.ChatActivityEnterView
 import org.telegram.ui.Components.ChatScrimPopupContainerLayout
+import org.telegram.ui.Components.SizeNotifierFrameLayout
 import org.telegram.ui.Components.ColoredImageSpan
 import org.telegram.ui.Components.EditTextCaption
 import org.telegram.ui.Components.ItemOptions
@@ -125,7 +125,6 @@ import org.telegram.ui.Components.ScaleStateListAnimator
 import org.telegram.ui.Components.URLSpanUserMention
 import org.telegram.ui.DialogsActivity
 import org.telegram.ui.LaunchActivity
-import java.util.UUID
 import java.util.WeakHashMap
 import kotlin.math.ceil
 
@@ -245,28 +244,52 @@ object ChatHelper {
     @JvmStatic
     fun timeAdditionsHash(msg: MessageObject?): Int {
         if (msg == null) return 0
+        var hash = timeAdditionsHash(
+            TranslateHelper.timeAdditionsHash(msg),
+            BlockedMessagesHelper.shouldSpoil(msg),
+            DeletedMessagesHelper.isKept(msg),
+            getForwardsCount(msg),
+            ReadTimeHelper.readAt(msg),
+            isBookmarked(msg),
+        )
+        if (InuConfig.COMPACT_EDITED.value && (msg.isEdited || msg.isEditing)) hash = hash * 31 + 7
+        if (InuConfig.LINK_PREVIEW_SPOILER.value &&
+            msg.messageOwner?.let { MessageObject.getMedia(it)?.webpage } is TLRPC.TL_webPage
+        ) {
+            hash = hash * 31 + 8
+        }
+        return hash
+    }
+
+    private fun timeAdditionsHash(
+        translationHash: Int?,
+        spoiled: Boolean,
+        deleted: Boolean,
+        forwards: Int,
+        readAt: Int?,
+        bookmarked: Boolean,
+    ): Int {
         var hash = 0
-        TranslateHelper.timeAdditionsHash(msg)?.let { translationHash ->
+        if (translationHash != null) {
             hash = (hash * 31 + 1) * 31 + translationHash
         }
-        if (BlockedMessagesHelper.shouldSpoil(msg)) {
+        if (spoiled) {
             hash = hash * 31 + 2
         }
-        if (DeletedMessagesHelper.isKept(msg)) {
+        if (deleted) {
             hash = hash * 31 + 3
             hash = hash * 31 + InuConfig.DELETED_MARK_COLOR.value
             hash = hash * 31 + InuConfig.DELETED_MARK_STYLE.value
         }
-        val forwards = getForwardsCount(msg)
         if (forwards > 0) {
             hash = hash * 31 + 4
             hash = hash * 31 + forwards
         }
-        ReadTimeHelper.readAt(msg)?.let {
+        if (readAt != null) {
             hash = hash * 31 + 5
-            hash = hash * 31 + it
+            hash = hash * 31 + readAt
         }
-        if (isBookmarked(msg)) hash = hash * 31 + 6
+        if (bookmarked) hash = hash * 31 + 6
         return hash
     }
 
@@ -303,16 +326,26 @@ object ChatHelper {
     @JvmStatic
     fun timePrefix(msg: MessageObject?, time: CharSequence?, edited: Boolean = false): CharSequence? {
         if (time == null || msg == null) return time
-        val key = 31 * (31 * time.hashCode() + timeAdditionsHash(msg)) + (if (edited) 1 else 0)
+        val translationHash = TranslateHelper.timeAdditionsHash(msg)
+        val spoiled = BlockedMessagesHelper.shouldSpoil(msg)
+        val deleted = DeletedMessagesHelper.isKept(msg)
+        val showDeleted = deleted && InuConfig.DELETED_MARK_STYLE.value != InuConfig.DeletedMarkStyleItem.NOTHING
+        val compactEdited = !deleted && edited && InuConfig.COMPACT_EDITED.value
+        val readAt = ReadTimeHelper.readAt(msg)
+        val bookmarked = isBookmarked(msg)
+        if (translationHash == null && !spoiled && !showDeleted && !compactEdited && readAt == null && !bookmarked) {
+            return time
+        }
+        val additionsHash = timeAdditionsHash(translationHash, spoiled, deleted, getForwardsCount(msg), readAt, bookmarked)
+        val key = 31 * (31 * time.hashCode() + additionsHash) + (if (compactEdited) 1 else 0)
         timePrefixCache[msg]?.let { if (it.key == key) return it.text }
         val sb = SpannableStringBuilder()
-        TranslateHelper.appendTimePrefix(sb, msg)
-        if (BlockedMessagesHelper.shouldSpoil(msg)) {
+        if (translationHash != null) TranslateHelper.appendTimePrefix(sb, msg)
+        if (spoiled) {
             appendTimeIcon(sb, R.drawable.msg_block, sizeDp = 11f, translateYDp = 1f)
             sb.append(" ")
         }
-        val isDeleted = DeletedMessagesHelper.isKept(msg)
-        if (isDeleted) {
+        if (deleted) {
             when (InuConfig.DELETED_MARK_STYLE.value) {
                 InuConfig.DeletedMarkStyleItem.NOTHING -> {}
                 InuConfig.DeletedMarkStyleItem.TEXT -> {
@@ -324,16 +357,16 @@ object ChatHelper {
                     sb.append(" ")
                 }
             }
-        } else if (edited && InuConfig.COMPACT_EDITED.value) {
+        } else if (compactEdited) {
             appendTimeIcon(sb, R.drawable.group_edit, sizeDp = 11f)
             sb.append(" ")
         }
-        if (isBookmarked(msg)) {
+        if (bookmarked) {
             appendTimeIcon(sb, R.drawable.msg_fave, sizeDp = 11f)
             sb.append(" ")
         }
-        ReadTimeHelper.readAt(msg)?.let {
-            sb.append(LocaleController.formatString(R.string.InuReadAt, LocaleController.formatDateTime(it.toLong(), true)))
+        if (readAt != null) {
+            sb.append(LocaleController.formatString(R.string.InuReadAt, LocaleController.formatDateTime(readAt.toLong(), true)))
             sb.append(" ")
         }
         val result = if (sb.isEmpty()) time else sb.append(time)
@@ -812,6 +845,15 @@ object ChatHelper {
             icons.add(R.drawable.msg_share)
         }
 
+        if (allowSendActions && !noforwards && activity.chatMode != ChatActivity.MODE_SCHEDULED &&
+            !options.contains(ChatActivity.OPTION_SHARE) && !options.contains(OPTION_SHARE_ONE_TIME) &&
+            MediaShareHelper.canShareExternally(selectedObject)
+        ) {
+            items.add(LocaleController.getString(R.string.ShareFile))
+            options.add(ChatActivity.OPTION_SHARE)
+            icons.add(R.drawable.msg_shareout)
+        }
+
         if (InuConfig.ONE_TIME_PEEK.value &&
             selectedObject.isSecretMedia() &&
             !selectedObject.isOut() &&
@@ -1276,12 +1318,17 @@ object ChatHelper {
                 val messages = selectedObjectGroup?.messages ?: listOf(selectedObject)
                 val result = BookmarksHelper.toggle(activity.currentAccount, selectedObject.getDialogId(), messages.map { it.id })
                 val text = when (result) {
+                    BookmarksHelper.Result.NOT_READY -> {
+                        InuHooks.showSlotLoading(activity.currentAccount)
+                        return true
+                    }
                     BookmarksHelper.Result.ADDED -> LocaleController.getString(R.string.InuBookmarkAdded)
                     BookmarksHelper.Result.REMOVED -> LocaleController.getString(R.string.InuBookmarkRemoved)
                     BookmarksHelper.Result.LIMIT -> LocaleController.formatString(R.string.InuBookmarksLimit, BookmarksHelper.MAX_PER_CHAT)
                 }
                 val bulletins = BulletinFactory.of(activity)
                 val bulletin = when (result) {
+                    BookmarksHelper.Result.NOT_READY -> return true
                     BookmarksHelper.Result.LIMIT -> bulletins.createSimpleBulletin(R.raw.error, text)
                     BookmarksHelper.Result.ADDED -> {
                         val dialogId = selectedObject.getDialogId()
@@ -1486,7 +1533,7 @@ object ChatHelper {
             }
 
             OPTION_SHARE_ONE_TIME -> {
-                shareOneTimeMedia(activity, selectedObject)
+                MediaShareHelper.shareMessage(activity.parentActivity, activity.currentAccount, selectedObject)
             }
 
             OPTION_MARK_VIEWED -> SelfDestructHelper.markViewed(selectedObject)
@@ -1618,63 +1665,12 @@ object ChatHelper {
         }
     }
 
-    private fun shareOneTimeMedia(activity: ChatActivity, message: MessageObject) {
-        val parent = activity.parentActivity ?: return
-        RestrictedFeaturesHelper.restrictedForwardQueue.postRunnable {
-            val temporaryFiles = ArrayList<File>()
-            val source = RestrictedFeaturesHelper.awaitRestrictedMedia(activity.currentAccount, listOf(message), temporaryFiles)[message]
-            val sharedFile = source?.let { stageOneTimeShare(parent.filesDir, it) }
-            temporaryFiles.forEach { it.delete() }
-            AndroidUtilities.runOnUIThread {
-                if (sharedFile == null || !sharedFile.exists()) {
-                    showOneTimeMediaError()
-                    return@runOnUIThread
-                }
-                runCatching {
-                    val mime = message.document?.mime_type
-                        ?: android.webkit.MimeTypeMap.getSingleton()
-                            .getMimeTypeFromExtension(sharedFile.extension.lowercase())
-                        ?: "application/octet-stream"
-                    val uri = FileProvider.getUriForFile(
-                        parent,
-                        ApplicationLoader.getApplicationId() + ".provider",
-                        sharedFile,
-                    )
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = mime
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                        clipData = ClipData.newUri(parent.contentResolver, sharedFile.name, uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    parent.startActivity(Intent.createChooser(sendIntent, LocaleController.getString(R.string.ShareFile)))
-                }.onFailure {
-                    android.util.Log.e("ChatHelper", "one-time media share failed", it)
-                    showOneTimeMediaError()
-                }
-            }
-        }
-    }
-
     internal fun showOneTimeMediaError() {
         android.widget.Toast.makeText(
             ApplicationLoader.applicationContext,
             R.string.ErrorOccurred,
             android.widget.Toast.LENGTH_SHORT,
         ).show()
-    }
-
-    private fun stageOneTimeShare(filesDir: File, source: File): File? {
-        return runCatching {
-            val dir = File(filesDir, "cache/inu_share_once")
-            if (!dir.exists() && !dir.mkdirs()) return@runCatching null
-            val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-            dir.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
-            val extension = source.name.removeSuffix(".enc").substringAfterLast('.', "")
-            val target = File(dir, "${UUID.randomUUID()}${if (extension.isEmpty()) "" else ".$extension"}")
-            source.copyTo(target, overwrite = true)
-            Utilities.globalQueue.postRunnable({ target.delete() }, 24 * 60 * 60 * 1000L)
-            target
-        }.getOrNull()
     }
 
     private fun canRepeatMessage(
@@ -2538,7 +2534,8 @@ object ChatHelper {
         desu.inugram.helpers.translate.engine.EntinyTranslate.resetDialog(activity.dialogId)
         ChatActionsHelper.onFragmentDestroy(activity)
         TranslateHelper.resetForDialog(activity.dialogId)
-        TypingSpoofHelper.stop(activity.dialogId)
+        TypingSpoofHelper.stop(activity.currentAccount, activity.dialogId)
+        activity.chatAdapter?.let(BlockedMessagesHelper::releaseVisibleState)
         BlockedMessagesHelper.forgetManual(activity.currentAccount, activity.dialogId)
     }
 
@@ -2552,6 +2549,12 @@ object ChatHelper {
     fun clearForwardFlags() {
         pendingHideAuthor = false
         pendingHideCaption = false
+    }
+
+    @JvmStatic
+    fun prepareForward(hideAuthor: Boolean) {
+        clearForwardFlags()
+        pendingHideAuthor = hideAuthor
     }
 
     @JvmStatic
@@ -2781,6 +2784,126 @@ object ChatHelper {
         val reserve = (popupY - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(8f)).coerceAtLeast(0)
         container.setPadding(container.paddingLeft, container.paddingTop + reserve, container.paddingRight, container.paddingBottom)
         return popupY - reserve
+    }
+
+    // entiny: async translate/plugin rows change height after stock's measure, and edge-to-edge contentView includes the nav bar
+    @JvmStatic
+    fun fitClassicMessageMenu(
+        container: ChatScrimPopupContainerLayout,
+        popupLayout: ActionBarPopupWindow.ActionBarPopupWindowLayout,
+        contentView: SizeNotifierFrameLayout,
+        chatListView: View,
+        navBarBottom: Int,
+        popupY: Int,
+        inBubbleMode: Boolean,
+        isInsideContainer: Boolean,
+    ): Int {
+        val topBound = when {
+            inBubbleMode -> 0
+            isInsideContainer -> AndroidUtilities.dp(8f)
+            else -> AndroidUtilities.statusBarHeight + AndroidUtilities.dp(8f)
+        }
+        val visibleBottom = if (isInsideContainer) {
+            val loc = IntArray(2)
+            chatListView.getLocationInWindow(loc)
+            minOf(loc[1] + chatListView.measuredHeight, AndroidUtilities.displaySize.y) - AndroidUtilities.dp(8f)
+        } else {
+            val frame = Rect()
+            contentView.getWindowVisibleDisplayFrame(frame)
+            val loc = IntArray(2)
+            contentView.getLocationOnScreen(loc)
+            val kb = contentView.measureKeyboardHeight()
+            val rawBottom = if (kb > AndroidUtilities.dp(20f)) {
+                val rootBottom = (contentView.rootView?.height ?: contentView.height) - loc[1] - navBarBottom
+                minOf(contentView.height + kb, rootBottom)
+            } else if (frame.bottom > frame.top) {
+                minOf(contentView.height, frame.bottom - loc[1])
+            } else {
+                contentView.height - navBarBottom
+            }
+            rawBottom - AndroidUtilities.dp(8f)
+        }
+        if (visibleBottom <= topBound) return popupY
+
+        val desiredTop = popupY + container.paddingTop
+        if (container.paddingTop != 0) {
+            container.setPadding(container.paddingLeft, 0, container.paddingRight, container.paddingBottom)
+        }
+        container.inu_setMaxHeight(0)
+        popupLayout.swipeBack?.minimumHeight = 0
+        (popupLayout.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+            if (it.height != ViewGroup.LayoutParams.WRAP_CONTENT) it.height = ViewGroup.LayoutParams.WRAP_CONTENT
+        }
+
+        val spec = MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000f), MeasureSpec.AT_MOST)
+        container.measure(spec, spec)
+        val naturalHeight = container.measuredHeight
+
+        var top = desiredTop
+        if (top + naturalHeight > visibleBottom) {
+            top = maxOf(topBound, visibleBottom - naturalHeight)
+        }
+        val finalPopupY = if (!inBubbleMode && !AndroidUtilities.isTablet()) {
+            reserveMenuRoomAbove(container, top)
+        } else {
+            top
+        }
+        val availHeight = (visibleBottom - top).coerceAtLeast(1)
+        val finalMaxHeight = (visibleBottom - finalPopupY).coerceAtLeast(1)
+        container.setMaxHeight(finalMaxHeight)
+        if (naturalHeight > availHeight) {
+            moveQuickRowToTop()
+            capPopupLayoutHeight(container, popupLayout, availHeight)
+        }
+        val swipeBack = popupLayout.swipeBack
+        if (popupLayout.shownFromBottom && swipeBack != null) {
+            container.measure(spec, MeasureSpec.makeMeasureSpec(finalMaxHeight, MeasureSpec.AT_MOST))
+            swipeBack.minimumHeight = swipeBack.measuredHeight
+        }
+        return finalPopupY
+    }
+
+    @JvmStatic
+    fun shrinkMenuForIme(container: ChatScrimPopupContainerLayout, availHeight: Int) {
+        val excess = container.height - availHeight
+        if (excess <= 0) return
+        val oldPaddingTop = container.paddingTop
+        val padTrim = minOf(oldPaddingTop, excess)
+        if (padTrim > 0) {
+            container.setPadding(container.paddingLeft, oldPaddingTop - padTrim, container.paddingRight, container.paddingBottom)
+        }
+        val remainingAvail = (availHeight - container.paddingTop).coerceAtLeast(AndroidUtilities.dp(56f))
+        val contentHeight = container.height - oldPaddingTop
+        if (contentHeight > remainingAvail) {
+            val popupLayout = (0 until container.childCount).firstNotNullOfOrNull {
+                container.getChildAt(it) as? ActionBarPopupWindow.ActionBarPopupWindowLayout
+            }
+            if (popupLayout != null) {
+                popupLayout.swipeBack?.minimumHeight = 0
+                capPopupLayoutHeight(container, popupLayout, remainingAvail)
+            }
+        }
+        container.setMaxHeight(availHeight)
+        container.requestLayout()
+    }
+
+    private fun capPopupLayoutHeight(
+        container: ChatScrimPopupContainerLayout,
+        popupLayout: ActionBarPopupWindow.ActionBarPopupWindowLayout,
+        availHeight: Int,
+    ) {
+        var otherHeight = 0
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child === popupLayout || child.visibility == View.GONE) continue
+            val lp = child.layoutParams as? ViewGroup.MarginLayoutParams
+            otherHeight += child.measuredHeight + (lp?.topMargin ?: 0) + (lp?.bottomMargin ?: 0)
+        }
+        val popupLp = popupLayout.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val limit = (availHeight - otherHeight - popupLp.topMargin - popupLp.bottomMargin).coerceAtLeast(AndroidUtilities.dp(56f))
+        if (popupLayout.measuredHeight > limit) {
+            popupLp.height = limit
+        }
     }
 
     /** @return how far the popup grew over a reactions bar below it, to be given back on close */

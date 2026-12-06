@@ -256,10 +256,15 @@
     <string name="InuBackgroundServiceHideNotification">Hide service notification</string>
     <string name="InuBackgroundServiceHideNotificationInfo">Opens the system settings for this notification. Turning it off hides it while the service keeps running.</string>
     <string name="InuBackgroundServiceInfo">Keeps the app connected in the background so notifications arrive on time, even without Google services.</string>
+    <string name="InuBackupArchiveLimitsApply">Apply limits</string>
+    <string name="InuBackupArchiveLimitsKeep">Keep current</string>
+    <string name="InuBackupArchiveLimitsMessage">This backup sets stricter archive limits:\n\n%1$s\n\nOlder archived messages or media may be permanently removed on the next cleanup.</string>
+    <string name="InuBackupArchiveLimitsTitle">Stricter archive limits</string>
     <string name="InuBackupExport">Export settings</string>
     <string name="InuBackupExportError">Failed to export settings: %1$s</string>
     <string name="InuBackupImport">Import settings</string>
     <string name="InuBackupImportBadFormat">File is not a valid settings backup</string>
+    <string name="InuBackupImportFailed">Failed to import settings</string>
     <string name="InuBackupImportNoChanges">This file matches your current settings</string>
     <string name="InuBackupImportSheetApply">Yes, apply</string>
     <string name="InuBackupImportSheetCancel">No, leave as is</string>
@@ -268,10 +273,19 @@
         <item quantity="other">**%1$d** changes will be applied to the current settings.</item>
     </plurals>
     <string name="InuBackupImportSheetReplace">Replace all settings</string>
+    <plurals name="InuBackupImportSheetReplaceChanges">
+        <item quantity="one">Replacing all settings will affect **%1$d** setting.</item>
+        <item quantity="other">Replacing all settings will affect **%1$d** settings.</item>
+    </plurals>
+    <plurals name="InuBackupImportSheetReplaceOnly">
+        <item quantity="one">No values differ to merge. Replacing all settings will reset **%1$d** setting to default.</item>
+        <item quantity="other">No values differ to merge. Replacing all settings will reset **%1$d** settings to defaults.</item>
+    </plurals>
     <string name="InuBackupImportSheetTitle">Are you sure you want to apply these settings?</string>
     <string name="InuBackupImportSuccess">Imported %1$d settings</string>
     <string name="InuBackupReset">Reset settings</string>
-    <string name="InuBackupResetConfirm">All entinyGram settings will be reset to their default values. Your chats, accounts, and Telegram\'s own settings stay the same.\n\nThis cannot be undone.</string>
+    <string name="InuBackupResetConfirm">All entinyGram settings (including the active translator) will be reset to their default values. Your chats, accounts, saved API keys, AI providers and role bindings, UnifiedPush gateway, passcodes, proxies, and cloud sync settings stay the same.\n\nThis cannot be undone.</string>
+    <string name="InuBackupResetFailed">Failed to reset settings</string>
     <string name="InuBackupResetNoChanges">Settings are already at their defaults</string>
     <string name="InuBackupResetSuccess">Reset %1$d settings</string>
     <string name="InuBackupSettings">Backup &amp; reset</string>
@@ -357,7 +371,14 @@
     <string name="InuCacheLogsCategory">Logs and crash reports</string>
     <string name="InuCacheManagement">Cache Management</string>
     <string name="InuCacheManagementInfo">Pins, folders, the ghost whitelist and the presence list are configuration, not cache — untouched here.</string>
-    <string name="InuCacheMediaCategory">Saved media files</string>
+    <string name="InuCacheMediaCategory">Saved attachments</string>
+    <string name="InuArchiveMediaCounting">Calculating…</string>
+    <string name="InuArchiveMediaNoAccess">No access</string>
+    <string name="InuArchiveMediaPartialAccess">%1$s (some folders inaccessible)</string>
+    <string name="InuArchiveMediaSpaceOffer">This account has %1$s of saved attachments. Review them or select files to free up space.</string>
+    <string name="InuArchiveMediaReview">Review</string>
+    <string name="InuArchiveMediaFreeSpace">Free up space</string>
+    <string name="InuArchiveMediaLater">Later</string>
     <string name="InuCachePillsCategory">Pill stack data</string>
     <string name="InuCachePresenceCategory">Presence logs</string>
     <string name="InuCacheRecentCategory">Recent chats</string>
@@ -1024,7 +1045,7 @@
     <string name="InuHideSendAsPickerInfo">Long-press the emoji button to temporarily reveal it</string>
     <string name="InuHideSimilarChannelsTab">Similar Channels tab</string>
     <string name="InuHideSponsoredMessages">Hide sponsored messages (AdBlock)</string>
-    <string name="InuHideSponsoredMessagesInfo">Disables channel sponsored ads and prevents loading promotional messages</string>
+    <string name="InuHideSponsoredMessagesInfo">Disables sponsored ads in channels and News feed, and prevents loading promotional messages</string>
     <string name="InuHideStarsRating">Stars rating</string>
     <string name="InuHideStories">Stories bar</string>
     <string name="InuHideStoryAvatars">Story rings</string>
@@ -1927,11 +1948,12 @@
     <string name="InuProfilePhotosSelected">Selected: %1$d</string>
     <string name="InuProfilePreferMediaTab">Prefer \"Media\" tab</string>
     <string name="InuProfileRegDate">Registration Date</string>
-    <string name="InuProfileRegDateCopied">Registration date &amp; DC copied</string>
+    <string name="InuProfileRegDateCopied">Registration date copied</string>
     <string name="InuProfileSettingsRowsItems">Rows</string>
     <string name="InuProfileSettingsRowsOrder">Settings screen order</string>
     <string name="InuProfileSettingsRowsOrderInfo">Reorder or hide rows on the Settings screen. Drag to move, toggle to hide.</string>
     <string name="InuProfileSettingsRowsReset">Reset to default</string>
+    <string name="InuProtectedChatsMenuHint">Enable actions in protected chats: %1$s → %2$s → %3$s.</string>
     <plurals name="InuProxyImported">
         <item quantity="one">%1$d proxy imported</item>
         <item quantity="other">%1$d proxies imported</item>
@@ -2143,6 +2165,8 @@
     <string name="InuSelectionProcessTextInfo">Show actions provided by other apps in the message text selection menu</string>
     <string name="InuSelectionProcessTextItems">Actions</string>
     <string name="InuSelectionProcessTextReset">Reset to defaults</string>
+    <string name="InuSelectionTopNoQuote">No-Quote button next to Forward</string>
+    <string name="InuSelectionTopNoQuoteInfo">Adds a No-Quote forward button beside Forward at the top when selecting messages</string>
     <string name="InuSelectRange">Select range</string>
     <string name="InuSelfDestructKeep">Keep</string>
     <string name="InuSelfDestructMedia">Self-destructing media</string>

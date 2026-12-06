@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import desu.inugram.helpers.ProcessTextConfig
+import desu.inugram.helpers.ReleaseDefaultsFreeze
 import desu.inugram.helpers.chat.DoubleTapActionHelper
 import desu.inugram.helpers.chat.PinnedReactionsHelper
 import desu.inugram.helpers.dialogs.LinkedChatsHelper
@@ -31,10 +32,17 @@ object InuConfig {
     fun load(context: Context) {
         prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         FontConfig.register() // entiny: ensure config items register before load
+        ReleaseDefaultsFreeze.applyIfNeeded(context, prefs)
         ConfigSanitizer.loadAll(prefs, _items)
         migrateDialogsFab()
         migrateCenterTitleDialogs()
+        migrateViewOnceNormal(context)
         desu.inugram.helpers.vibration.HapticFeedbackConstants.sync()
+    }
+
+    // entiny: flush pending async apply() writes before exitProcess(0) kills QueuedWork
+    fun flush() {
+        if (::prefs.isInitialized) prefs.edit(commit = true) {}
     }
 
     fun migrateDialogsFab() {
@@ -49,6 +57,17 @@ object InuConfig {
     private fun migrateCenterTitleDialogs() {
         if (!prefs.contains(CENTER_TITLE_DIALOGS.key)) CENTER_TITLE_DIALOGS.value = CENTER_TITLE_CHATS.value
         if (IOS_CHAT_HEADER.value && !CENTER_TITLE_CHATS.value) CENTER_TITLE_CHATS.value = true
+    }
+
+    // entiny: the owner wants one-time media kept and shown like normal media on his side while the sender sees the usual opened state
+    private fun migrateViewOnceNormal(context: Context) {
+        val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
+        if (done.getBoolean("view_once_normal_v1", false)) return
+        SAVE_VIEW_ONCE_MEDIA.value = true
+        SAVE_SELF_DESTRUCT_MEDIA.value = true
+        VIEW_ONCE_SHOW_NORMAL.value = true
+        ONE_TIME_PEEK.value = false
+        done.edit { putBoolean("view_once_normal_v1", true) }
     }
 
     enum class PrefType { BOOL, INT, LONG, FLOAT, STRING, STRING_SET }
@@ -1264,7 +1283,6 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     class ProfileIdModeItem : IntItem("profile_id_mode", BOT_API_ID) {
         companion object {
             const val OFF = 0
-            const val TELEGRAM_ID = 1
             const val BOT_API_ID = 2
         }
     }
@@ -1828,6 +1846,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val ARCHIVE_MEDIA_QUOTA_GB = IntItem("archive_media_quota_gb", 0)
 
+    @JvmField
+    val ARCHIVE_MEDIA_SPACE_OFFER_SHOWN = BoolItem("archive_media_space_offer_shown", false, exportable = false)
+
     // entiny: set once a deleted message's file is kept in place; protection then outlives the toggles
     @JvmField
     val ARCHIVE_KEPT_MEDIA_PRESENT = BoolItem("archive_kept_media_present", false, exportable = false)
@@ -1928,7 +1949,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val NOTIFICATION_ICON = NotificationIconItem()
 
-    class MapProviderItem : IntItem("map_provider", OSM_LITE) {
+    class MapProviderItem : IntItem("map_provider", GOOGLE) {
         // entiny: a plugin's tile source only exists on the osmdroid map, the stored choice stays untouched
         override var value: Int
             get() = if (desu.inugram.helpers.maps.EntinyMapTiles.active != null) OSM_LITE else super.value
@@ -1965,9 +1986,6 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val UPDATES_ENABLED = BoolItem("updates_enabled", true, exportable = false)
 
     @JvmField
-    val WHATS_NEW_ON_UPDATE = BoolItem("whats_new_on_update", true)
-
-    @JvmField
     val EXTRA_DEBUG_LOGS = BoolItem("extra_debug_logs", false, exportable = false)
 
     @JvmField
@@ -1976,7 +1994,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     // entiny: push through a UnifiedPush distributor (ntfy etc.) instead of Firebase
     @JvmField
     val UNIFIED_PUSH = BoolItem("unified_push", false)
-    val UNIFIED_PUSH_GATEWAY = StringItem("unified_push_gateway", "https://p2p.belloworld.it/")
+    val UNIFIED_PUSH_GATEWAY = StringItem("unified_push_gateway", "https://p2p.belloworld.it/", exportable = false)
 
     @JvmField
     val FOREGROUND_PUSH_SERVICE = BoolItem("foreground_push_service", false)
@@ -2024,16 +2042,10 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val LAST_EXIT_REASON_MS = LongItem("last_exit_reason_ms", 0L, exportable = false)
 
     @JvmField
-    val WHATS_NEW_STASH = StringItem("whats_new_stash", "", exportable = false)
-
-    @JvmField
-    val WHATS_NEW_SEEN_BUILD = IntItem("whats_new_seen_build", 0, exportable = false)
-
-    @JvmField
     val CLOUD_SYNC_ACCOUNT_ID = LongItem("cloud_sync_account_id", 0L, exportable = false)
 
     @JvmField
-    val CLOUD_SYNC_AUTO = BoolItem("cloud_sync_auto", false)
+    val CLOUD_SYNC_AUTO = BoolItem("cloud_sync_auto", false, exportable = false)
 
     @JvmField
     val CLOUD_SYNC_AUTO_USER_SET = BoolItem("cloud_sync_auto_user_set", false, exportable = false)
@@ -2347,6 +2359,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val OPEN_BY_USER_ID = BoolItem("open_by_user_id", true)
+
+    @JvmField
+    val SELECTION_TOP_NO_QUOTE = BoolItem("selection_top_no_quote", false)
 
     @JvmField
     val SELECTION_BOTTOM_NO_QUOTE = BoolItem("selection_bottom_no_quote", false)
@@ -2838,4 +2853,6 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val CHAT_EXPORT_SINGLE_FILE = BoolItem("chat_export_single_file", false)
+
+    val RELEASE1_DEFAULTS_FROZEN = BoolItem("entiny_release1_defaults_frozen", false, exportable = false)
 }

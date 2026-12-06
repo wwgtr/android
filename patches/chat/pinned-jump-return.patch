@@ -1,0 +1,49 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 4bbffcfb9b..329b1d7a68 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -497,7 +497,7 @@ public class ChatActivity extends BaseFragment implements
+     private ChatListViewPaddingsAnimator chatListViewPaddingsAnimator;
+     public ChatListRecyclerView chatListView;
+     private ChatListItemAnimator chatListItemAnimator;
+-    private GridLayoutManagerFixed chatLayoutManager;
++    public GridLayoutManagerFixed chatLayoutManager;
+     public ChatActivityAdapter chatAdapter;
+     public UnreadCounterTextView bottomOverlayChatText;
+     private boolean bottomOverlayLinks;
+@@ -939,7 +939,7 @@ public class ChatActivity extends BaseFragment implements
+     private int[] minDate = new int[2];
+     private boolean[] endReached = new boolean[2];
+     private boolean[] cacheEndReached = new boolean[2];
+-    private boolean[] forwardEndReached = new boolean[]{true, true};
++    public boolean[] forwardEndReached = new boolean[]{true, true};
+     private boolean hideForwardEndReached;
+     private boolean loading = true;
+     private boolean firstLoading = true;
+@@ -12537,7 +12537,7 @@ public class ChatActivity extends BaseFragment implements
+                 if (!forceScrollToFirst) {
+                     forceNextPinnedMessageId = -forceNextPinnedMessageId;
+                 }
+-                scrollToMessageId(currentPinned, 0, true, 0, true, forceNextPinnedMessageId);
++                scrollToMessageId(currentPinned, desu.inugram.helpers.chat.PinnedReturnHelper.returnId(this), true, 0, true, forceNextPinnedMessageId);
+                 updateMessagesVisiblePart(false);
+             }
+         });
+@@ -12787,7 +12787,7 @@ public class ChatActivity extends BaseFragment implements
+         fragment.chatActivityDelegate = new ChatActivityDelegate() {
+             @Override
+             public void openReplyMessage(int mid) {
+-                scrollToMessageId(mid, 0, true, 0, true, 0);
++                scrollToMessageId(mid, desu.inugram.helpers.chat.PinnedReturnHelper.returnId(ChatActivity.this), true, 0, true, 0);
+             }
+ 
+             @Override
+@@ -39647,7 +39647,7 @@ public class ChatActivity extends BaseFragment implements
+         private int botForumStartThreadRow = -5;
+ 
+         public int messagesStartRow;
+-        private int messagesEndRow;
++        public int messagesEndRow;
+ 
+         public ArrayList<MessageObject> getMessages() {
+             if (isFrozen) {

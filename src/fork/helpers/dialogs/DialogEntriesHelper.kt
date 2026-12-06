@@ -1,10 +1,12 @@
 package desu.inugram.helpers.dialogs
 
+import desu.inugram.InuConfig
 // #if PLUGINS
 import desu.inugram.helpers.plugins.ui.PluginDialogEntries
 // #endif
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
+import desu.inugram.InuHooks
 import org.telegram.messenger.AccountInstance
 import org.telegram.messenger.ImageReceiver
 import org.telegram.messenger.MessagesController
@@ -38,12 +40,27 @@ object DialogEntriesHelper {
 
     @JvmStatic
     fun getEntries(account: Int, dialogsType: Int, folderId: Int, onlySelect: Boolean): List<Entry> {
-        val entries = ArrayList<Entry>(LinkedChatsHelper.getDialogs(account, dialogsType, folderId, onlySelect))
+        if (folderId != 0 || onlySelect) return emptyList()
+        val linked = LinkedChatsHelper.getDialogs(account, dialogsType, folderId, onlySelect)
         // #if PLUGINS
-        entries += PluginDialogEntries.getEntries(account, dialogsType, folderId, onlySelect)
+        val plugins = if (InuConfig.PLUGINS_ENABLED.value) {
+            PluginDialogEntries.getEntries(account, dialogsType, folderId, onlySelect)
+        } else {
+            emptyList()
+        }
+        // #else
+        val plugins = emptyList<Entry>()
         // #endif
-        entries.sortWith(compareByDescending<Entry> { it.pinned }.thenByDescending { if (it.pinned) 0 else it.last_message_date })
+        if (linked.isEmpty() && plugins.isEmpty()) return emptyList()
+        val entries = ArrayList<Entry>(linked.size + plugins.size)
+        entries.addAll(linked)
+        entries.addAll(plugins)
+        entries.sortWith(Order.byPosition)
         return entries
+    }
+
+    private object Order {
+        val byPosition = compareByDescending<Entry> { it.pinned }.thenByDescending { if (it.pinned) 0 else it.last_message_date }
     }
 
     @JvmStatic
@@ -51,13 +68,22 @@ object DialogEntriesHelper {
 
     private val requestedDialogs = HashSet<String>()
 
+    internal fun resetSlot(account: Int) {
+        val prefix = "$account:"
+        requestedDialogs.removeAll { it.startsWith(prefix) }
+    }
+
     /** ui thread; once per dialog, reloads the list when it arrives */
     @JvmStatic
     fun requestDialog(account: Int, dialogId: Long) {
+        val generation = InuHooks.slotGeneration(account)
+        if (!InuHooks.isSlotReady(account)) return
         if (!requestedDialogs.add("$account:$dialogId")) return
         DialogsActivity.loadDialogs(AccountInstance.getInstance(account))
         MessagesController.getInstance(account).inu_loadDialog(dialogId) {
-            NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload)
+            if (InuHooks.isCurrentSlot(account, generation)) {
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload)
+            }
         }
     }
 

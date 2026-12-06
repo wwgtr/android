@@ -82,13 +82,6 @@ object ArchiveStore {
         return tasks
     }
 
-    fun detachSavedMedia(db: SQLiteDatabase) {
-        db.exec("DELETE FROM inu_archive_media_tasks")
-        db.exec("DELETE FROM inu_kept_media")
-        db.exec("UPDATE inu_deleted_messages SET media_path = NULL WHERE media_path IS NOT NULL")
-        db.exec("UPDATE inu_edit_history SET media_path = NULL WHERE media_path IS NOT NULL")
-    }
-
     fun saveDeletedMessage(db: SQLiteDatabase, dialogId: Long, msgId: Int, fromId: Long, text: String, date: Int, deletedAt: Int, mediaPath: String? = null, message: TLRPC.Message? = null) {
         val row = "FROM inu_deleted_messages WHERE dialog_id = ? AND msg_id = ?"
         val query = db.executeFast(
@@ -519,9 +512,12 @@ object ArchiveStore {
         deleteUnreferencedMediaFiles(db, mediaPaths)
     }
 
-    fun expiredDeletedMessageIds(db: SQLiteDatabase, cutoffUnixSec: Long): Map<Long, List<Int>> {
+    fun expiredDeletedMessageIds(db: SQLiteDatabase, cutoffUnixSec: Long, limit: Int): Map<Long, List<Int>> {
         val ids = HashMap<Long, MutableList<Int>>()
-        val cursor = db.queryFinalized("SELECT dialog_id, msg_id FROM inu_deleted_messages WHERE deleted_at > 0 AND deleted_at < ?", cutoffUnixSec)
+        val cursor = db.queryFinalized(
+            "SELECT dialog_id, msg_id FROM inu_deleted_messages WHERE deleted_at > 0 AND deleted_at < ? ORDER BY deleted_at, rowid LIMIT ?",
+            cutoffUnixSec, limit,
+        )
         try {
             while (cursor.next()) {
                 ids.getOrPut(cursor.longValue(0)) { ArrayList() }.add(cursor.intValue(1))

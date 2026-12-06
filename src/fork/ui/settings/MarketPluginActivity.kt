@@ -18,6 +18,7 @@ import desu.inugram.helpers.plugins.market.MarketTags
 import desu.inugram.helpers.plugins.ui.PluginManifestIcons
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
+import org.telegram.messenger.LocaleController.getString as str
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.Theme

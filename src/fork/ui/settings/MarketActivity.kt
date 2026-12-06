@@ -13,6 +13,7 @@ import desu.inugram.helpers.plugins.market.MarketSource
 import desu.inugram.helpers.plugins.market.MarketStore
 import desu.inugram.helpers.plugins.market.MarketTags
 import org.telegram.messenger.LocaleController
+import org.telegram.messenger.LocaleController.getString as str
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.ActionBarMenuItem

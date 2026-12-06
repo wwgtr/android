@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index c85fefd76b..3cbd974e59 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -41661,6 +41661,9 @@ public class ChatActivity extends BaseFragment implements
+             if (chatActivityEnterView != null) {
+                 chatActivityEnterView.closeKeyboard();
+             }
++            if (desu.inugram.helpers.chat.DoubleTapActionHelper.onSideButton(ChatActivity.this, cell)) {
++                return;
++            }
+             MessageObject messageObject = cell.getMessageObject();
+             if (chatMode == MODE_PINNED) {
+                 chatActivityDelegate.openReplyMessage(messageObject.getId());
