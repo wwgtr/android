@@ -118,6 +118,47 @@ object GitHubApi {
         if (!r.ok) throw Failure("dispatch: HTTP ${r.code}")
     }
 
+    fun putThumb(token: String, owner: String, branch: String, id: String, jpeg: ByteArray) {
+        val body = JSONObject().put("message", "icon $id").put("branch", branch)
+            .put("content", android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP))
+        val r = request("PUT", "$API/repos/$owner/${UploaderStore.REPO_NAME}/contents/thumbs/$id.jpg", body.toString(), token)
+        if (!r.ok) throw Failure("icon: HTTP ${r.code}")
+    }
+
+    class Cleanup(val runs: Int, val icons: Int)
+
+    // entiny: deletes every finished run and any icon a failed run left behind; runs still in progress are kept
+    fun cleanup(token: String, owner: String, branch: String): Cleanup {
+        val base = "$API/repos/$owner/${UploaderStore.REPO_NAME}"
+        var runs = 0
+        for (round in 0 until 10) {
+            val r = request("GET", "$base/actions/runs?per_page=100&status=completed", null, token)
+            val arr = r.json().optJSONArray("workflow_runs")
+            if (!r.ok || arr == null || arr.length() == 0) break
+            var removed = 0
+            for (i in 0 until arr.length()) {
+                val id = arr.getJSONObject(i).optLong("id")
+                if (id != 0L && request("DELETE", "$base/actions/runs/$id", null, token).ok) removed++
+            }
+            runs += removed
+            if (removed == 0) break
+        }
+        return Cleanup(runs, cleanIcons(token, base, branch))
+    }
+
+    private fun cleanIcons(token: String, base: String, branch: String): Int {
+        val list = request("GET", "$base/contents/thumbs?ref=${enc(branch)}", null, token)
+        if (!list.ok) return 0
+        val arr = runCatching { org.json.JSONArray(list.body) }.getOrNull() ?: return 0
+        var n = 0
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val body = JSONObject().put("message", "clean up").put("sha", o.optString("sha")).put("branch", branch).toString()
+            if (request("DELETE", "$base/contents/${o.optString("path")}", body, token).ok) n++
+        }
+        return n
+    }
+
     class Run(val title: String, val status: String, val conclusion: String?, val url: String)
 
     fun runs(token: String, owner: String): List<Run> {

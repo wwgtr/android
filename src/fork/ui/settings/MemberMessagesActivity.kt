@@ -90,7 +90,7 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
             BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred) + " (TIMEOUT)").show()
             listView?.adapter?.update(true)
         }
-        AndroidUtilities.runOnUIThread(timeout, 25_000)
+        AndroidUtilities.runOnUIThread(timeout, 60_000)
         SenderMessagesHelper.load(currentAccount, dialogId, senderId, messageId, category, offsetId) { page ->
             AndroidUtilities.cancelRunOnUIThread(timeout)
             if (token != generation) return@load

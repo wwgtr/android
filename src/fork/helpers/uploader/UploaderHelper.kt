@@ -172,7 +172,7 @@ object UploaderHelper {
 
     // ---- uploads
 
-    fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, done: (Boolean, String?) -> Unit) {
+    fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, thumb: ByteArray? = null, done: (Boolean, String?) -> Unit) {
         val id = UUID.randomUUID().toString().replace("-", "").take(12)
         val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = fileName)
         UploaderStore.save(UploaderStore.requests().apply { add(0, request) })
@@ -182,8 +182,10 @@ object UploaderHelper {
                 val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
                 val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
                 syncWorkflow(token, login)
+                if (thumb != null) GitHubApi.putThumb(token, login, UploaderStore.branch, id, thumb)
                 val inputs = JSONObject().put("url", url).put("file_name", fileName.orEmpty())
                     .put("chat_id", UserConfig.getInstance(account).clientUserId.toString()).put("request_id", id)
+                    .put("thumb", if (thumb != null) "1" else "")
                 GitHubApi.dispatch(token, login, UploaderStore.branch, inputs)
                 null
             } catch (e: Throwable) {
@@ -194,6 +196,20 @@ object UploaderHelper {
             else UploaderStore.update(id) { it.status = STATUS_QUEUED }
             notifyUi()
             AndroidUtilities.runOnUIThread { done(error == null, error) }
+        }
+    }
+
+    fun cleanup(done: (GitHubApi.Cleanup?, String?) -> Unit) {
+        background {
+            val result = try {
+                val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+                val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+                GitHubApi.cleanup(token, login, UploaderStore.branch) to null
+            } catch (e: Throwable) {
+                FileLog.e(e)
+                null to (e.message ?: e.javaClass.simpleName)
+            }
+            AndroidUtilities.runOnUIThread { done(result.first, result.second) }
         }
     }
 

@@ -91,7 +91,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE201 | live font apply | active | applies a custom font to every open screen without a restart, with a restart button for leftovers |
 | FE202 | no server updates | active | the update check, update popups and the about-page update section are off in this fork |
 | FE203 | arabic settings search | active | settings search ignores arabic letter forms and the "al" prefix and finds words mid-title; fork pages now feed their rows to search |
-| FE204 | intruder photo | active | silent front-camera photo on a wrong passcode, kept in app storage with a viewer |
+| FE204 | intruder photo | active | silent front-camera photo on a wrong passcode, kept in app storage with a viewer that can share, save to gallery or delete each photo (share and save added 2026-12-06) |
 | FE205 | shake for panic | active | three quick shakes send the app to the background and lock it when a passcode exists |
 | FE206 | recents screen | active | hide the task-switcher preview or remove the app from recents |
 | FE207 | link guard | active | warning before punycode hosts, url shorteners and brand look-alike domains |
@@ -163,14 +163,15 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE273 | premium unlocked by default | active | local premium, custom emoji, reactions and unlimited pins, favourites and folder chats are switched on once (2026-12-06) |
 | FE274 | liquid glass page | active | one switch turns on the native liquid glass everywhere (lite mode glass and blur, islands, glare) with lens controls for refraction height and strength, angle, chromatic aberration, vibrancy, tint, blur and smoother corners (2026-12-06) |
 | FE275 | faster warp and details page | active | endpoints probed in parallel and the fastest handshake used, saved endpoint first, quicker smart connect and larger relay buffers; a details page with state, uptime, live speed and traffic, speed test, endpoint ranking, cloudflare exit, latency to every telegram dc, the account with warp+ key entry and keys (2026-12-06) |
-| FE276 | message tools | active | links in message with copy one or all, copy the attached file name from the menu, and the detected language of the text (2026-12-06) |
+| FE276 | message tools | active | links in message with copy one or all, copy the attached file name from the menu, and the detected language of the text (2026-12-06). the language entry became the message details sheet, the language now sits inside it (2026-12-06) |
 | FE277 | voice effects | active | echo, cave, helium, monster, man, woman, robot, noise and deep effects when turning audio or a recorded voice into a voice note (2026-12-06) |
 | FE278 | delete all saved gifs | active | one row removes every saved gif from the account, paced (2026-12-06) |
 | FE279 | members manager | active | group menu page that pages in all members, filters admins, bots, deleted, mutual, premium or no username, selects one, all or a range, then removes, adds to another group or copies ids (2026-12-06) |
 | FE280 | animated sticker to gif | active | message option that renders an animated sticker through the lottie engine into a transparent looping 30 fps gif in the gallery (2026-12-06) |
 | FE281 | blocked users manager | active | the whole blocked list with search by name, username or id, filters, one, all or range selection and paced unblock (2026-12-06) |
 | FE282 | proxy settings from chat | active | chat menu entry that opens the proxy list (2026-12-06) |
-| FE283 | upload from link via github | active | five step setup inside the app (github device login, private repo with the worker, bot made through botfather, sealed secrets, test); a free runner downloads a direct link and the user's bot uploads it up to 2000 mb, then the app copies it into the chat it was asked from; chat menu and message menu entries, request log with retry (2026-12-06) |
+| FE283 | upload from link via github | active | five step setup inside the app (github device login, private repo with the worker, bot made through botfather, sealed secrets, test); a free runner downloads a direct link and the user's bot uploads it up to 2000 mb, then the app copies it into the chat it was asked from; chat menu and message menu entries, request log with retry (2026-12-06); a compose page before each upload sets the file name with the extension fixed and repeats collapsed, and an optional icon sent as the telegram thumbnail; the bot chat shows a live progress bar with download speed, remaining time and upload time; a cleanup button deletes finished runs and leftover icons on github (2026-12-06) |
+| FE284 | message details | active | message menu sheet with ids, chat and sender, dates, counters, reactions, forward and reply origin, text stats with language, and the full media record (name, size, mime, resolution, duration, bitrate, codec, sticker set, dc, ids, local path); tap a row to copy or copy all (2026-12-06) |
 
 ### unlocks & restrictions
 

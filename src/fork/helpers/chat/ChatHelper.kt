@@ -629,10 +629,10 @@ object ChatHelper {
                 options.add(OPTION_STICKER_GIF)
                 icons.add(R.drawable.msg_gif)
             }
-            if (desu.inugram.helpers.chat.MessageTools.hasText(selectedObject)) {
-                items.add(LocaleController.getString(R.string.InuMessageLanguage))
+            if (selectedObject.id != 0) {
+                items.add(LocaleController.getString(R.string.InuMessageDetailsFull))
                 options.add(OPTION_LANGUAGE)
-                icons.add(R.drawable.msg_translate)
+                icons.add(R.drawable.msg_info)
             }
         }
 
@@ -1246,7 +1246,7 @@ object ChatHelper {
 
             OPTION_COPY_FILENAME -> desu.inugram.helpers.chat.MessageTools.copyFileName(activity, selectedObject)
 
-            OPTION_LANGUAGE -> desu.inugram.helpers.chat.MessageTools.showLanguage(activity, selectedObject)
+            OPTION_LANGUAGE -> desu.inugram.helpers.chat.MessageDetails.show(activity, selectedObject)
 
             OPTION_STICKER_GIF -> desu.inugram.helpers.media.StickerGif.save(activity, selectedObject)
 

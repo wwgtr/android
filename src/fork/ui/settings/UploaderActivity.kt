@@ -89,6 +89,7 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         if (UploaderStore.ready()) {
             items.add(UItem.asButton(B_UPLOAD, R.drawable.msg_download, s(R.string.InuUploaderUploadToBot)))
             items.add(UItem.asButton(B_OPEN_REPO, R.drawable.msg_openin, s(R.string.InuUploaderOpenRepo)))
+            items.add(UItem.asButton(B_CLEAN, R.drawable.msg_clear, s(R.string.InuUploaderClean), if (working == B_CLEAN) "…" else null))
         }
         items.add(UItem.asButton(B_RESET, R.drawable.msg_delete, s(R.string.InuUploaderReset)).red())
         items.add(UItem.asShadow(null))
@@ -174,6 +175,17 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
             }
             B_UPLOAD -> UploaderPrompt.ask(this, UploaderStore.botId(), "bot")
             B_OPEN_REPO -> open("https://github.com/${UploaderStore.login}/${UploaderStore.REPO_NAME}/actions")
+            B_CLEAN -> {
+                if (working != 0) return
+                busy(B_CLEAN)
+                UploaderHelper.cleanup { result, error ->
+                    if (result == null) { fail(error); return@cleanup }
+                    UploaderStore.save(UploaderStore.requests().filter { it.status != UploaderHelper.STATUS_DONE && it.status != UploaderHelper.STATUS_FAILED }.toMutableList())
+                    working = 0
+                    listView?.adapter?.update(true)
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.formatString(R.string.InuUploaderCleaned, result.runs, result.icons)).show()
+                }
+            }
             B_RESET -> {
                 val ctx = parentActivity ?: return
                 AlertDialog.Builder(ctx).setTitle(s(R.string.InuUploaderReset)).setMessage(s(R.string.InuUploaderResetInfo))
@@ -256,6 +268,7 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         private val B_UPLOAD = InuUtils.generateId()
         private val B_OPEN_REPO = InuUtils.generateId()
         private val B_RESET = InuUtils.generateId()
+        private val B_CLEAN = InuUtils.generateId()
         private const val ROW_BASE = 2_000_000
     }
 }

@@ -1,6 +1,7 @@
 package desu.inugram.helpers.uploader
 
 import desu.inugram.ui.settings.UploaderActivity
+import desu.inugram.ui.settings.UploaderComposeActivity
 import desu.inugram.ui.showInputDialog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
@@ -15,10 +16,14 @@ object UploaderPrompt {
             fragment.presentFragment(UploaderActivity())
             return
         }
-        showInputDialog(fragment, LocaleController.getString(R.string.InuUploaderFromLink), "https://…", initialText = prefill) { text ->
+        if (!prefill.isNullOrBlank()) {
+            fragment.presentFragment(UploaderComposeActivity(prefill.trim(), target, targetTitle))
+            return
+        }
+        showInputDialog(fragment, LocaleController.getString(R.string.InuUploaderFromLink), "https://…") { text ->
             val url = text.trim()
             if (!url.startsWith("http://") && !url.startsWith("https://")) return@showInputDialog false
-            send(fragment, url, target, targetTitle)
+            fragment.presentFragment(UploaderComposeActivity(url, target, targetTitle))
             true
         }
     }

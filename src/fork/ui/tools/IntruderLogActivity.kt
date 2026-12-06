@@ -1,6 +1,17 @@
 package desu.inugram.ui.tools
 
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.Environment
+import androidx.core.content.FileProvider
+import desu.inugram.InuConfig
+import java.io.File
+import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.FileLog
+import org.telegram.messenger.MediaController
+import org.telegram.ui.Components.BulletinFactory
 import android.view.View
 import android.widget.ImageView
 import desu.inugram.helpers.tools.IntruderHelper
@@ -45,8 +56,61 @@ class IntruderLogActivity : SettingsPageActivity() {
         }
         AlertDialog.Builder(ctx, resourceProvider)
             .setView(image)
-            .setPositiveButton(LocaleController.getString(R.string.OK), null)
+            .setPositiveButton(LocaleController.getString(R.string.InuIntruderShare)) { _, _ -> share(file) }
+            .setNeutralButton(LocaleController.getString(R.string.InuIntruderSave)) { _, _ -> save(file) }
+            .setNegativeButton(LocaleController.getString(R.string.Delete)) { _, _ ->
+                file.delete()
+                listView?.adapter?.update(true)
+            }
             .show()
+    }
+
+    // entiny: the provider only covers filesDir/cache, so the shot is copied there before sharing
+    private fun share(file: File) {
+        val ctx = parentActivity ?: return
+        try {
+            val dir = File(ApplicationLoader.applicationContext.filesDir, "cache").apply { mkdirs() }
+            val copy = File(dir, "intruder_" + file.name)
+            file.copyTo(copy, overwrite = true)
+            val uri = FileProvider.getUriForFile(ctx, ApplicationLoader.getApplicationId() + ".provider", copy)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/jpeg"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            ctx.startActivity(Intent.createChooser(intent, LocaleController.getString(R.string.InuIntruderShare)))
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show()
+        }
+    }
+
+    private fun save(file: File) {
+        Thread {
+            val name = "intruder_" + file.name.substringBeforeLast('.') + ".jpg"
+            val ok = try {
+                val tmp = File(ApplicationLoader.applicationContext.cacheDir, name)
+                file.copyTo(tmp, overwrite = true)
+                val done = if (Build.VERSION.SDK_INT >= 29) {
+                    MediaController.saveFileInternal(0, tmp, name) != null
+                } else {
+                    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), InuConfig.DOWNLOAD_DIRECTORY.value).apply { mkdirs() }
+                    val dest = File(dir, name)
+                    tmp.copyTo(dest, overwrite = true)
+                    MediaScannerConnection.scanFile(ApplicationLoader.applicationContext, arrayOf(dest.absolutePath), arrayOf("image/jpeg"), null)
+                    true
+                }
+                tmp.delete()
+                done
+            } catch (e: Throwable) {
+                FileLog.e(e)
+                false
+            }
+            AndroidUtilities.runOnUIThread {
+                val b = BulletinFactory.of(this)
+                (if (ok) b.createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.InuIntruderSaved)) else b.createErrorBulletin(LocaleController.getString(R.string.UnknownError))).show()
+            }
+        }.start()
     }
 
     companion object {
