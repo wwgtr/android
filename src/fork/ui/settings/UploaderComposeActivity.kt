@@ -39,6 +39,11 @@ class UploaderComposeActivity(
     private var mode = "auto"
     private var quality = "best"
     private var sending = false
+    private var playlist = false
+    private var itemRange = ""
+    private var clip = ""
+    private var subs = UploaderStore.ytSubs
+    private var sponsor = UploaderStore.ytSponsor
 
     override fun getTitle(): CharSequence = s(R.string.InuUploaderCompose)
 
@@ -66,6 +71,17 @@ class UploaderComposeActivity(
         items.add(UItem.asButton(ROW_MODE, R.drawable.msg_message, s(R.string.InuUploaderComposeSendAs), modeLabel()))
         if (urls.any { isVideoSite(it) }) items.add(UItem.asButton(ROW_QUALITY, R.drawable.msg_videocall, s(R.string.InuUploaderComposeQuality), qualityLabel()))
         items.add(UItem.asShadow(s(R.string.InuUploaderComposeSendAsInfo)))
+
+        if (urls.any { isVideoSite(it) }) {
+            items.add(UItem.asHeader(s(R.string.InuUploaderYt)))
+            items.add(UItem.asButton(ROW_YT_BUTTONS, R.drawable.inu_btn_hd, s(R.string.InuUploaderYtButtons)))
+            items.add(UItem.asCheck(ROW_PLAYLIST, s(R.string.InuUploaderYtPlaylist)).setChecked(playlist))
+            if (playlist) items.add(UItem.asButton(ROW_ITEMS, R.drawable.inu_btn_list, s(R.string.InuUploaderYtItems), itemRange.ifBlank { s(R.string.InuUploaderYtAll) }))
+            items.add(UItem.asCheck(ROW_SUBS, s(R.string.InuUploaderYtSubs)).setChecked(subs))
+            items.add(UItem.asCheck(ROW_SPONSOR, s(R.string.InuUploaderYtSponsor)).setChecked(sponsor))
+            items.add(UItem.asButton(ROW_CLIP, R.drawable.inu_btn_cut, s(R.string.InuUploaderYtClip), clip.ifBlank { s(R.string.InuUploaderYtWhole) }))
+            items.add(UItem.asShadow(s(R.string.InuUploaderYtInfo)))
+        }
 
         items.add(UItem.asButton(ROW_SEND, R.drawable.msg_send, s(if (sending) R.string.InuUploaderComposeSending else R.string.InuUploaderComposeSend)).accent())
         items.add(UItem.asShadow(targetTitle.takeIf { it.isNotBlank() }?.let { LocaleController.formatString(R.string.InuUploaderComposeTarget, it) }))
@@ -97,6 +113,28 @@ class UploaderComposeActivity(
             ROW_MODE -> choose(s(R.string.InuUploaderComposeSendAs), MODES.map { s(it.second) }, MODES.indexOfFirst { it.first == mode }) { mode = MODES[it].first }
             ROW_QUALITY -> choose(s(R.string.InuUploaderComposeQuality), QUALITIES.map { s(it.second) }, QUALITIES.indexOfFirst { it.first == quality }) { quality = QUALITIES[it].first }
             ROW_SEND -> send()
+            ROW_YT_BUTTONS -> {
+                for (url in urls) UploaderHelper.upload(currentAccount, url, target, targetTitle, UploaderHelper.Options(action = "info", opts = ytOpts())) { _, _ -> }
+                finishFragment()
+                parentLayout?.lastFragment?.let { BulletinFactory.of(it).createSimpleBulletin(R.raw.forward, s(R.string.InuUploaderYtButtonsSent)).show() }
+            }
+            ROW_PLAYLIST -> { playlist = !playlist; refresh() }
+            ROW_SUBS -> { subs = !subs; refresh() }
+            ROW_SPONSOR -> { sponsor = !sponsor; refresh() }
+            ROW_ITEMS -> showInputDialog(this, s(R.string.InuUploaderYtItems), "1-10,15", initialText = itemRange) { text ->
+                val v = text.trim()
+                if (v.isNotEmpty() && !Regex("^[0-9:,\\- ]+$").matches(v)) return@showInputDialog false
+                itemRange = v.replace(" ", "")
+                refresh()
+                true
+            }
+            ROW_CLIP -> showInputDialog(this, s(R.string.InuUploaderYtClip), "00:30-02:15", initialText = clip) { text ->
+                val v = text.trim()
+                if (v.isNotEmpty() && !Regex("^[0-9:.]+-[0-9:.]+$").matches(v)) return@showInputDialog false
+                clip = v
+                refresh()
+                true
+            }
         }
     }
 
@@ -106,6 +144,14 @@ class UploaderComposeActivity(
             .setTitle(title)
             .setItems(labels.mapIndexed { i, l -> (if (i == selected) "✓  " else "") + l }.toTypedArray<CharSequence>()) { _, which -> pick(which); refresh() }
             .show()
+    }
+
+    private fun ytOpts(): org.json.JSONObject = org.json.JSONObject().apply {
+        if (playlist) put("playlist", true)
+        if (playlist && itemRange.isNotBlank()) put("items", itemRange)
+        if (subs) put("subs", true)
+        if (sponsor) put("sponsor", true)
+        if (clip.isNotBlank()) put("clip", clip)
     }
 
     private fun modeLabel() = s(MODES.firstOrNull { it.first == mode }?.second ?: R.string.InuUploaderModeAuto)
@@ -239,7 +285,7 @@ class UploaderComposeActivity(
         var failed: String? = null
         for (url in urls) {
             val name = if (urls.size == 1 && baseName.isNotBlank()) finalName(baseName) else template
-            UploaderHelper.upload(currentAccount, url, target, targetTitle, UploaderHelper.Options(name, thumb, mode, if (isVideoSite(url)) quality else "best")) { ok, error ->
+            UploaderHelper.upload(currentAccount, url, target, targetTitle, UploaderHelper.Options(name, thumb, mode, if (isVideoSite(url)) quality else "best", "download", if (isVideoSite(url)) ytOpts() else org.json.JSONObject())) { ok, error ->
                 if (!ok) failed = error ?: "?"
                 if (--pending > 0) return@upload
                 sending = false
@@ -264,6 +310,12 @@ class UploaderComposeActivity(
         private const val ROW_ICON_SAVED = 6
         private const val ROW_MODE = 7
         private const val ROW_QUALITY = 8
+        private const val ROW_YT_BUTTONS = 9
+        private const val ROW_PLAYLIST = 10
+        private const val ROW_ITEMS = 11
+        private const val ROW_SUBS = 12
+        private const val ROW_SPONSOR = 13
+        private const val ROW_CLIP = 14
 
         private val MODES = listOf(
             "auto" to R.string.InuUploaderModeAuto,
@@ -273,10 +325,18 @@ class UploaderComposeActivity(
         )
         private val QUALITIES = listOf(
             "best" to R.string.InuUploaderQualityBest,
-            "1080" to R.string.InuUploaderQuality1080,
-            "720" to R.string.InuUploaderQuality720,
-            "480" to R.string.InuUploaderQuality480,
-            "audio" to R.string.InuUploaderQualityAudio,
+            "v2160" to R.string.InuUploaderQuality2160,
+            "v1440" to R.string.InuUploaderQuality1440,
+            "v1080" to R.string.InuUploaderQuality1080,
+            "v720" to R.string.InuUploaderQuality720,
+            "v480" to R.string.InuUploaderQuality480,
+            "v360" to R.string.InuUploaderQuality360,
+            "mp3" to R.string.InuUploaderQualityAudio,
+            "m4a" to R.string.InuUploaderQualityM4a,
+            "flac" to R.string.InuUploaderQualityFlac,
+            "voice" to R.string.InuUploaderQualityVoice,
+            "thumb" to R.string.InuUploaderQualityThumb,
+            "subs" to R.string.InuUploaderQualitySubs,
         )
 
         private val VIDEO_SITES = listOf("youtube.com", "youtu.be", "tiktok.com", "instagram.com", "x.com", "twitter.com", "facebook.com", "fb.watch",

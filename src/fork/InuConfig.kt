@@ -59,15 +59,14 @@ object InuConfig {
         if (IOS_CHAT_HEADER.value && !CENTER_TITLE_CHATS.value) CENTER_TITLE_CHATS.value = true
     }
 
-    // entiny: the owner wants one-time media kept and shown like normal media on his side while the sender sees the usual opened state
+    // entiny: the owner asked to go back to stock one-time viewing; a device that got the earlier forced switch is put back once
     private fun migrateViewOnceNormal(context: Context) {
         val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
-        if (done.getBoolean("view_once_normal_v1", false)) return
-        SAVE_VIEW_ONCE_MEDIA.value = true
-        SAVE_SELF_DESTRUCT_MEDIA.value = true
-        VIEW_ONCE_SHOW_NORMAL.value = true
-        ONE_TIME_PEEK.value = false
-        done.edit { putBoolean("view_once_normal_v1", true) }
+        if (!done.getBoolean("view_once_normal_v1", false) || done.getBoolean("view_once_normal_undo_v1", false)) return
+        SAVE_VIEW_ONCE_MEDIA.value = SAVE_VIEW_ONCE_MEDIA.default
+        SAVE_SELF_DESTRUCT_MEDIA.value = SAVE_SELF_DESTRUCT_MEDIA.default
+        VIEW_ONCE_SHOW_NORMAL.value = VIEW_ONCE_SHOW_NORMAL.default
+        done.edit { putBoolean("view_once_normal_undo_v1", true) }
     }
 
     enum class PrefType { BOOL, INT, LONG, FLOAT, STRING, STRING_SET }

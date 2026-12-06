@@ -3708,4 +3708,25 @@ Aunque los concedas, un plugin todavía puede:</string>
 • Several links can be pasted at once, one per line.
 • Running uploads can be cancelled from the log.
 • The repository can be public (unlimited minutes, traces deleted) or private.</string>
+    <string name="InuUploaderButtonNoLink">This message no longer carries its link, send the link again</string>
+    <string name="InuUploaderYt">yt-dlp</string>
+    <string name="InuUploaderYtButtons">Choose from the bot buttons</string>
+    <string name="InuUploaderYtButtonsSent">The bot will reply with the qualities in a moment</string>
+    <string name="InuUploaderYtButtonsAuto">Video links sent to the bot reply with quality buttons</string>
+    <string name="InuUploaderYtPlaylist">Whole playlist</string>
+    <string name="InuUploaderYtItems">Playlist items</string>
+    <string name="InuUploaderYtAll">All</string>
+    <string name="InuUploaderYtSubs">Embed subtitles</string>
+    <string name="InuUploaderYtSponsor">Cut sponsors and intros (YouTube)</string>
+    <string name="InuUploaderYtClip">Clip</string>
+    <string name="InuUploaderYtWhole">Whole video</string>
+    <string name="InuUploaderYtInfo">Downloads go through WARP and a token generator inside the worker, so most YouTube videos work without cookies. Clip takes start-end, such as 00:30-02:15. Items take numbers and ranges, such as 1-10,15.</string>
+    <string name="InuUploaderQuality2160">Up to 4K (2160p)</string>
+    <string name="InuUploaderQuality1440">Up to 1440p</string>
+    <string name="InuUploaderQuality360">Up to 360p</string>
+    <string name="InuUploaderQualityM4a">Audio only (M4A)</string>
+    <string name="InuUploaderQualityFlac">Audio only (FLAC)</string>
+    <string name="InuUploaderQualityVoice">Voice note</string>
+    <string name="InuUploaderQualityThumb">Cover image</string>
+    <string name="InuUploaderQualitySubs">Subtitles only</string>
 </resources>

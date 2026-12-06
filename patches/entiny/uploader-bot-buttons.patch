@@ -1,0 +1,32 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 00cf304..bc57141 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -4130,6 +4130,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+         if (messageObject == null || button == null || parentFragment == null) {
+             return;
+         }
++        if (desu.inugram.helpers.uploader.UploaderButtons.onCallback(messageObject, button.getData())) {
++            return;
++        }
+         final boolean cacheFinal;
+         int type;
+         if (TLKeyboardHelper.isType(button, TL_keyboard.TL_inlineButtonTypeUrlAuth.class)) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageBotButtons.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageBotButtons.java
+index 81e27f2..59da5b7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageBotButtons.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageBotButtons.java
+@@ -133,6 +133,13 @@ class ChatMessageBotButtons {
+                         botButton.iconDrawable = cell.getResources().getDrawable(iconRes);
+                         botButton.iconDrawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+                     }
++                    if (botButton.iconDrawable == null && botButton.animatedEmojiDrawable == null && botButton.button != null) {
++                        final int inuIcon = desu.inugram.helpers.uploader.UploaderButtons.iconFor(messageObject, botButton.button.getData());
++                        if (inuIcon != 0) {
++                            botButton.iconDrawable = cell.getResources().getDrawable(inuIcon).mutate();
++                            botButton.iconDrawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
++                        }
++                    }
+ 
+                     String key = botButton.button != null ? Utilities.bytesToHex(botButton.button.getData()) : "";
+                     String position = row + "_" + column;

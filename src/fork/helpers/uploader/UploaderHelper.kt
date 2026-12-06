@@ -172,14 +172,18 @@ object UploaderHelper {
 
     // ---- uploads
 
-    class Options(val fileName: String? = null, val thumb: ByteArray? = null, val mode: String = "auto", val quality: String = "best")
+    class Options(
+        val fileName: String? = null, val thumb: ByteArray? = null, val mode: String = "auto", val quality: String = "best",
+        val action: String = "download", val opts: JSONObject = JSONObject(),
+    )
 
     fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, thumb: ByteArray? = null, done: (Boolean, String?) -> Unit) =
         upload(account, url, target, targetTitle, Options(fileName, thumb), done)
 
     fun upload(account: Int, url: String, target: Long, targetTitle: String, options: Options, done: (Boolean, String?) -> Unit) {
         val id = UUID.randomUUID().toString().replace("-", "").take(12)
-        val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = options.fileName)
+        val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = options.fileName,
+            kind = options.action, opts = options.opts.toString())
         UploaderStore.save(UploaderStore.requests().apply { add(0, request) })
         notifyUi()
         background {
@@ -191,6 +195,7 @@ object UploaderHelper {
                     .put("chat_id", UserConfig.getInstance(account).clientUserId.toString()).put("request_id", id)
                     .put("thumb", options.thumb?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }.orEmpty())
                     .put("mode", options.mode).put("quality", options.quality)
+                    .put("action", options.action).put("opts", options.opts.toString())
                 GitHubApi.dispatch(token, login, UploaderStore.branch, inputs)
                 null
             } catch (e: Throwable) {
@@ -317,7 +322,9 @@ object UploaderHelper {
         }
         val list = urls.distinct().take(10)
         if (list.isEmpty()) return
-        AndroidUtilities.runOnUIThread { offer(account, list, botId) }
+        val (videos, others) = list.partition { UploaderStore.ytButtons && desu.inugram.ui.settings.UploaderComposeActivity.isVideoSite(it) }
+        videos.forEach { upload(account, it, botId, "bot", Options(action = "info")) { _, _ -> } }
+        if (others.isNotEmpty()) AndroidUtilities.runOnUIThread { offer(account, others, botId) }
     }
 
     // entiny: links typed into the bot chat ask once: a plain upload with telegram's own icon, or the compose page for a name and icon
@@ -379,11 +386,17 @@ object UploaderHelper {
         val botId = UploaderStore.botId()
         if (botId == 0L || dialogId != botId) return
         val text = message.messageOwner?.message.orEmpty()
-        Regex("#(?:entiny|WWGTR)_(up|fail|wait) ([a-z0-9]{12})").find(text)?.let { m ->
+        Regex("#(?:entiny|WWGTR)_(up|fail|wait|info) ([a-z0-9]{12})").find(text)?.let { m ->
             val id = m.groupValues[2]
             if (m.groupValues[1] == "wait") {
                 UploaderStore.update(id) { if (it.status != STATUS_DONE) it.status = STATUS_RUNNING }
                 notifyUi()
+                return
+            }
+            if (m.groupValues[1] == "info") {
+                UploaderStore.update(id) { it.status = STATUS_DONE; it.reason = null }
+                notifyUi()
+                forgetRun(id)
                 return
             }
             if (m.groupValues[1] == "fail") {

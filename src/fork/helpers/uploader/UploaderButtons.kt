@@ -1,0 +1,86 @@
+package desu.inugram.helpers.uploader
+
+import org.json.JSONObject
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.MessageObject
+import org.telegram.messenger.R
+import org.telegram.tgnet.TLRPC
+import org.telegram.ui.Components.BulletinFactory
+import org.telegram.ui.LaunchActivity
+
+// entiny: the worker answers a video link with a cover and buttons whose data is w|request|choice|playlist; the app handles the taps itself since the bot has no server
+object UploaderButtons {
+    private class Tap(val request: String, val choice: String, val playlist: Boolean)
+
+    private fun parse(data: ByteArray?): Tap? {
+        if (data == null || data.size < 4) return null
+        val parts = String(data, Charsets.UTF_8).split('|')
+        if (parts.size < 3 || parts[0] != "w" || parts[1].length != 12) return null
+        return Tap(parts[1], parts[2], parts.getOrNull(3) == "1")
+    }
+
+    private fun fromUploaderBot(message: MessageObject?): Boolean {
+        val botId = UploaderStore.botId()
+        return message != null && botId != 0L && message.dialogId == botId
+    }
+
+    @JvmStatic
+    fun iconFor(message: MessageObject?, data: ByteArray?): Int {
+        if (!fromUploaderBot(message)) return 0
+        val tap = parse(data) ?: return 0
+        val c = tap.choice
+        return when {
+            c.startsWith("v") -> if ((c.drop(1).toIntOrNull() ?: 0) >= 720) R.drawable.inu_btn_hd else R.drawable.inu_btn_video
+            c == "best" -> R.drawable.inu_btn_star
+            c == "mp3" || c == "m4a" || c == "flac" || c == "opus" -> R.drawable.inu_btn_music
+            c == "voice" -> R.drawable.inu_btn_mic
+            c == "afile" -> R.drawable.inu_btn_file
+            c == "thumb" -> R.drawable.inu_btn_image
+            c == "subs" -> R.drawable.inu_btn_subs
+            else -> 0
+        }
+    }
+
+    @JvmStatic
+    fun onCallback(message: MessageObject?, data: ByteArray?): Boolean {
+        if (!fromUploaderBot(message)) return false
+        val tap = parse(data) ?: return false
+        val msg = message ?: return false
+        val stored = UploaderStore.requests().firstOrNull { it.id == tap.request }
+        val url = stored?.url ?: linkOf(msg)
+        if (url == null) {
+            bulletin(LocaleController.getString(R.string.InuUploaderButtonNoLink), false)
+            return true
+        }
+        val opts = runCatching { JSONObject(stored?.opts ?: "{}") }.getOrDefault(JSONObject())
+        if (tap.playlist) opts.put("playlist", true)
+        if (UploaderStore.ytSponsor) opts.put("sponsor", true)
+        if (UploaderStore.ytSubs) opts.put("subs", true)
+        val mode = when (tap.choice) {
+            "voice" -> "voice"
+            "afile", "subs" -> "document"
+            "mp3", "m4a", "flac", "opus" -> "audio"
+            else -> "auto"
+        }
+        val name = UploaderStore.nameTemplate.ifBlank { null }
+        UploaderHelper.upload(msg.currentAccount, url, stored?.target ?: msg.dialogId, stored?.targetTitle ?: "bot",
+            UploaderHelper.Options(name, null, mode, tap.choice, "download", opts)) { ok, error ->
+            if (ok) bulletin(LocaleController.getString(R.string.InuUploaderQueued), true)
+            else bulletin(LocaleController.formatString(R.string.InuUploaderError, error ?: "?"), false)
+        }
+        return true
+    }
+
+    private fun linkOf(message: MessageObject): String? {
+        val owner = message.messageOwner ?: return null
+        owner.entities?.forEach { e -> if (e is TLRPC.TL_messageEntityTextUrl && !e.url.isNullOrBlank()) return e.url }
+        return Regex("https?://\\S+").find(owner.message.orEmpty())?.value
+    }
+
+    private fun bulletin(text: String, ok: Boolean) = AndroidUtilities.runOnUIThread {
+        val fragment = LaunchActivity.getSafeLastFragment() ?: return@runOnUIThread
+        val b = BulletinFactory.of(fragment)
+        (if (ok) b.createSimpleBulletin(R.raw.forward, text) else b.createErrorBulletin(text)).show()
+    }
+}

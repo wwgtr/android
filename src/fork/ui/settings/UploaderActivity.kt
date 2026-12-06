@@ -102,6 +102,9 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
             items.add(UItem.asShadow(s(if (UploaderStore.repoPublic) R.string.InuUploaderPublicInfo else R.string.InuUploaderPrivateInfo)))
             items.add(UItem.asHeader(s(R.string.InuUploaderPrefs)))
             items.add(UItem.asCheck(B_ASK, s(R.string.InuUploaderAsk)).setChecked(UploaderStore.askOnBotLinks))
+            items.add(UItem.asCheck(B_YT_BUTTONS, s(R.string.InuUploaderYtButtonsAuto)).setChecked(UploaderStore.ytButtons))
+            items.add(UItem.asCheck(B_YT_SPONSOR, s(R.string.InuUploaderYtSponsor)).setChecked(UploaderStore.ytSponsor))
+            items.add(UItem.asCheck(B_YT_SUBS, s(R.string.InuUploaderYtSubs)).setChecked(UploaderStore.ytSubs))
             items.add(UItem.asButton(B_TEMPLATE, R.drawable.msg_edit, s(R.string.InuUploaderTemplate), UploaderStore.nameTemplate.ifBlank { s(R.string.InuUploaderComposeAuto) }))
             items.add(UItem.asShadow(s(R.string.InuUploaderTemplateInfo)))
         }
@@ -228,6 +231,18 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
                     .setNegativeButton(s(R.string.Cancel), null)
                     .show()
             }
+            B_YT_BUTTONS -> {
+                UploaderStore.ytButtons = !UploaderStore.ytButtons
+                (view as? org.telegram.ui.Cells.TextCheckCell)?.isChecked = UploaderStore.ytButtons
+            }
+            B_YT_SPONSOR -> {
+                UploaderStore.ytSponsor = !UploaderStore.ytSponsor
+                (view as? org.telegram.ui.Cells.TextCheckCell)?.isChecked = UploaderStore.ytSponsor
+            }
+            B_YT_SUBS -> {
+                UploaderStore.ytSubs = !UploaderStore.ytSubs
+                (view as? org.telegram.ui.Cells.TextCheckCell)?.isChecked = UploaderStore.ytSubs
+            }
             B_ASK -> {
                 UploaderStore.askOnBotLinks = !UploaderStore.askOnBotLinks
                 (view as? org.telegram.ui.Cells.TextCheckCell)?.isChecked = UploaderStore.askOnBotLinks
@@ -346,6 +361,9 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         private val B_SWITCH_ACCOUNT = InuUtils.generateId()
         private val B_ASK = InuUtils.generateId()
         private val B_TEMPLATE = InuUtils.generateId()
+        private val B_YT_BUTTONS = InuUtils.generateId()
+        private val B_YT_SPONSOR = InuUtils.generateId()
+        private val B_YT_SUBS = InuUtils.generateId()
         private const val ROW_BASE = 2_000_000
     }
 }

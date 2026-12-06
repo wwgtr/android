@@ -3699,3 +3699,8 @@ message = "Add chromatic aberration, vibrancy, smoother corners, refraction heig
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-06T20:20:00+03:00"
 message = "Record the screen of a call or live stream from the group call menu or a long press on the caller name."
+
+[patches."entiny/uploader-bot-buttons.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-06T20:30:00+03:00"
+message = "Give the uploader bot's inline buttons vector icons and handle their taps in the app."

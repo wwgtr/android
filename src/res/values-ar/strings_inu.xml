@@ -3705,4 +3705,25 @@
 • تكدر تلصق أكثر من رابط مرة وحدة، كل رابط بسطر.
 • الرفع الشغّال تكدر تلغيه من السجل.
 • المستودع يكدر يكون عام (دقائق بلا حدود والآثار تنمسح) أو خاص.</string>
+    <string name="InuUploaderButtonNoLink">هذه الرسالة ما بيها الرابط، أرسل الرابط مرة ثانية</string>
+    <string name="InuUploaderYt">yt-dlp</string>
+    <string name="InuUploaderYtButtons">الاختيار من أزرار البوت</string>
+    <string name="InuUploaderYtButtonsSent">البوت راح يرد بالجودات خلال لحظات</string>
+    <string name="InuUploaderYtButtonsAuto">روابط الفيديو المرسلة للبوت ترد بأزرار الجودة</string>
+    <string name="InuUploaderYtPlaylist">قائمة التشغيل كاملة</string>
+    <string name="InuUploaderYtItems">مقاطع القائمة</string>
+    <string name="InuUploaderYtAll">الكل</string>
+    <string name="InuUploaderYtSubs">دمج الترجمة</string>
+    <string name="InuUploaderYtSponsor">قص الإعلانات والمقدمات (يوتيوب)</string>
+    <string name="InuUploaderYtClip">قص مقطع</string>
+    <string name="InuUploaderYtWhole">الفيديو كامل</string>
+    <string name="InuUploaderYtInfo">التنزيل يمر عبر WARP ومولّد توكن داخل العامل، فأغلب فيديوهات يوتيوب تشتغل بدون كوكيز. القص يكتب بداية-نهاية مثل 00:30-02:15. والمقاطع تكتب أرقام ومديات مثل 1-10,15.</string>
+    <string name="InuUploaderQuality2160">حتى 4K (2160p)</string>
+    <string name="InuUploaderQuality1440">حتى 1440p</string>
+    <string name="InuUploaderQuality360">حتى 360p</string>
+    <string name="InuUploaderQualityM4a">صوت فقط (M4A)</string>
+    <string name="InuUploaderQualityFlac">صوت فقط (FLAC)</string>
+    <string name="InuUploaderQualityVoice">بصمة صوتية</string>
+    <string name="InuUploaderQualityThumb">صورة الغلاف</string>
+    <string name="InuUploaderQualitySubs">الترجمة فقط</string>
 </resources>
