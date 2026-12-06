@@ -1,0 +1,273 @@
+package desu.inugram.helpers.uploader
+
+import org.json.JSONObject
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.BuildVars
+import org.telegram.messenger.FileLog
+import org.telegram.messenger.MessageObject
+import org.telegram.messenger.MessagesController
+import org.telegram.messenger.NotificationCenter
+import org.telegram.messenger.SendMessagesHelper
+import org.telegram.messenger.UserConfig
+import org.telegram.tgnet.ConnectionsManager
+import org.telegram.tgnet.TLRPC
+import java.util.UUID
+
+// entiny: the uploader: a link goes to a private github repo, a runner downloads it and the user's own bot uploads it to telegram; the file is then copied into the chat it was asked from
+object UploaderHelper {
+    const val BOTFATHER_ID = 93372553L
+    const val STATUS_SENT = "sent"
+    const val STATUS_QUEUED = "queued"
+    const val STATUS_RUNNING = "in_progress"
+    const val STATUS_DONE = "done"
+    const val STATUS_FAILED = "failed"
+
+    private val TOKEN_RE = Regex("\\d{6,}:[A-Za-z0-9_-]{30,}")
+
+    @Volatile
+    private var botFatherListener: ((String) -> Unit)? = null
+
+    fun background(block: () -> Unit) {
+        Thread({ runCatching(block).onFailure { FileLog.e(it) } }, "inu-uploader").start()
+    }
+
+    private fun notifyUi() {
+        AndroidUtilities.runOnUIThread {
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged)
+        }
+    }
+
+    // ---- setup steps, each runs on a background thread
+
+    fun createRepoAndWorkflow() {
+        val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+        val login = UploaderStore.login ?: GitHubApi.login(token).also { UploaderStore.login = it }
+        val branch = GitHubApi.ensureRepo(token, login)
+        UploaderStore.branch = branch
+        GitHubApi.putWorkflow(token, login, branch)
+        UploaderStore.repoReady = true
+    }
+
+    fun storeSecrets() {
+        val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+        val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+        val bot = UploaderStore.botToken() ?: throw GitHubApi.Failure("no bot token")
+        if (!SecretSealer.available()) throw GitHubApi.Failure("sealer missing")
+        GitHubApi.putSecret(token, login, "BOT_TOKEN", bot)
+        GitHubApi.putSecret(token, login, "TG_API_ID", BuildVars.APP_ID.toString())
+        GitHubApi.putSecret(token, login, "TG_API_HASH", BuildVars.APP_HASH)
+        UploaderStore.secretsReady = true
+    }
+
+    // ---- bot
+
+    fun isToken(text: String): Boolean = TOKEN_RE.matches(text.trim())
+
+    private fun resolve(account: Int, username: String, done: (TLRPC.User?) -> Unit) {
+        val controller = MessagesController.getInstance(account)
+        controller.getUserOrChat(username)?.let { if (it is TLRPC.User) { done(it); return } }
+        val req = TLRPC.TL_contacts_resolveUsername().apply { this.username = username }
+        ConnectionsManager.getInstance(account).sendRequest(req) { response, _ ->
+            AndroidUtilities.runOnUIThread {
+                val res = response as? TLRPC.TL_contacts_resolvedPeer
+                if (res == null) { done(null); return@runOnUIThread }
+                controller.putUsers(res.users, false)
+                controller.putChats(res.chats, false)
+                done(res.users.firstOrNull())
+            }
+        }
+    }
+
+    private fun say(account: Int, dialogId: Long, text: String) {
+        SendMessagesHelper.getInstance(account).sendMessage(SendMessagesHelper.SendMessageParams.of(text, dialogId))
+    }
+
+    // entiny: talks to botfather from the user's own account: /newbot, a name, then usernames until one is free; the token is read from the reply
+    fun createBot(account: Int, done: (Boolean, String?) -> Unit) {
+        resolve(account, "BotFather") { father ->
+            if (father == null) { done(false, "BotFather"); return@resolve }
+            val login = (UploaderStore.login ?: "entiny").lowercase().filter { it.isLetterOrDigit() }.take(12).ifEmpty { "entiny" }
+            var step = 0
+            var tries = 0
+            val timeout = Runnable {
+                botFatherListener = null
+                done(false, "timeout")
+            }
+            fun arm() {
+                AndroidUtilities.cancelRunOnUIThread(timeout)
+                AndroidUtilities.runOnUIThread(timeout, 25_000)
+            }
+            fun username() = "${login}_up${(1000..9999).random()}_bot"
+            botFatherListener = { reply ->
+                val text = reply.lowercase()
+                val token = TOKEN_RE.find(reply)?.value
+                when {
+                    token != null -> {
+                        AndroidUtilities.cancelRunOnUIThread(timeout)
+                        botFatherListener = null
+                        UploaderStore.setBotToken(token)
+                        done(true, null)
+                    }
+                    step == 0 && text.contains("name") -> {
+                        step = 1
+                        arm()
+                        say(account, BOTFATHER_ID, "entiny uploader")
+                    }
+                    step >= 1 && (text.contains("username") || text.contains("taken") || text.contains("invalid") || text.contains("sorry")) -> {
+                        if (++tries > 4) {
+                            AndroidUtilities.cancelRunOnUIThread(timeout)
+                            botFatherListener = null
+                            done(false, reply.take(120))
+                        } else {
+                            step = 2
+                            arm()
+                            val name = username()
+                            UploaderStore.botUsername = name
+                            say(account, BOTFATHER_ID, name)
+                        }
+                    }
+                    text.contains("cannot") || text.contains("can't") || text.contains("limit") -> {
+                        AndroidUtilities.cancelRunOnUIThread(timeout)
+                        botFatherListener = null
+                        done(false, reply.take(120))
+                    }
+                }
+            }
+            arm()
+            say(account, BOTFATHER_ID, "/newbot")
+        }
+    }
+
+    // entiny: the bot may only write to people who started it, so /start is sent from the user's account
+    fun startBot(account: Int, done: (Boolean) -> Unit) {
+        val username = UploaderStore.botUsername
+        if (username.isNullOrEmpty()) {
+            background {
+                val name = runCatching { botUsernameFromApi() }.getOrNull()
+                AndroidUtilities.runOnUIThread {
+                    if (name == null) done(false) else { UploaderStore.botUsername = name; startBot(account, done) }
+                }
+            }
+            return
+        }
+        resolve(account, username) { user ->
+            if (user == null) { done(false); return@resolve }
+            say(account, user.id, "/start")
+            done(true)
+        }
+    }
+
+    private fun botUsernameFromApi(): String? {
+        val token = UploaderStore.botToken() ?: return null
+        val conn = java.net.URL("https://api.telegram.org/bot$token/getMe").openConnection(java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection
+        return try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 15_000
+            JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONObject("result")?.optString("username")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    // ---- uploads
+
+    fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, done: (Boolean, String?) -> Unit) {
+        val id = UUID.randomUUID().toString().replace("-", "").take(12)
+        val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = fileName)
+        UploaderStore.save(UploaderStore.requests().apply { add(0, request) })
+        notifyUi()
+        background {
+            val error = try {
+                val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+                val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+                val inputs = JSONObject().put("url", url).put("file_name", fileName.orEmpty())
+                    .put("chat_id", UserConfig.getInstance(account).clientUserId.toString()).put("request_id", id)
+                GitHubApi.dispatch(token, login, UploaderStore.branch, inputs)
+                null
+            } catch (e: Throwable) {
+                FileLog.e(e)
+                e.message ?: e.javaClass.simpleName
+            }
+            if (error != null) UploaderStore.update(id) { it.status = STATUS_FAILED; it.reason = error }
+            else UploaderStore.update(id) { it.status = STATUS_QUEUED }
+            notifyUi()
+            AndroidUtilities.runOnUIThread { done(error == null, error) }
+        }
+    }
+
+    // entiny: matches github runs to pending requests by the run title, which carries the request id
+    fun refreshRuns() {
+        val token = UploaderStore.token() ?: return
+        val login = UploaderStore.login ?: return
+        val pending = UploaderStore.requests().filter { it.status == STATUS_QUEUED || it.status == STATUS_RUNNING || it.status == STATUS_SENT }
+        if (pending.isEmpty()) return
+        val runs = GitHubApi.runs(token, login)
+        for (r in pending) {
+            val run = runs.firstOrNull { it.title == "upload ${r.id}" } ?: continue
+            UploaderStore.update(r.id) { req ->
+                req.runUrl = run.url
+                when {
+                    run.status != "completed" -> req.status = if (run.status == "in_progress") STATUS_RUNNING else STATUS_QUEUED
+                    run.conclusion == "success" -> if (req.status != STATUS_DONE) req.status = STATUS_RUNNING
+                    else -> if (req.status != STATUS_DONE) { req.status = STATUS_FAILED; req.reason = req.reason ?: run.conclusion }
+                }
+            }
+        }
+        notifyUi()
+    }
+
+    // ---- incoming messages
+
+    @JvmStatic
+    fun onNewMessage(message: MessageObject, account: Int) {
+        if (message.isOut) return
+        val dialogId = message.dialogId
+        if (dialogId == BOTFATHER_ID) {
+            val text = message.messageOwner?.message ?: return
+            botFatherListener?.let { l -> AndroidUtilities.runOnUIThread { l(text) } }
+            return
+        }
+        val botId = UploaderStore.botId()
+        if (botId == 0L || dialogId != botId) return
+        val text = message.messageOwner?.message.orEmpty()
+        Regex("#entiny_(up|fail) ([a-z0-9]{12})").find(text)?.let { m ->
+            val id = m.groupValues[2]
+            if (m.groupValues[1] == "fail") {
+                UploaderStore.update(id) { it.status = STATUS_FAILED; it.reason = text.substringAfter('\n', "").trim().ifEmpty { null } }
+                notifyUi()
+                return
+            }
+            val req = UploaderStore.update(id) { it.status = STATUS_DONE; it.reason = null } ?: return
+            if (id == "testtesttest") UploaderStore.tested = true
+            notifyUi()
+            if (req.target != 0L && req.target != botId) {
+                AndroidUtilities.runOnUIThread({
+                    SendMessagesHelper.getInstance(account).sendMessage(arrayListOf(message), req.target, true, true, true, 0, 0L)
+                }, 400)
+            }
+        }
+    }
+
+    // entiny: a small public file proves the whole chain end to end
+    fun test(account: Int, done: (Boolean, String?) -> Unit) {
+        val id = "testtesttest"
+        UploaderStore.save(UploaderStore.requests().filter { it.id != id }.toMutableList().apply {
+            add(0, UploaderStore.Request(id, "https://raw.githubusercontent.com/github/gitignore/main/Android.gitignore", 0L, "test", STATUS_SENT, System.currentTimeMillis(), fileName = "test.txt"))
+        })
+        background {
+            val error = try {
+                val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+                val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+                GitHubApi.dispatch(token, login, UploaderStore.branch, JSONObject()
+                    .put("url", "https://raw.githubusercontent.com/github/gitignore/main/Android.gitignore").put("file_name", "test.txt")
+                    .put("chat_id", UserConfig.getInstance(account).clientUserId.toString()).put("request_id", id))
+                null
+            } catch (e: Throwable) {
+                e.message ?: e.javaClass.simpleName
+            }
+            UploaderStore.update(id) { if (error != null) { it.status = STATUS_FAILED; it.reason = error } else it.status = STATUS_QUEUED }
+            notifyUi()
+            AndroidUtilities.runOnUIThread { done(error == null, error) }
+        }
+    }
+}

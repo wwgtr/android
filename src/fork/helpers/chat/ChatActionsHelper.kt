@@ -149,6 +149,7 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_SAVE_MEDIA -> notEncrypted
             ChatMenuConfig.Item.FIND_MEMBER_BY_ID -> activity.dialogId < 0 && activity.currentChat != null
             ChatMenuConfig.Item.PROXY_SETTINGS -> true
+            ChatMenuConfig.Item.UPLOAD_FROM_LINK -> true
             ChatMenuConfig.Item.MEMBERS_MANAGER -> activity.dialogId < 0 && activity.currentChat?.let { !org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(it) } == true
             else -> true
         }
@@ -602,6 +603,7 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_SAVE_MEDIA.id -> desu.inugram.helpers.tools.ChatMediaSaver.start(activity)
             ChatMenuConfig.Item.FIND_MEMBER_BY_ID.id -> desu.inugram.helpers.chat.FindMemberById.prompt(activity)
             ChatMenuConfig.Item.PROXY_SETTINGS.id -> activity.presentFragment(org.telegram.ui.ProxyListActivity())
+            ChatMenuConfig.Item.UPLOAD_FROM_LINK.id -> desu.inugram.helpers.uploader.UploaderPrompt.ask(activity, activity.dialogId, activity.currentUser?.first_name ?: activity.currentChat?.title ?: "")
             ChatMenuConfig.Item.MEMBERS_MANAGER.id -> activity.presentFragment(desu.inugram.ui.settings.MembersManagerActivity(-activity.dialogId))
             ChatMenuConfig.Item.GO_TO_MESSAGE.id -> showGoToMessageDialog(activity)
             ChatMenuConfig.Item.DELETED_MESSAGES.id -> ArchiveChatHistory.open(activity, activity.dialogId, ArchiveChatHistory.KIND_DELETED)

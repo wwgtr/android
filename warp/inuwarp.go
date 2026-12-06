@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"golang.org/x/crypto/curve25519"
+	"golang.org/x/crypto/nacl/box"
 )
 
 type dialFunc func(ctx context.Context, network, address string) (net.Conn, error)
@@ -507,4 +508,23 @@ func handshakeDone(state string) bool {
 		}
 	}
 	return false
+}
+
+// SealAnonymous encrypts message for the base64 X25519 public key as a libsodium sealed box, the format GitHub
+// expects for repository secrets, and returns it base64 encoded.
+func SealAnonymous(publicKey, message string) (string, error) {
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(publicKey))
+	if err != nil {
+		return "", err
+	}
+	if len(raw) != 32 {
+		return "", errors.New("bad key length")
+	}
+	var pk [32]byte
+	copy(pk[:], raw)
+	sealed, err := box.SealAnonymous(nil, []byte(message), &pk, rand.Reader)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(sealed), nil
 }

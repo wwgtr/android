@@ -1,0 +1,132 @@
+package desu.inugram.helpers.uploader
+
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.Proxy
+import java.net.URL
+import java.net.URLEncoder
+
+// entiny: the few github calls the uploader needs; Proxy.NO_PROXY keeps the leak guard's selector from blackholing them
+object GitHubApi {
+    // entiny: the public client id of github cli, used for the device login so no oauth app has to be registered
+    private const val CLIENT_ID = "178c6fc778ccc68e1d6a"
+    private const val API = "https://api.github.com"
+
+    class Response(val code: Int, val body: String) {
+        val ok get() = code in 200..299
+        fun json(): JSONObject = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
+    }
+
+    class Failure(message: String) : Exception(message)
+
+    private fun request(method: String, url: String, body: String?, token: String?, form: Boolean = false): Response {
+        val conn = URL(url).openConnection(Proxy.NO_PROXY) as HttpURLConnection
+        try {
+            conn.requestMethod = method
+            conn.connectTimeout = 20_000
+            conn.readTimeout = 30_000
+            conn.setRequestProperty("Accept", if (url.startsWith(API)) "application/vnd.github+json" else "application/json")
+            conn.setRequestProperty("User-Agent", "entinyGram-uploader")
+            if (url.startsWith(API)) conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
+            if (body != null) {
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", if (form) "application/x-www-form-urlencoded" else "application/json; charset=UTF-8")
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            return Response(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun enc(v: String) = URLEncoder.encode(v, "UTF-8")
+
+    // ---- device login
+
+    class DeviceCode(val deviceCode: String, val userCode: String, val verificationUri: String, val interval: Int, val expiresIn: Int)
+
+    fun deviceCode(): DeviceCode {
+        val r = request("POST", "https://github.com/login/device/code", "client_id=$CLIENT_ID&scope=${enc("repo workflow")}", null, form = true)
+        val j = r.json()
+        if (!r.ok || !j.has("device_code")) throw Failure("device code: HTTP ${r.code}")
+        return DeviceCode(j.getString("device_code"), j.getString("user_code"), j.optString("verification_uri", "https://github.com/login/device"), j.optInt("interval", 5), j.optInt("expires_in", 900))
+    }
+
+    // entiny: returns the token, null while the user has not approved yet, or throws when the code expired or was denied
+    fun pollToken(deviceCode: String): String? {
+        val r = request(
+            "POST", "https://github.com/login/oauth/access_token",
+            "client_id=$CLIENT_ID&device_code=${enc(deviceCode)}&grant_type=${enc("urn:ietf:params:oauth:grant-type:device_code")}", null, form = true,
+        )
+        val j = r.json()
+        j.optString("access_token").takeIf { it.isNotEmpty() }?.let { return it }
+        return when (j.optString("error")) {
+            "authorization_pending", "slow_down" -> null
+            "" -> throw Failure("HTTP ${r.code}")
+            else -> throw Failure(j.optString("error"))
+        }
+    }
+
+    // ---- account and repo
+
+    fun login(token: String): String {
+        val r = request("GET", "$API/user", null, token)
+        if (!r.ok) throw Failure("user: HTTP ${r.code}")
+        return r.json().getString("login")
+    }
+
+    // entiny: creates the private repo or reuses it when it already exists; returns the default branch
+    fun ensureRepo(token: String, owner: String): String {
+        val create = request("POST", "$API/user/repos", JSONObject().put("name", UploaderStore.REPO_NAME).put("private", true).put("auto_init", true)
+            .put("description", "entinyGram uploader").toString(), token)
+        if (create.ok) return create.json().optString("default_branch", "main")
+        val get = request("GET", "$API/repos/$owner/${UploaderStore.REPO_NAME}", null, token)
+        if (!get.ok) throw Failure("repo: HTTP ${create.code}/${get.code}")
+        return get.json().optString("default_branch", "main")
+    }
+
+    fun putWorkflow(token: String, owner: String, branch: String) {
+        val path = "$API/repos/$owner/${UploaderStore.REPO_NAME}/contents/.github/workflows/${UploaderStore.WORKFLOW_FILE}"
+        val existing = request("GET", "$path?ref=${enc(branch)}", null, token)
+        val sha = if (existing.ok) existing.json().optString("sha") else null
+        val body = JSONObject().put("message", "add uploader workflow").put("content", UploaderStore.WORKFLOW_B64).put("branch", branch)
+        if (!sha.isNullOrEmpty()) body.put("sha", sha)
+        val r = request("PUT", path, body.toString(), token)
+        if (!r.ok) throw Failure("workflow: HTTP ${r.code}")
+    }
+
+    fun putSecret(token: String, owner: String, name: String, value: String) {
+        val base = "$API/repos/$owner/${UploaderStore.REPO_NAME}/actions/secrets"
+        val key = request("GET", "$base/public-key", null, token)
+        if (!key.ok) throw Failure("secret key: HTTP ${key.code}")
+        val kj = key.json()
+        val sealed = SecretSealer.seal(kj.getString("key"), value)
+        val r = request("PUT", "$base/$name", JSONObject().put("encrypted_value", sealed).put("key_id", kj.getString("key_id")).toString(), token)
+        if (!r.ok) throw Failure("secret $name: HTTP ${r.code}")
+    }
+
+    // ---- runs
+
+    fun dispatch(token: String, owner: String, branch: String, inputs: JSONObject) {
+        val r = request(
+            "POST", "$API/repos/$owner/${UploaderStore.REPO_NAME}/actions/workflows/${UploaderStore.WORKFLOW_FILE}/dispatches",
+            JSONObject().put("ref", branch).put("inputs", inputs).toString(), token,
+        )
+        if (!r.ok) throw Failure("dispatch: HTTP ${r.code}")
+    }
+
+    class Run(val title: String, val status: String, val conclusion: String?, val url: String)
+
+    fun runs(token: String, owner: String): List<Run> {
+        val r = request("GET", "$API/repos/$owner/${UploaderStore.REPO_NAME}/actions/workflows/${UploaderStore.WORKFLOW_FILE}/runs?per_page=30", null, token)
+        if (!r.ok) return emptyList()
+        val arr = r.json().optJSONArray("workflow_runs") ?: return emptyList()
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            Run(o.optString("display_title"), o.optString("status"), o.optString("conclusion").takeIf { c -> c.isNotEmpty() && c != "null" }, o.optString("html_url"))
+        }
+    }
+}

@@ -198,7 +198,8 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
         CHAT_SAVE_MEDIA("chat_save_media", R.string.InuSaveChatMedia, R.drawable.msg_download),
         FIND_MEMBER_BY_ID("find_member_by_id", R.string.InuFindMemberById, R.drawable.msg_search),
         MEMBERS_MANAGER("members_manager", R.string.InuMembersManager, R.drawable.msg_groups),
-        PROXY_SETTINGS("proxy_settings", R.string.ProxySettings, R.drawable.proxy_on_solar);
+        PROXY_SETTINGS("proxy_settings", R.string.ProxySettings, R.drawable.proxy_on_solar),
+        UPLOAD_FROM_LINK("upload_from_link", R.string.InuUploaderFromLink, R.drawable.msg_download);
 
         // entiny: fork-owned entries get an id from their position, no ACTION_* constant to keep in sync
         constructor(key: String, labelRes: Int, iconRes: Int) : this(key, emptyList(), labelRes, iconRes)
@@ -210,7 +211,7 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
             get() = when (this) {
                 CLEAR_DELETED, TYPING_SPOOF, REGEX_CHAT_FILTERS, DELETED_MESSAGES, EDITED_MESSAGES,
                 GHOST_MODE, CHAT_LOCAL_NAME, CHAT_MARK_READ, SHOW_HIDDEN_MESSAGES,
-                CHAT_NOTE, CHAT_LOCAL_STATS, CHAT_SAVE_MEDIA, FIND_MEMBER_BY_ID, MEMBERS_MANAGER, PROXY_SETTINGS -> true
+                CHAT_NOTE, CHAT_LOCAL_STATS, CHAT_SAVE_MEDIA, FIND_MEMBER_BY_ID, MEMBERS_MANAGER, PROXY_SETTINGS, UPLOAD_FROM_LINK -> true
                 else -> false
             }
 
@@ -229,6 +230,7 @@ class ChatMenuConfig(key: String) : MenuOrderConfig<ChatMenuConfig.Item>(key, It
                 FIND_MEMBER_BY_ID -> InuConfig.FIND_MEMBER_BY_ID.value
                 MEMBERS_MANAGER -> InuConfig.FIND_MEMBER_BY_ID.value
                 PROXY_SETTINGS -> true
+                UPLOAD_FROM_LINK -> InuConfig.UPLOADER.value
                 else -> true
             }
 

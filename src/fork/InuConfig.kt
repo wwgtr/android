@@ -2192,6 +2192,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val MESSAGE_TOOLS = BoolItem("message_tools", true)
 
     @JvmField
+    val UPLOADER = BoolItem("uploader", true)
+
+    @JvmField
     val FASTER_UPLOADS = BoolItem("faster_uploads", false)
 
     @JvmField

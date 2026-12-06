@@ -170,6 +170,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE280 | animated sticker to gif | active | message option that renders an animated sticker through the lottie engine into a transparent looping 30 fps gif in the gallery (2026-12-06) |
 | FE281 | blocked users manager | active | the whole blocked list with search by name, username or id, filters, one, all or range selection and paced unblock (2026-12-06) |
 | FE282 | proxy settings from chat | active | chat menu entry that opens the proxy list (2026-12-06) |
+| FE283 | upload from link via github | active | five step setup inside the app (github device login, private repo with the worker, bot made through botfather, sealed secrets, test); a free runner downloads a direct link and the user's bot uploads it up to 2000 mb, then the app copies it into the chat it was asked from; chat menu and message menu entries, request log with retry (2026-12-06) |
 
 ### unlocks & restrictions
 

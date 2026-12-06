@@ -1,0 +1,260 @@
+package desu.inugram.ui.settings
+
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import desu.inugram.helpers.InuUtils
+import desu.inugram.helpers.uploader.GitHubApi
+import desu.inugram.helpers.uploader.SecretSealer
+import desu.inugram.helpers.uploader.UploaderHelper
+import desu.inugram.helpers.uploader.UploaderStore
+import desu.inugram.ui.showInputDialog
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.NotificationCenter
+import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.AlertDialog
+import org.telegram.ui.Components.BulletinFactory
+import org.telegram.ui.Components.UItem
+import org.telegram.ui.Components.UniversalAdapter
+import java.text.DateFormat
+import java.util.Date
+
+// entiny: the uploader page: a five step setup done from the app (github login, repo, bot, secrets, test), the full guide, and the request log
+class UploaderActivity : SettingsPageActivity(), NotificationCenter.NotificationCenterDelegate {
+    private var working: Int = 0
+    private val poller = object : Runnable {
+        override fun run() {
+            if (UploaderStore.ready()) UploaderHelper.background { UploaderHelper.refreshRuns() }
+            AndroidUtilities.runOnUIThread(this, 10_000)
+        }
+    }
+
+    override fun getTitle(): CharSequence = LocaleController.getString(R.string.InuUploader)
+
+    override fun onFragmentCreate(): Boolean {
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.proxySettingsChanged)
+        return super.onFragmentCreate()
+    }
+
+    override fun onFragmentDestroy() {
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.proxySettingsChanged)
+        AndroidUtilities.cancelRunOnUIThread(poller)
+        super.onFragmentDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AndroidUtilities.cancelRunOnUIThread(poller)
+        AndroidUtilities.runOnUIThread(poller)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        AndroidUtilities.cancelRunOnUIThread(poller)
+    }
+
+    override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
+        listView?.adapter?.update(true)
+    }
+
+    private fun s(res: Int) = LocaleController.getString(res)
+    private fun mark(done: Boolean) = if (done) "✓" else "—"
+
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
+        val hasToken = UploaderStore.token() != null
+        val hasBot = UploaderStore.botToken() != null
+        items.add(UItem.asShadow(s(R.string.InuUploaderIntro)))
+        items.add(UItem.asButton(B_GUIDE, R.drawable.msg_help, s(R.string.InuUploaderGuide)))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(s(R.string.InuUploaderSetup)))
+        items.add(UItem.asButton(B_STEP1, R.drawable.msg_link, s(R.string.InuUploaderStep1), if (working == B_STEP1) "…" else UploaderStore.login?.let { "@$it ✓" } ?: mark(false)))
+        items.add(UItem.asButton(B_STEP2, R.drawable.msg_folders, s(R.string.InuUploaderStep2), if (working == B_STEP2) "…" else mark(UploaderStore.repoReady)))
+        items.add(UItem.asButton(B_STEP3, R.drawable.msg_bot, s(R.string.InuUploaderStep3), if (working == B_STEP3) "…" else UploaderStore.botUsername?.let { "@$it ✓" } ?: mark(hasBot)))
+        items.add(UItem.asButton(B_STEP3_MANUAL, R.drawable.msg_edit, s(R.string.InuUploaderStep3Manual)))
+        items.add(UItem.asButton(B_STEP4, R.drawable.msg_secret, s(R.string.InuUploaderStep4), if (working == B_STEP4) "…" else mark(UploaderStore.secretsReady)))
+        items.add(UItem.asButton(B_STEP5, R.drawable.msg_retry, s(R.string.InuUploaderStep5), if (working == B_STEP5) "…" else mark(UploaderStore.tested)))
+        items.add(UItem.asShadow(when {
+            !SecretSealer.available() -> s(R.string.InuUploaderNoSealer)
+            UploaderStore.ready() -> s(R.string.InuUploaderReady)
+            !hasToken -> s(R.string.InuUploaderStep1Info)
+            !UploaderStore.repoReady -> s(R.string.InuUploaderStep2Info)
+            !hasBot -> s(R.string.InuUploaderStep3Info)
+            !UploaderStore.secretsReady -> s(R.string.InuUploaderStep4Info)
+            else -> s(R.string.InuUploaderStep5Info)
+        }))
+
+        if (UploaderStore.ready()) {
+            items.add(UItem.asButton(B_UPLOAD, R.drawable.msg_download, s(R.string.InuUploaderUploadToBot)))
+            items.add(UItem.asButton(B_OPEN_REPO, R.drawable.msg_openin, s(R.string.InuUploaderOpenRepo)))
+        }
+        items.add(UItem.asButton(B_RESET, R.drawable.msg_delete, s(R.string.InuUploaderReset)).red())
+        items.add(UItem.asShadow(null))
+
+        val requests = UploaderStore.requests()
+        if (requests.isNotEmpty()) {
+            items.add(UItem.asHeader(s(R.string.InuUploaderLog)))
+            requests.forEachIndexed { i, r ->
+                val status = when (r.status) {
+                    UploaderHelper.STATUS_DONE -> s(R.string.InuUploaderStatusDone)
+                    UploaderHelper.STATUS_FAILED -> s(R.string.InuUploaderStatusFailed) + (r.reason?.let { " · $it" } ?: "")
+                    UploaderHelper.STATUS_RUNNING -> s(R.string.InuUploaderStatusRunning)
+                    UploaderHelper.STATUS_QUEUED -> s(R.string.InuUploaderStatusQueued)
+                    else -> s(R.string.InuUploaderStatusSent)
+                }
+                val title = r.fileName ?: r.url.substringBefore('?').substringAfterLast('/').ifEmpty { r.url }
+                items.add(UItem.asButton(ROW_BASE + i, title.take(40), status.take(40)))
+            }
+            items.add(UItem.asShadow(s(R.string.InuUploaderLogInfo)))
+        }
+    }
+
+    private fun busy(step: Int) {
+        working = step
+        listView?.adapter?.update(true)
+    }
+
+    private fun fail(error: String?) {
+        working = 0
+        listView?.adapter?.update(true)
+        BulletinFactory.of(this).createErrorBulletin(LocaleController.formatString(R.string.InuUploaderError, error ?: "?")).show()
+    }
+
+    private fun ok(text: Int) {
+        working = 0
+        listView?.adapter?.update(true)
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, s(text)).show()
+    }
+
+    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
+        if (working != 0 && item.id != B_GUIDE) return
+        when (item.id) {
+            B_GUIDE -> showGuide()
+            B_STEP1 -> githubLogin()
+            B_STEP2 -> {
+                if (UploaderStore.token() == null) return fail(s(R.string.InuUploaderNeedStep1))
+                busy(B_STEP2)
+                UploaderHelper.background {
+                    val error = runCatching { UploaderHelper.createRepoAndWorkflow() }.exceptionOrNull()
+                    AndroidUtilities.runOnUIThread { if (error == null) ok(R.string.InuUploaderStep2Done) else fail(error.message) }
+                }
+            }
+            B_STEP3 -> {
+                busy(B_STEP3)
+                UploaderHelper.createBot(currentAccount) { success, error ->
+                    if (!success) return@createBot fail(error ?: s(R.string.InuUploaderBotFailed))
+                    UploaderHelper.startBot(currentAccount) { ok(R.string.InuUploaderStep3Done) }
+                }
+            }
+            B_STEP3_MANUAL -> showInputDialog(this, s(R.string.InuUploaderStep3Manual), "123456789:AA…") { text ->
+                if (!UploaderHelper.isToken(text)) return@showInputDialog false
+                UploaderStore.setBotToken(text.trim())
+                UploaderStore.botUsername = null
+                UploaderStore.secretsReady = false
+                busy(B_STEP3)
+                UploaderHelper.startBot(currentAccount) { started ->
+                    if (started) ok(R.string.InuUploaderStep3Done) else fail(s(R.string.InuUploaderStartBotManually))
+                }
+                true
+            }
+            B_STEP4 -> {
+                if (!UploaderStore.repoReady || UploaderStore.botToken() == null) return fail(s(R.string.InuUploaderNeedSteps))
+                busy(B_STEP4)
+                UploaderHelper.background {
+                    val error = runCatching { UploaderHelper.storeSecrets() }.exceptionOrNull()
+                    AndroidUtilities.runOnUIThread { if (error == null) ok(R.string.InuUploaderStep4Done) else fail(error.message) }
+                }
+            }
+            B_STEP5 -> {
+                if (!UploaderStore.ready()) return fail(s(R.string.InuUploaderNeedSteps))
+                busy(B_STEP5)
+                UploaderHelper.test(currentAccount) { success, error -> if (success) ok(R.string.InuUploaderStep5Sent) else fail(error) }
+            }
+            B_UPLOAD -> UploaderPrompt.ask(this, UploaderStore.botId(), "bot")
+            B_OPEN_REPO -> open("https://github.com/${UploaderStore.login}/${UploaderStore.REPO_NAME}/actions")
+            B_RESET -> {
+                val ctx = parentActivity ?: return
+                AlertDialog.Builder(ctx).setTitle(s(R.string.InuUploaderReset)).setMessage(s(R.string.InuUploaderResetInfo))
+                    .setPositiveButton(s(R.string.InuUploaderReset)) { _, _ -> UploaderStore.reset(); listView.adapter.update(true) }
+                    .setNegativeButton(s(R.string.Cancel), null).show()
+            }
+            else -> {
+                val r = UploaderStore.requests().getOrNull(item.id - ROW_BASE) ?: return
+                val ctx = parentActivity ?: return
+                val b = AlertDialog.Builder(ctx).setTitle(r.fileName ?: s(R.string.InuUploader))
+                    .setMessage(r.url + "\n\n" + DateFormat.getDateTimeInstance().format(Date(r.time)) + (r.reason?.let { "\n\n$it" } ?: ""))
+                    .setPositiveButton(s(R.string.InuUploaderRetry)) { _, _ -> UploaderHelper.upload(currentAccount, r.url, r.fileName, r.target, r.targetTitle) { _, _ -> } }
+                    .setNeutralButton(s(R.string.InuCopyAllLinks)) { _, _ -> AndroidUtilities.addToClipboard(r.url) }
+                if (r.runUrl != null) b.setNegativeButton(s(R.string.InuUploaderOpenRun)) { _, _ -> open(r.runUrl!!) }
+                b.show()
+            }
+        }
+    }
+
+    private fun open(url: String) {
+        runCatching { parentActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+
+    // entiny: github device login: a short code shown here, approved on github.com/login/device in the browser, polled until the token comes back
+    private fun githubLogin() {
+        val ctx = parentActivity ?: return
+        busy(B_STEP1)
+        UploaderHelper.background {
+            val code = runCatching { GitHubApi.deviceCode() }.getOrElse { e -> AndroidUtilities.runOnUIThread { fail(e.message) }; return@background }
+            var cancelled = false
+            AndroidUtilities.runOnUIThread {
+                AndroidUtilities.addToClipboard(code.userCode)
+                AlertDialog.Builder(ctx)
+                    .setTitle(s(R.string.InuUploaderStep1))
+                    .setMessage(LocaleController.formatString(R.string.InuUploaderDeviceCode, code.userCode))
+                    .setPositiveButton(s(R.string.InuUploaderOpenGithub)) { _, _ -> open(code.verificationUri) }
+                    .setNegativeButton(s(R.string.Cancel)) { _, _ -> cancelled = true; working = 0; listView?.adapter?.update(true) }
+                    .show()
+            }
+            val deadline = System.currentTimeMillis() + code.expiresIn * 1000L
+            var interval = code.interval.coerceAtLeast(5)
+            while (!cancelled && System.currentTimeMillis() < deadline) {
+                Thread.sleep(interval * 1000L)
+                val token = try {
+                    GitHubApi.pollToken(code.deviceCode)
+                } catch (e: Throwable) {
+                    AndroidUtilities.runOnUIThread { fail(e.message) }
+                    return@background
+                }
+                if (token != null) {
+                    val login = runCatching { GitHubApi.login(token) }.getOrNull()
+                    UploaderStore.setToken(token)
+                    UploaderStore.login = login
+                    AndroidUtilities.runOnUIThread { ok(R.string.InuUploaderStep1Done) }
+                    return@background
+                }
+                interval = interval.coerceAtMost(10)
+            }
+            if (!cancelled) AndroidUtilities.runOnUIThread { fail(s(R.string.InuUploaderCodeExpired)) }
+        }
+    }
+
+    private fun showGuide() {
+        val ctx = parentActivity ?: return
+        AlertDialog.Builder(ctx)
+            .setTitle(s(R.string.InuUploaderGuide))
+            .setMessage(s(R.string.InuUploaderGuideText))
+            .setPositiveButton(s(R.string.OK), null)
+            .show()
+    }
+
+    companion object {
+        private val B_GUIDE = InuUtils.generateId()
+        private val B_STEP1 = InuUtils.generateId()
+        private val B_STEP2 = InuUtils.generateId()
+        private val B_STEP3 = InuUtils.generateId()
+        private val B_STEP3_MANUAL = InuUtils.generateId()
+        private val B_STEP4 = InuUtils.generateId()
+        private val B_STEP5 = InuUtils.generateId()
+        private val B_UPLOAD = InuUtils.generateId()
+        private val B_OPEN_REPO = InuUtils.generateId()
+        private val B_RESET = InuUtils.generateId()
+        private const val ROW_BASE = 2_000_000
+    }
+}
