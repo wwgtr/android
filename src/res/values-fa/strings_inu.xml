@@ -3305,4 +3305,17 @@
     <string name="InuFontWeightRegular">Regular</string>
     <string name="InuFontWeightBold">Bold</string>
     <string name="InuFontWeightItalic">Italic</string>
+    <string name="InuLiquidGlassPage">Liquid glass</string>
+    <string name="InuLiquidGlassAllInfo">Turns the whole app into liquid glass: bars, tabs, chat header and input, menus and panels refract the content behind them</string>
+    <string name="InuLiquidGlassUnsupported">The refracting lens needs Android 13 or newer; older versions get frosted glass instead</string>
+    <string name="InuLiquidGlassPreview">Preview</string>
+    <string name="InuLiquidGlassLens">Lens</string>
+    <string name="InuLiquidGlassSurface">Surface</string>
+    <string name="InuLiquidGlassThickness">Refraction height</string>
+    <string name="InuLiquidGlassRefraction">Refraction strength</string>
+    <string name="InuLiquidGlassChroma">Chromatic aberration</string>
+    <string name="InuLiquidGlassVibrancy">Vibrancy</string>
+    <string name="InuLiquidGlassSmooth">Smoother corners</string>
+    <string name="InuLiquidGlassGlareInfo">Light highlight along the glass edge</string>
+    <string name="InuLiquidGlassFooter">Changes apply live to the glass already on screen; the blur and the master switch need a restart</string>
 </resources>

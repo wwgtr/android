@@ -3319,4 +3319,17 @@
     <string name="InuFontWeightRegular">عادي</string>
     <string name="InuFontWeightBold">عريض</string>
     <string name="InuFontWeightItalic">مائل</string>
+    <string name="InuLiquidGlassPage">الزجاج السائل</string>
+    <string name="InuLiquidGlassAllInfo">يحوّل التطبيق كله إلى زجاج سائل: الأشرطة والتبويبات ورأس المحادثة وشريط الكتابة والقوائم واللوحات تكسر ما خلفها</string>
+    <string name="InuLiquidGlassUnsupported">العدسة الكاسرة تحتاج أندرويد 13 أو أحدث، والإصدارات الأقدم تحصل على زجاج مضبب بدلها</string>
+    <string name="InuLiquidGlassPreview">معاينة</string>
+    <string name="InuLiquidGlassLens">العدسة</string>
+    <string name="InuLiquidGlassSurface">السطح</string>
+    <string name="InuLiquidGlassThickness">ارتفاع الانكسار</string>
+    <string name="InuLiquidGlassRefraction">قوة الانكسار</string>
+    <string name="InuLiquidGlassChroma">التشتت اللوني</string>
+    <string name="InuLiquidGlassVibrancy">حيوية الألوان</string>
+    <string name="InuLiquidGlassSmooth">نعومة الزوايا</string>
+    <string name="InuLiquidGlassGlareInfo">لمعة ضوء على حافة الزجاج</string>
+    <string name="InuLiquidGlassFooter">التغييرات تظهر مباشرة على الزجاج الموجود، والتضبيب والمفتاح الرئيسي يحتاجان إعادة تشغيل</string>
 </resources>

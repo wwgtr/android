@@ -88,6 +88,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupLook)))
         items.add(mkSubPageButton(CAT_APPEARANCE, R.drawable.entiny_appearance, LocaleController.getString(R.string.InuCategoryAppearance)))
         items.add(mkSubPageButton(CAT_HOME, R.drawable.entiny_home, LocaleController.getString(R.string.InuHomeAndChatList)))
+        items.add(mkSubPageButton(CAT_LIQUID_GLASS, R.drawable.entiny_ios_settings, LocaleController.getString(R.string.InuLiquidGlassPage)))
         items.add(UItem.asShadow(null))
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupChats)))
@@ -157,6 +158,7 @@ class InuSettingsActivity : SettingsPageActivity() {
             CAT_PROXY -> presentFragment(SchemaPageActivity(Schemas.PROXY))
             CAT_NOTIFY_STYLE -> presentFragment(SchemaPageActivity(ToolsSchema.NOTIFY))
             CAT_FAVORITES -> presentFragment(desu.inugram.ui.tools.FavoriteSettingsActivity())
+            CAT_LIQUID_GLASS -> presentFragment(LiquidGlassActivity())
             BUTTON_WHATS_NEW -> presentFragment(WhatsNewActivity())
             CAT_ABOUT -> presentFragment(AdditionalSettingsActivity())
             // #if PLUGINS
@@ -168,6 +170,7 @@ class InuSettingsActivity : SettingsPageActivity() {
     companion object {
         private val SAFE_MODE_BANNER = InuUtils.generateId()
         private val CAT_APPEARANCE = InuUtils.generateId()
+        private val CAT_LIQUID_GLASS = InuUtils.generateId()
         private val CAT_CHATS = InuUtils.generateId()
         private val CAT_MEDIA = InuUtils.generateId()
         private val BUTTON_AI = InuUtils.generateId()

@@ -1381,6 +1381,24 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val LIQUID_GLASS_BLUR = IntItem("liquid_glass_blur", 100)
 
     @JvmField
+    val LIQUID_GLASS_ALL = BoolItem("liquid_glass_all", false)
+
+    @JvmField
+    val LIQUID_GLASS_THICKNESS = IntItem("liquid_glass_thickness", 100)
+
+    @JvmField
+    val LIQUID_GLASS_REFRACTION = IntItem("liquid_glass_refraction", 100)
+
+    @JvmField
+    val LIQUID_GLASS_CHROMA = IntItem("liquid_glass_chroma", 0)
+
+    @JvmField
+    val LIQUID_GLASS_VIBRANCY = IntItem("liquid_glass_vibrancy", 100)
+
+    @JvmField
+    val LIQUID_GLASS_SMOOTH = IntItem("liquid_glass_smooth", 0)
+
+    @JvmField
     val IOS_BOTTOM_BAR_TRANSPARENCY = IntItem("ios_bottom_bar_transparency", 0)
     const val IOS_BOTTOM_BAR_MAX_TRANSPARENCY = 75
 

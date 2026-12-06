@@ -1,0 +1,93 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
+index 7c90301..cc9cbb2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/LiquidGlassEffect.java
+@@ -31,10 +31,12 @@ public class LiquidGlassEffect {
+         this.node = node;
+         final String code = AndroidUtilities.readRes(R.raw.liquid_glass_shader);
+         shader = plainShader = new RuntimeShader(code);
++        plainShader.setFloatUniform("inu_vibrancy", 1f);
+         node.setRenderEffect(effect = RenderEffect.createRuntimeShaderEffect(shader, "img"));
+     }
+ 
+     private int downsample;
++    private int inu_tuning = -1;
+     private float width, height;
+     private float radiusLeftTop;
+     private float radiusRightTop;
+@@ -104,6 +106,12 @@ public class LiquidGlassEffect {
+         }
+ 
+         final float configuredIntensity = intensity * desu.inugram.InuConfig.LIQUID_GLASS_INTENSITY.getValue() / 75f;
++        thickness = desu.inugram.helpers.theme.LiquidGlassTuning.thickness(thickness);
++        index = desu.inugram.helpers.theme.LiquidGlassTuning.index(index);
++        if (desu.inugram.helpers.theme.LiquidGlassTuning.changedSince(inu_tuning)) {
++            inu_tuning = desu.inugram.helpers.theme.LiquidGlassTuning.version();
++            this.width = -1;
++        }
+         final float configuredAngle = (float) Math.toRadians(desu.inugram.InuConfig.LIQUID_GLASS_ANGLE.getValue());
+         if (
+             this.downsample != downsample ||
+@@ -153,6 +161,11 @@ public class LiquidGlassEffect {
+             shader.setFloatUniform("refract_angle", this.angle = configuredAngle);
+             shader.setFloatUniform("refract_index", this.index = index);
+             shader.setFloatUniform("foreground_color_premultiplied", r, g, b, a);
++            if (shader == plainShader) {
++                shader.setFloatUniform("inu_chroma", desu.inugram.helpers.theme.LiquidGlassTuning.chroma());
++                shader.setFloatUniform("inu_squircle", desu.inugram.helpers.theme.LiquidGlassTuning.squircle());
++                shader.setFloatUniform("inu_vibrancy", desu.inugram.helpers.theme.LiquidGlassTuning.vibrancy());
++            }
+             if (shader == arrowShader) {
+                 shader.setFloatUniform("arrow", arrowHeight * scale, arrowTipRadius * scale, arrowFilletRadius * scale, arrowStripe * scale);
+                 shader.setFloatUniform("arrow_axis", arrowAxisX * scale, arrowAxisY * scale, arrowDirX, arrowDirY);
+diff --git a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+index aee35c5..7822f5e 100644
+--- a/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
++++ b/TMessagesProj/src/main/res/raw/liquid_glass_shader.agsl
+@@ -8,12 +8,18 @@ uniform float refract_index;
+ uniform float refract_intensity;
+ uniform float refract_angle;
+ uniform float4 foreground_color_premultiplied;
++uniform float inu_chroma;
++uniform float inu_squircle;
++uniform float inu_vibrancy;
+ 
+ half sdfRect(half2 p, half4 r) {
+   r.xy = (p.x > 0.0) ? r.xy : r.zw;
+   r.x  = (p.y > 0.0) ? r.x  : r.y;
+   half2 q = abs(p) - size + r.x;
+-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r.x;
++  half2 m = max(q, 0.0);
++  half n = 2.0 + inu_squircle * 2.0;
++  half outer = inu_squircle > 0.0 ? pow(pow(m.x, n) + pow(m.y, n), 1.0 / n) : length(m);
++  return outer + min(max(q.x, q.y), 0.0) - r.x;
+ }
+ 
+ half4 srcOver(half4 src, half4 dst) {
+@@ -43,9 +49,22 @@ half4 main(in float2 fragCoord) {
+   half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
+   half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
+ 
+-  uv += refract_vec.xy * refract_length * refract_intensity;
++  half2 shift = refract_vec.xy * refract_length * refract_intensity;
++  uv += shift;
+   // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
+-  uv = clamp(uv, center - size + 0.5, center + size - 0.5);
++  half2 lo = center - size + 0.5;
++  half2 hi = center + size - 0.5;
++  uv = clamp(uv, lo, hi);
+ 
+-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
++  half4 color = img.eval(uv);
++  if (inu_chroma > 0.0) {
++    half2 split = shift * inu_chroma * 0.35;
++    color.r = img.eval(clamp(uv + split, lo, hi)).r;
++    color.b = img.eval(clamp(uv - split, lo, hi)).b;
++  }
++  if (inu_vibrancy != 1.0) {
++    half luma = dot(color.rgb, half3(0.2126, 0.7152, 0.0722));
++    color.rgb = clamp(mix(half3(luma), color.rgb, inu_vibrancy), 0.0, color.a);
++  }
++  return srcOver(half4(foreground_color_premultiplied), color);
+ }
+\ No newline at end of file

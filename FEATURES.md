@@ -161,6 +161,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE271 | view once converted voice | active | converted voice notes can be sent as view once in private chats (2026-12-06) |
 | FE272 | font preview card | active | the font page preview is a card with headline, bubbles, weights, digits and code (2026-12-06) |
 | FE273 | premium unlocked by default | active | local premium, custom emoji, reactions and unlimited pins, favourites and folder chats are switched on once (2026-12-06) |
+| FE274 | liquid glass page | active | one switch turns on the native liquid glass everywhere (lite mode glass and blur, islands, glare) with lens controls for refraction height and strength, angle, chromatic aberration, vibrancy, tint, blur and smoother corners (2026-12-06) |
 
 ### unlocks & restrictions
 
