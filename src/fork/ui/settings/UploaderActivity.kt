@@ -91,6 +91,20 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
             items.add(UItem.asButton(B_OPEN_REPO, R.drawable.msg_openin, s(R.string.InuUploaderOpenRepo)))
             items.add(UItem.asButton(B_CLEAN, R.drawable.msg_clear, s(R.string.InuUploaderClean), if (working == B_CLEAN) "…" else null))
         }
+        if (UploaderStore.ready()) {
+            items.add(UItem.asShadow(null))
+            items.add(UItem.asHeader(s(R.string.InuUploaderRepo)))
+            items.add(UItem.asButton(B_VISIBILITY, if (UploaderStore.repoPublic) R.drawable.msg_language else R.drawable.msg_secret, s(R.string.InuUploaderVisibility),
+                if (working == B_VISIBILITY) "…" else s(if (UploaderStore.repoPublic) R.string.InuUploaderPublic else R.string.InuUploaderPrivate)))
+            items.add(UItem.asButton(B_MINUTES, R.drawable.msg_recent, s(R.string.InuUploaderMinutes),
+                if (UploaderStore.repoPublic) s(R.string.InuUploaderMinutesUnlimited) else LocaleController.formatString(R.string.InuUploaderMinutesUsed, UploaderStore.minutesThisMonth())))
+            items.add(UItem.asButton(B_SWITCH_ACCOUNT, R.drawable.msg_openprofile, s(R.string.InuUploaderSwitchAccount), UploaderStore.login?.let { "@$it" }))
+            items.add(UItem.asShadow(s(if (UploaderStore.repoPublic) R.string.InuUploaderPublicInfo else R.string.InuUploaderPrivateInfo)))
+            items.add(UItem.asHeader(s(R.string.InuUploaderPrefs)))
+            items.add(UItem.asCheck(B_ASK, s(R.string.InuUploaderAsk)).setChecked(UploaderStore.askOnBotLinks))
+            items.add(UItem.asButton(B_TEMPLATE, R.drawable.msg_edit, s(R.string.InuUploaderTemplate), UploaderStore.nameTemplate.ifBlank { s(R.string.InuUploaderComposeAuto) }))
+            items.add(UItem.asShadow(s(R.string.InuUploaderTemplateInfo)))
+        }
         items.add(UItem.asButton(B_RESET, R.drawable.msg_delete, s(R.string.InuUploaderReset)).red())
         items.add(UItem.asShadow(null))
 
@@ -174,7 +188,55 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
                 UploaderHelper.test(currentAccount) { success, error -> if (success) ok(R.string.InuUploaderStep5Sent) else fail(error) }
             }
             B_UPLOAD -> UploaderPrompt.ask(this, UploaderStore.botId(), "bot")
-            B_OPEN_REPO -> open("https://github.com/${UploaderStore.login}/${UploaderStore.REPO_NAME}/actions")
+            B_OPEN_REPO -> open("https://github.com/${UploaderStore.login}/${UploaderStore.repoName}/actions")
+            B_VISIBILITY -> {
+                val ctx = parentActivity ?: return
+                val toPublic = !UploaderStore.repoPublic
+                AlertDialog.Builder(ctx, resourceProvider)
+                    .setTitle(s(if (toPublic) R.string.InuUploaderMakePublic else R.string.InuUploaderMakePrivate))
+                    .setMessage(s(if (toPublic) R.string.InuUploaderMakePublicInfo else R.string.InuUploaderMakePrivateInfo))
+                    .setPositiveButton(s(if (toPublic) R.string.InuUploaderMakePublic else R.string.InuUploaderMakePrivate)) { _, _ ->
+                        busy(B_VISIBILITY)
+                        UploaderHelper.setPublic(toPublic) { success, error ->
+                            if (!success) return@setPublic fail(error)
+                            ok(if (toPublic) R.string.InuUploaderNowPublic else R.string.InuUploaderNowPrivate)
+                            val old = UploaderStore.previousRepo
+                            if (toPublic && old != null) {
+                                AlertDialog.Builder(ctx, resourceProvider)
+                                    .setTitle(s(R.string.InuUploaderOldRepo))
+                                    .setMessage(LocaleController.formatString(R.string.InuUploaderOldRepoInfo, old))
+                                    .setPositiveButton(s(R.string.InuUploaderOpenOldRepo)) { _, _ -> open("https://github.com/${UploaderStore.login}/$old/settings") }
+                                    .setNegativeButton(s(R.string.Close), null)
+                                    .show()
+                            }
+                        }
+                    }
+                    .setNegativeButton(s(R.string.Cancel), null)
+                    .show()
+            }
+            B_MINUTES -> open("https://github.com/settings/billing")
+            B_SWITCH_ACCOUNT -> {
+                val ctx = parentActivity ?: return
+                AlertDialog.Builder(ctx, resourceProvider)
+                    .setTitle(s(R.string.InuUploaderSwitchAccount))
+                    .setMessage(s(R.string.InuUploaderSwitchAccountInfo))
+                    .setPositiveButton(s(R.string.InuUploaderSwitchAccount)) { _, _ ->
+                        UploaderStore.resetGithub()
+                        listView?.adapter?.update(true)
+                        githubLogin()
+                    }
+                    .setNegativeButton(s(R.string.Cancel), null)
+                    .show()
+            }
+            B_ASK -> {
+                UploaderStore.askOnBotLinks = !UploaderStore.askOnBotLinks
+                (view as? org.telegram.ui.Cells.TextCheckCell)?.isChecked = UploaderStore.askOnBotLinks
+            }
+            B_TEMPLATE -> showInputDialog(this, s(R.string.InuUploaderTemplate), "{name}_{date}", initialText = UploaderStore.nameTemplate) { text ->
+                UploaderStore.nameTemplate = text.trim()
+                listView?.adapter?.update(true)
+                true
+            }
             B_CLEAN -> {
                 if (working != 0) return
                 busy(B_CLEAN)
@@ -197,13 +259,23 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
                 val ctx = parentActivity ?: return
                 val b = AlertDialog.Builder(ctx).setTitle(r.fileName ?: s(R.string.InuUploader))
                     .setMessage(r.url + "\n\n" + DateFormat.getDateTimeInstance().format(Date(r.time)) + (r.reason?.let { "\n\n$it" } ?: ""))
-                    .setPositiveButton(s(R.string.InuUploaderRetry)) { _, _ -> UploaderHelper.upload(currentAccount, r.url, r.fileName, r.target, r.targetTitle) { _, _ -> } }
+                    .setPositiveButton(s(if (active0(r)) R.string.Close else R.string.InuUploaderRetry)) { _, _ -> if (!active0(r)) UploaderHelper.upload(currentAccount, r.url, r.fileName, r.target, r.targetTitle) { _, _ -> } }
                     .setNeutralButton(s(R.string.InuCopyAllLinks)) { _, _ -> AndroidUtilities.addToClipboard(r.url) }
-                if (r.runUrl != null) b.setNegativeButton(s(R.string.InuUploaderOpenRun)) { _, _ -> open(r.runUrl!!) }
+                val active = r.status == UploaderHelper.STATUS_QUEUED || r.status == UploaderHelper.STATUS_RUNNING || r.status == UploaderHelper.STATUS_SENT
+                if (active) {
+                    b.setNegativeButton(s(R.string.InuUploaderCancel)) { _, _ ->
+                        UploaderHelper.cancel(r.id) { done ->
+                            val bf = BulletinFactory.of(this)
+                            (if (done) bf.createSimpleBulletin(R.raw.done, s(R.string.InuUploaderCancelled)) else bf.createErrorBulletin(s(R.string.InuUploaderCancelFailed))).show()
+                        }
+                    }
+                } else if (r.runUrl != null) b.setNegativeButton(s(R.string.InuUploaderOpenRun)) { _, _ -> open(r.runUrl!!) }
                 b.show()
             }
         }
     }
+
+    private fun active0(r: UploaderStore.Request) = r.status == UploaderHelper.STATUS_QUEUED || r.status == UploaderHelper.STATUS_RUNNING || r.status == UploaderHelper.STATUS_SENT
 
     private fun open(url: String) {
         runCatching { parentActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -252,7 +324,7 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         val ctx = parentActivity ?: return
         AlertDialog.Builder(ctx)
             .setTitle(s(R.string.InuUploaderGuide))
-            .setMessage(s(R.string.InuUploaderGuideText))
+            .setMessage(s(R.string.InuUploaderGuideText) + "\n\n" + s(R.string.InuUploaderGuideMore))
             .setPositiveButton(s(R.string.OK), null)
             .show()
     }
@@ -269,6 +341,11 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         private val B_OPEN_REPO = InuUtils.generateId()
         private val B_RESET = InuUtils.generateId()
         private val B_CLEAN = InuUtils.generateId()
+        private val B_VISIBILITY = InuUtils.generateId()
+        private val B_MINUTES = InuUtils.generateId()
+        private val B_SWITCH_ACCOUNT = InuUtils.generateId()
+        private val B_ASK = InuUtils.generateId()
+        private val B_TEMPLATE = InuUtils.generateId()
         private const val ROW_BASE = 2_000_000
     }
 }

@@ -26,7 +26,7 @@ object GitHubApi {
             conn.connectTimeout = 20_000
             conn.readTimeout = 30_000
             conn.setRequestProperty("Accept", if (url.startsWith(API)) "application/vnd.github+json" else "application/json")
-            conn.setRequestProperty("User-Agent", "entinyGram-uploader")
+            conn.setRequestProperty("User-Agent", "WWGTR-uploader")
             if (url.startsWith(API)) conn.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
             if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
@@ -78,18 +78,34 @@ object GitHubApi {
         return r.json().getString("login")
     }
 
-    // entiny: creates the private repo or reuses it when it already exists; returns the default branch
-    fun ensureRepo(token: String, owner: String): String {
-        val create = request("POST", "$API/user/repos", JSONObject().put("name", UploaderStore.REPO_NAME).put("private", true).put("auto_init", true)
-            .put("description", "entinyGram uploader").toString(), token)
+    // entiny: creates the repo or reuses it when it already exists; returns the default branch
+    fun ensureRepo(token: String, owner: String, name: String = UploaderStore.repoName, private: Boolean = true): String {
+        val create = request("POST", "$API/user/repos", JSONObject().put("name", name).put("private", private).put("auto_init", true)
+            .put("description", "WWGTR tools").put("has_issues", false).put("has_wiki", false).put("has_projects", false).toString(), token)
         if (create.ok) return create.json().optString("default_branch", "main")
-        val get = request("GET", "$API/repos/$owner/${UploaderStore.REPO_NAME}", null, token)
+        val get = request("GET", "$API/repos/$owner/$name", null, token)
         if (!get.ok) throw Failure("repo: HTTP ${create.code}/${get.code}")
         return get.json().optString("default_branch", "main")
     }
 
+    fun repoExists(token: String, owner: String, name: String): Boolean = request("GET", "$API/repos/$owner/$name", null, token).ok
+
+    fun setPrivate(token: String, owner: String, name: String, private: Boolean) {
+        val r = request("PATCH", "$API/repos/$owner/$name", JSONObject().put("private", private).toString(), token)
+        if (!r.ok) throw Failure("visibility: HTTP ${r.code}")
+    }
+
+    fun rename(token: String, owner: String, from: String, to: String): Boolean =
+        request("PATCH", "$API/repos/$owner/$from", JSONObject().put("name", to).put("description", "WWGTR tools").toString(), token).ok
+
+    fun cancelRun(token: String, owner: String, id: Long): Boolean =
+        request("POST", "$API/repos/$owner/${UploaderStore.repoName}/actions/runs/$id/cancel", null, token).ok
+
+    fun deleteRun(token: String, owner: String, id: Long): Boolean =
+        request("DELETE", "$API/repos/$owner/${UploaderStore.repoName}/actions/runs/$id", null, token).ok
+
     fun putWorkflow(token: String, owner: String, branch: String) {
-        val path = "$API/repos/$owner/${UploaderStore.REPO_NAME}/contents/.github/workflows/${UploaderStore.WORKFLOW_FILE}"
+        val path = "$API/repos/$owner/${UploaderStore.repoName}/contents/.github/workflows/${UploaderStore.WORKFLOW_FILE}"
         val existing = request("GET", "$path?ref=${enc(branch)}", null, token)
         val sha = if (existing.ok) existing.json().optString("sha") else null
         val body = JSONObject().put("message", "add uploader workflow").put("content", UploaderStore.WORKFLOW_B64).put("branch", branch)
@@ -99,7 +115,7 @@ object GitHubApi {
     }
 
     fun putSecret(token: String, owner: String, name: String, value: String) {
-        val base = "$API/repos/$owner/${UploaderStore.REPO_NAME}/actions/secrets"
+        val base = "$API/repos/$owner/${UploaderStore.repoName}/actions/secrets"
         val key = request("GET", "$base/public-key", null, token)
         if (!key.ok) throw Failure("secret key: HTTP ${key.code}")
         val kj = key.json()
@@ -112,24 +128,17 @@ object GitHubApi {
 
     fun dispatch(token: String, owner: String, branch: String, inputs: JSONObject) {
         val r = request(
-            "POST", "$API/repos/$owner/${UploaderStore.REPO_NAME}/actions/workflows/${UploaderStore.WORKFLOW_FILE}/dispatches",
+            "POST", "$API/repos/$owner/${UploaderStore.repoName}/actions/workflows/${UploaderStore.WORKFLOW_FILE}/dispatches",
             JSONObject().put("ref", branch).put("inputs", inputs).toString(), token,
         )
         if (!r.ok) throw Failure("dispatch: HTTP ${r.code}")
-    }
-
-    fun putThumb(token: String, owner: String, branch: String, id: String, jpeg: ByteArray) {
-        val body = JSONObject().put("message", "icon $id").put("branch", branch)
-            .put("content", android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP))
-        val r = request("PUT", "$API/repos/$owner/${UploaderStore.REPO_NAME}/contents/thumbs/$id.jpg", body.toString(), token)
-        if (!r.ok) throw Failure("icon: HTTP ${r.code}")
     }
 
     class Cleanup(val runs: Int, val icons: Int)
 
     // entiny: deletes every finished run and any icon a failed run left behind; runs still in progress are kept
     fun cleanup(token: String, owner: String, branch: String): Cleanup {
-        val base = "$API/repos/$owner/${UploaderStore.REPO_NAME}"
+        val base = "$API/repos/$owner/${UploaderStore.repoName}"
         var runs = 0
         for (round in 0 until 10) {
             val r = request("GET", "$base/actions/runs?per_page=100&status=completed", null, token)
@@ -159,15 +168,23 @@ object GitHubApi {
         return n
     }
 
-    class Run(val title: String, val status: String, val conclusion: String?, val url: String)
+    class Run(val id: Long, val title: String, val status: String, val conclusion: String?, val url: String, val seconds: Int)
 
     fun runs(token: String, owner: String): List<Run> {
-        val r = request("GET", "$API/repos/$owner/${UploaderStore.REPO_NAME}/actions/workflows/${UploaderStore.WORKFLOW_FILE}/runs?per_page=30", null, token)
+        val r = request("GET", "$API/repos/$owner/${UploaderStore.repoName}/actions/runs?per_page=50", null, token)
         if (!r.ok) return emptyList()
         val arr = r.json().optJSONArray("workflow_runs") ?: return emptyList()
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        fun ms(v: String) = runCatching { fmt.parse(v)?.time ?: 0L }.getOrDefault(0L)
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
-            Run(o.optString("display_title"), o.optString("status"), o.optString("conclusion").takeIf { c -> c.isNotEmpty() && c != "null" }, o.optString("html_url"))
+            val started = ms(o.optString("run_started_at"))
+            val updated = ms(o.optString("updated_at"))
+            Run(
+                o.optLong("id"), o.optString("display_title"), o.optString("status"),
+                o.optString("conclusion").takeIf { c -> c.isNotEmpty() && c != "null" }, o.optString("html_url"),
+                if (started > 0 && updated > started) ((updated - started) / 1000).toInt() else 0,
+            )
         }
     }
 }

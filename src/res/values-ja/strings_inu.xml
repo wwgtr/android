@@ -3417,7 +3417,7 @@
     <string name="InuUploaderToggleInfo">A free GitHub runner downloads a direct link and your bot sends the file to Telegram, up to 2000 MB, without your phone downloading it</string>
     <string name="InuUploaderIntro">Paste a direct link and the file arrives in Telegram without your phone downloading it. Set it up once with the five steps below.</string>
     <string name="InuUploaderGuide">Full guide</string>
-    <string name="InuUploaderGuideText">How it works:\nYou paste a direct download link and the app sends it to a private repo in your GitHub account. A free GitHub runner downloads the file and your own bot uploads it to Telegram (up to 2000 MB). It arrives in the bot chat and the app copies it into the chat you asked from. Your phone downloads nothing.\n\nOne-time setup, in order:\n1) Connect GitHub: tap step 1, an 8-letter code is copied; tap Open GitHub, paste it, Continue, Authorize, then come back. The approval shows GitHub CLI because the app uses its public login id; you can revoke it in github.com &gt; Settings &gt; Applications.\n2) Create the repo: tap step 2, a private entiny-uploader repo with the worker is created.\n3) Bot: tap step 3, the app asks @BotFather for a new bot from your account and sends /start to it. Do not type in the BotFather chat meanwhile. If it fails, paste the token of an existing bot (@BotFather &gt; /mybots &gt; API Token) and send /start to that bot yourself.\n4) Save secrets: tap step 4, the bot token and server keys are encrypted into the repo secrets.\n5) Test: tap step 5, a small text file should reach the bot chat within one or two minutes.\n\nUse: chat menu &gt; entinyGram &gt; Upload from link; long press a message with a link &gt; Upload via GitHub; or Upload to bot chat here.\nLimits: direct links only, 2000 MB per file, about 2000 free minutes a month in a private repo, 1 to 3 minutes per upload. Redo step 4 after changing the bot.</string>
+    <string name="InuUploaderGuideText">How it works:\nYou paste a direct download link and the app sends it to a private repo in your GitHub account. A free GitHub runner downloads the file and your own bot uploads it to Telegram (up to 2000 MB). It arrives in the bot chat and the app copies it into the chat you asked from. Your phone downloads nothing.\n\nOne-time setup, in order:\n1) Connect GitHub: tap step 1, an 8-letter code is copied; tap Open GitHub, paste it, Continue, Authorize, then come back. The approval shows GitHub CLI because the app uses its public login id; you can revoke it in github.com &gt; Settings &gt; Applications.\n2) Create the repo: tap step 2, a private WWGTR-tools repo with the worker is created.\n3) Bot: tap step 3, the app asks @BotFather for a new bot from your account and sends /start to it. Do not type in the BotFather chat meanwhile. If it fails, paste the token of an existing bot (@BotFather &gt; /mybots &gt; API Token) and send /start to that bot yourself.\n4) Save secrets: tap step 4, the bot token and server keys are encrypted into the repo secrets.\n5) Test: tap step 5, a small text file should reach the bot chat within one or two minutes.\n\nUse: chat menu &gt; entinyGram &gt; Upload from link; long press a message with a link &gt; Upload via GitHub; or Upload to bot chat here.\nLimits: direct links only, 2000 MB per file, about 2000 free minutes a month in a private repo, 1 to 3 minutes per upload. Redo step 4 after changing the bot.</string>
     <string name="InuUploaderSetup">Setup</string>
     <string name="InuUploaderStep1">1. Connect GitHub</string>
     <string name="InuUploaderStep2">2. Create the private repo</string>
@@ -3597,4 +3597,55 @@
     <string name="InuScreenRecordSaved">Screen recording saved to the gallery</string>
     <string name="InuScreenRecordFailed">Screen recording failed</string>
     <string name="InuScreenRecordNoCall">Screen recording works during a call or live stream</string>
+    <string name="InuUploaderHow">How to upload?</string>
+    <string name="InuUploaderHowPlain">Plain upload (Telegram\'s own icon, original name)</string>
+    <string name="InuUploaderHowCustom">Choose a name, icon and format</string>
+    <string name="InuUploaderComposeLinks">%1$d links</string>
+    <string name="InuUploaderComposeIconSaved">Saved icons</string>
+    <string name="InuUploaderComposeIconSavedInfo">Tap an icon to use it, long press to delete it.</string>
+    <string name="InuUploaderComposeSendAs">Send as</string>
+    <string name="InuUploaderComposeSendAsInfo">Automatic sends videos as playable videos, audio as music and the rest as files. Files over 2000 MB are split into 7z parts.</string>
+    <string name="InuUploaderComposeQuality">Video quality</string>
+    <string name="InuUploaderModeAuto">Automatic</string>
+    <string name="InuUploaderModeDocument">File</string>
+    <string name="InuUploaderModeVideo">Video</string>
+    <string name="InuUploaderModeAudio">Audio</string>
+    <string name="InuUploaderQualityBest">Best available</string>
+    <string name="InuUploaderQuality1080">Up to 1080p</string>
+    <string name="InuUploaderQuality720">Up to 720p</string>
+    <string name="InuUploaderQuality480">Up to 480p</string>
+    <string name="InuUploaderQualityAudio">Audio only (MP3)</string>
+    <string name="InuUploaderRepo">Repository</string>
+    <string name="InuUploaderVisibility">Visibility</string>
+    <string name="InuUploaderPublic">Public</string>
+    <string name="InuUploaderPrivate">Private</string>
+    <string name="InuUploaderMinutes">GitHub minutes this month</string>
+    <string name="InuUploaderMinutesUnlimited">Unlimited</string>
+    <string name="InuUploaderMinutesUsed">about %1$d of 2000</string>
+    <string name="InuUploaderSwitchAccount">Switch GitHub account</string>
+    <string name="InuUploaderSwitchAccountInfo">Signs out of the current GitHub account and starts the login for another. The bot and the log stay. After signing in, run step 2 and step 4 again.</string>
+    <string name="InuUploaderPublicInfo">Public: unlimited free minutes. Each upload deletes earlier runs as it starts, the app deletes its own run once the file arrives, and the link and file name are hidden from the log. A run is only visible while it is working.</string>
+    <string name="InuUploaderPrivateInfo">Private: nobody sees anything, but GitHub gives about 2000 minutes a month. The count here is worked out from this phone\'s log.</string>
+    <string name="InuUploaderPrefs">Uploads</string>
+    <string name="InuUploaderAsk">Ask before uploading links sent to the bot</string>
+    <string name="InuUploaderTemplate">Default name template</string>
+    <string name="InuUploaderTemplateInfo">Used when you do not type a name. {name} is the original name, {date} and {time} the Baghdad date and time. The extension is always kept.</string>
+    <string name="InuUploaderMakePublic">Make public</string>
+    <string name="InuUploaderMakePrivate">Make private</string>
+    <string name="InuUploaderMakePublicInfo">A new clean public repository is created with the worker and the sealed secrets, and uploads move to it. The old repository is left private and untouched, since its history may still hold old icons; you can delete it yourself afterwards.</string>
+    <string name="InuUploaderMakePrivateInfo">The repository becomes private. Nothing is visible any more, and the monthly minute allowance applies again.</string>
+    <string name="InuUploaderNowPublic">Uploads now go through a public repository</string>
+    <string name="InuUploaderNowPrivate">The repository is private again</string>
+    <string name="InuUploaderOldRepo">The old repository</string>
+    <string name="InuUploaderOldRepoInfo">The old repository %1$s is still private and no longer used. To remove it for good, open its settings on GitHub, scroll to the bottom and choose Delete this repository.</string>
+    <string name="InuUploaderOpenOldRepo">Open its settings</string>
+    <string name="InuUploaderCancel">Cancel upload</string>
+    <string name="InuUploaderCancelled">Upload cancelled</string>
+    <string name="InuUploaderCancelFailed">Could not cancel, the run may have finished</string>
+    <string name="InuUploaderGuideMore">More:
+• Links sent to your bot ask for a plain upload or a custom name, icon and format.
+• Supported besides direct links: Google Drive, Dropbox, OneDrive, MediaFire, Pixeldrain, Mega, GitHub files, and video sites such as YouTube, TikTok, Instagram, X and Facebook with a quality choice.
+• Several links can be pasted at once, one per line.
+• Running uploads can be cancelled from the log.
+• The repository can be public (unlimited minutes, traces deleted) or private.</string>
 </resources>

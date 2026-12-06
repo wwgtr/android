@@ -3442,7 +3442,7 @@
     <string name="InuUploaderToggleInfo">خادم GitHub مجاني يحمّل الرابط المباشر وبوتك يرسل الملف إلى تيليجرام حتى 2000 ميغا، بدون أن يحمّل هاتفك شيئاً</string>
     <string name="InuUploaderIntro">الصق رابطاً مباشراً ويصل الملف إلى تيليجرام بدون أن يحمّله هاتفك. أعدّها مرة واحدة بالخطوات الخمس بالأسفل.</string>
     <string name="InuUploaderGuide">الشرح الكامل</string>
-    <string name="InuUploaderGuideText">طريقة العمل:\nتلصق رابط تحميل مباشر، فيرسله التطبيق إلى مستودع خاص في حسابك على GitHub. خادم GitHub المجاني يحمّل الملف بسرعته، ثم يرفعه بوتك الخاص إلى تيليجرام (حتى 2000 ميغا)، ويصلك في خاص البوت، والتطبيق ينقله تلقائياً إلى المحادثة التي طلبت منها بدون اسم البوت. هاتفك لا يحمّل شيئاً.\n\nالإعداد مرة واحدة، بالترتيب:\n\n1) ربط GitHub\nاضغط الخطوة 1. يظهر كود من 8 أحرف ويُنسخ تلقائياً. اضغط «فتح GitHub»، سجّل الدخول إن طُلب، الصق الكود في الصفحة ثم اضغط Continue ثم Authorize. ارجع إلى التطبيق وانتظر ثوانٍ حتى تظهر علامة ✓ واسم حسابك. ستظهر الموافقة باسم GitHub CLI لأن التطبيق يستخدم هويتها العامة لتسجيل الدخول. يمكنك إلغاء الموافقة لاحقاً من github.com ← Settings ← Applications.\n\n2) إنشاء المستودع\nاضغط الخطوة 2. ينشئ التطبيق مستودعاً خاصاً باسم entiny-uploader ويضع فيه ملف العامل. المستودع خاص حتى لا يرى أحد روابطك وأسماء ملفاتك.\n\n3) البوت\nاضغط الخطوة 3 لينشئ التطبيق بوتاً جديداً بمراسلة @BotFather من حسابك تلقائياً، ثم يرسل /start للبوت. لا تكتب شيئاً في محادثة BotFather أثناء ذلك. إن فشل (مثلاً لديك 20 بوتاً) اضغط «لصق توكن بوت موجود»: افتح @BotFather، أرسل /mybots، اختر البوت، API Token، انسخه والصقه. ثم افتح البوت وأرسل له /start بنفسك.\n\n4) حفظ الأسرار\nاضغط الخطوة 4. يشفّر التطبيق توكن البوت ومفاتيح خادم الرفع ويحفظها كأسرار في المستودع. لا تظهر لأحد ولا في السجلات.\n\n5) اختبار\nاضغط الخطوة 5. يُرسل ملفاً نصياً صغيراً، وخلال دقيقة إلى دقيقتين يصلك في خاص البوت وتظهر ✓.\n\nالاستخدام:\n• داخل أي محادثة: القائمة (⋮) ← entinyGram ← «رفع من رابط»، الصق الرابط، ويصل الملف إلى نفس المحادثة.\n• اضغط مطولاً على رسالة فيها رابط ← «رفع عبر GitHub».\n• من هذه الصفحة: «رفع إلى خاص البوت».\n\nالسجل:\nكل طلب تظهر حالته: أُرسل ← بالانتظار ← قيد التنفيذ ← وصل، أو فشل مع السبب. اضغط على أي طلب لإعادة المحاولة أو فتح التشغيل على GitHub.\n\nالحدود:\n• الرابط يجب أن يكون تحميلاً مباشراً (يبدأ التنزيل فوراً عند فتحه)، لا صفحة موقع.\n• الحد الأقصى 2000 ميغا للملف.\n• المستودع الخاص يعطي 2000 دقيقة مجانية شهرياً، والرفع يأخذ عادة 1 إلى 3 دقائق.\n• إن غيّرت البوت، أعد الخطوة 4.</string>
+    <string name="InuUploaderGuideText">طريقة العمل:\nتلصق رابط تحميل مباشر، فيرسله التطبيق إلى مستودع خاص في حسابك على GitHub. خادم GitHub المجاني يحمّل الملف بسرعته، ثم يرفعه بوتك الخاص إلى تيليجرام (حتى 2000 ميغا)، ويصلك في خاص البوت، والتطبيق ينقله تلقائياً إلى المحادثة التي طلبت منها بدون اسم البوت. هاتفك لا يحمّل شيئاً.\n\nالإعداد مرة واحدة، بالترتيب:\n\n1) ربط GitHub\nاضغط الخطوة 1. يظهر كود من 8 أحرف ويُنسخ تلقائياً. اضغط «فتح GitHub»، سجّل الدخول إن طُلب، الصق الكود في الصفحة ثم اضغط Continue ثم Authorize. ارجع إلى التطبيق وانتظر ثوانٍ حتى تظهر علامة ✓ واسم حسابك. ستظهر الموافقة باسم GitHub CLI لأن التطبيق يستخدم هويتها العامة لتسجيل الدخول. يمكنك إلغاء الموافقة لاحقاً من github.com ← Settings ← Applications.\n\n2) إنشاء المستودع\nاضغط الخطوة 2. ينشئ التطبيق مستودعاً خاصاً باسم WWGTR-tools ويضع فيه ملف العامل. المستودع خاص حتى لا يرى أحد روابطك وأسماء ملفاتك.\n\n3) البوت\nاضغط الخطوة 3 لينشئ التطبيق بوتاً جديداً بمراسلة @BotFather من حسابك تلقائياً، ثم يرسل /start للبوت. لا تكتب شيئاً في محادثة BotFather أثناء ذلك. إن فشل (مثلاً لديك 20 بوتاً) اضغط «لصق توكن بوت موجود»: افتح @BotFather، أرسل /mybots، اختر البوت، API Token، انسخه والصقه. ثم افتح البوت وأرسل له /start بنفسك.\n\n4) حفظ الأسرار\nاضغط الخطوة 4. يشفّر التطبيق توكن البوت ومفاتيح خادم الرفع ويحفظها كأسرار في المستودع. لا تظهر لأحد ولا في السجلات.\n\n5) اختبار\nاضغط الخطوة 5. يُرسل ملفاً نصياً صغيراً، وخلال دقيقة إلى دقيقتين يصلك في خاص البوت وتظهر ✓.\n\nالاستخدام:\n• داخل أي محادثة: القائمة (⋮) ← entinyGram ← «رفع من رابط»، الصق الرابط، ويصل الملف إلى نفس المحادثة.\n• اضغط مطولاً على رسالة فيها رابط ← «رفع عبر GitHub».\n• من هذه الصفحة: «رفع إلى خاص البوت».\n\nالسجل:\nكل طلب تظهر حالته: أُرسل ← بالانتظار ← قيد التنفيذ ← وصل، أو فشل مع السبب. اضغط على أي طلب لإعادة المحاولة أو فتح التشغيل على GitHub.\n\nالحدود:\n• الرابط يجب أن يكون تحميلاً مباشراً (يبدأ التنزيل فوراً عند فتحه)، لا صفحة موقع.\n• الحد الأقصى 2000 ميغا للملف.\n• المستودع الخاص يعطي 2000 دقيقة مجانية شهرياً، والرفع يأخذ عادة 1 إلى 3 دقائق.\n• إن غيّرت البوت، أعد الخطوة 4.</string>
     <string name="InuUploaderSetup">الإعداد</string>
     <string name="InuUploaderStep1">1. ربط GitHub</string>
     <string name="InuUploaderStep2">2. إنشاء المستودع الخاص</string>
@@ -3622,4 +3622,55 @@
     <string name="InuScreenRecordSaved">حُفظ تسجيل الشاشة في المعرض</string>
     <string name="InuScreenRecordFailed">فشل تسجيل الشاشة</string>
     <string name="InuScreenRecordNoCall">تسجيل الشاشة يعمل أثناء مكالمة أو بث مباشر</string>
+    <string name="InuUploaderHow">طريقة الرفع</string>
+    <string name="InuUploaderHowPlain">رفع عادي (أيقونة تلجرام الافتراضية والاسم الأصلي)</string>
+    <string name="InuUploaderHowCustom">اختيار الاسم والأيقونة والصيغة</string>
+    <string name="InuUploaderComposeLinks">%1$d روابط</string>
+    <string name="InuUploaderComposeIconSaved">الأيقونات المحفوظة</string>
+    <string name="InuUploaderComposeIconSavedInfo">اضغط على أيقونة لاستخدامها، واضغط مطولاً لحذفها.</string>
+    <string name="InuUploaderComposeSendAs">الإرسال كـ</string>
+    <string name="InuUploaderComposeSendAsInfo">التلقائي يرسل الفيديو كفيديو يشتغل مباشرة، والصوت كموسيقى، والباقي كملف. الملفات الأكبر من 2000 ميغا تتقسم إلى أجزاء 7z.</string>
+    <string name="InuUploaderComposeQuality">جودة الفيديو</string>
+    <string name="InuUploaderModeAuto">تلقائي</string>
+    <string name="InuUploaderModeDocument">ملف</string>
+    <string name="InuUploaderModeVideo">فيديو</string>
+    <string name="InuUploaderModeAudio">صوت</string>
+    <string name="InuUploaderQualityBest">أعلى جودة متاحة</string>
+    <string name="InuUploaderQuality1080">حتى 1080p</string>
+    <string name="InuUploaderQuality720">حتى 720p</string>
+    <string name="InuUploaderQuality480">حتى 480p</string>
+    <string name="InuUploaderQualityAudio">صوت فقط (MP3)</string>
+    <string name="InuUploaderRepo">المستودع</string>
+    <string name="InuUploaderVisibility">الظهور</string>
+    <string name="InuUploaderPublic">عام</string>
+    <string name="InuUploaderPrivate">خاص</string>
+    <string name="InuUploaderMinutes">دقائق GitHub هذا الشهر</string>
+    <string name="InuUploaderMinutesUnlimited">غير محدودة</string>
+    <string name="InuUploaderMinutesUsed">حوالي %1$d من 2000</string>
+    <string name="InuUploaderSwitchAccount">تبديل حساب GitHub</string>
+    <string name="InuUploaderSwitchAccountInfo">يسجّل الخروج من حساب GitHub الحالي ويبدأ الدخول لحساب ثاني. البوت والسجل يبقون. بعد الدخول نفّذ الخطوة 2 والخطوة 4 مرة ثانية.</string>
+    <string name="InuUploaderPublicInfo">عام: دقائق مجانية بلا حدود. كل رفع يمسح التشغيلات السابقة أول ما يبدي، والتطبيق يمسح تشغيله أول ما يوصل الملف، والرابط واسم الملف مخفيان من السجل. التشغيل يبين فقط وهو شغّال.</string>
+    <string name="InuUploaderPrivateInfo">خاص: محد يشوف أي شي، بس GitHub ينطي حوالي 2000 دقيقة بالشهر. العدد هنا محسوب من سجل هذا الهاتف.</string>
+    <string name="InuUploaderPrefs">الرفع</string>
+    <string name="InuUploaderAsk">السؤال قبل رفع الروابط المرسلة للبوت</string>
+    <string name="InuUploaderTemplate">قالب الاسم الافتراضي</string>
+    <string name="InuUploaderTemplateInfo">يُستخدم إذا ما كتبت اسم. {name} الاسم الأصلي، و{date} و{time} التاريخ والوقت بتوقيت بغداد. الامتداد يبقى دائماً.</string>
+    <string name="InuUploaderMakePublic">تحويل إلى عام</string>
+    <string name="InuUploaderMakePrivate">تحويل إلى خاص</string>
+    <string name="InuUploaderMakePublicInfo">ينشأ مستودع عام جديد ونظيف فيه العامل والأسرار المشفرة، وينتقل الرفع إليه. المستودع القديم يبقى خاص بدون تغيير، لأن سجله ممكن يحتوي أيقونات قديمة، وتكدر تحذفه بيدك بعدين.</string>
+    <string name="InuUploaderMakePrivateInfo">المستودع يصير خاص. ما يبين أي شي بعد، ويرجع حد الدقائق الشهري.</string>
+    <string name="InuUploaderNowPublic">الرفع صار عبر مستودع عام</string>
+    <string name="InuUploaderNowPrivate">المستودع رجع خاص</string>
+    <string name="InuUploaderOldRepo">المستودع القديم</string>
+    <string name="InuUploaderOldRepoInfo">المستودع القديم %1$s ما زال خاص وما يُستخدم بعد. حتى تحذفه نهائياً افتح إعداداته في GitHub، انزل لآخر الصفحة واختر Delete this repository.</string>
+    <string name="InuUploaderOpenOldRepo">فتح إعداداته</string>
+    <string name="InuUploaderCancel">إلغاء الرفع</string>
+    <string name="InuUploaderCancelled">أُلغي الرفع</string>
+    <string name="InuUploaderCancelFailed">تعذّر الإلغاء، ممكن التشغيل خلص</string>
+    <string name="InuUploaderGuideMore">المزيد:
+• الروابط اللي تدزها لبوتك تسألك: رفع عادي لو اسم وأيقونة وصيغة مخصصة.
+• غير الروابط المباشرة يدعم: Google Drive و Dropbox و OneDrive و MediaFire و Pixeldrain و Mega وملفات GitHub، ومواقع الفيديو مثل يوتيوب وتيك توك وإنستغرام وX وفيسبوك مع اختيار الجودة.
+• تكدر تلصق أكثر من رابط مرة وحدة، كل رابط بسطر.
+• الرفع الشغّال تكدر تلغيه من السجل.
+• المستودع يكدر يكون عام (دقائق بلا حدود والآثار تنمسح) أو خاص.</string>
 </resources>

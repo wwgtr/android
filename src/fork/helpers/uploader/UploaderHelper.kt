@@ -42,7 +42,7 @@ object UploaderHelper {
     fun createRepoAndWorkflow() {
         val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
         val login = UploaderStore.login ?: GitHubApi.login(token).also { UploaderStore.login = it }
-        val branch = GitHubApi.ensureRepo(token, login)
+        val branch = GitHubApi.ensureRepo(token, login, UploaderStore.repoName, !UploaderStore.repoPublic)
         UploaderStore.branch = branch
         GitHubApi.putWorkflow(token, login, branch)
         UploaderStore.workflowHash = UploaderStore.WORKFLOW_B64.hashCode()
@@ -87,7 +87,7 @@ object UploaderHelper {
     fun createBot(account: Int, done: (Boolean, String?) -> Unit) {
         resolve(account, "BotFather") { father ->
             if (father == null) { done(false, "BotFather"); return@resolve }
-            val login = (UploaderStore.login ?: "entiny").lowercase().filter { it.isLetterOrDigit() }.take(12).ifEmpty { "entiny" }
+            val login = (UploaderStore.login ?: "wwgtr").lowercase().filter { it.isLetterOrDigit() }.take(12).ifEmpty { "wwgtr" }
             var step = 0
             var tries = 0
             val timeout = Runnable {
@@ -112,7 +112,7 @@ object UploaderHelper {
                     step == 0 && text.contains("name") -> {
                         step = 1
                         arm()
-                        say(account, BOTFATHER_ID, "entiny uploader")
+                        say(account, BOTFATHER_ID, "WWGTR uploader")
                     }
                     step >= 1 && (text.contains("username") || text.contains("taken") || text.contains("invalid") || text.contains("sorry")) -> {
                         if (++tries > 4) {
@@ -172,9 +172,14 @@ object UploaderHelper {
 
     // ---- uploads
 
-    fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, thumb: ByteArray? = null, done: (Boolean, String?) -> Unit) {
+    class Options(val fileName: String? = null, val thumb: ByteArray? = null, val mode: String = "auto", val quality: String = "best")
+
+    fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, thumb: ByteArray? = null, done: (Boolean, String?) -> Unit) =
+        upload(account, url, target, targetTitle, Options(fileName, thumb), done)
+
+    fun upload(account: Int, url: String, target: Long, targetTitle: String, options: Options, done: (Boolean, String?) -> Unit) {
         val id = UUID.randomUUID().toString().replace("-", "").take(12)
-        val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = fileName)
+        val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = options.fileName)
         UploaderStore.save(UploaderStore.requests().apply { add(0, request) })
         notifyUi()
         background {
@@ -182,10 +187,10 @@ object UploaderHelper {
                 val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
                 val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
                 syncWorkflow(token, login)
-                if (thumb != null) GitHubApi.putThumb(token, login, UploaderStore.branch, id, thumb)
-                val inputs = JSONObject().put("url", url).put("file_name", fileName.orEmpty())
+                val inputs = JSONObject().put("url", url).put("file_name", options.fileName.orEmpty())
                     .put("chat_id", UserConfig.getInstance(account).clientUserId.toString()).put("request_id", id)
-                    .put("thumb", if (thumb != null) "1" else "")
+                    .put("thumb", options.thumb?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }.orEmpty())
+                    .put("mode", options.mode).put("quality", options.quality)
                 GitHubApi.dispatch(token, login, UploaderStore.branch, inputs)
                 null
             } catch (e: Throwable) {
@@ -194,6 +199,77 @@ object UploaderHelper {
             }
             if (error != null) UploaderStore.update(id) { it.status = STATUS_FAILED; it.reason = error }
             else UploaderStore.update(id) { it.status = STATUS_QUEUED }
+            notifyUi()
+            AndroidUtilities.runOnUIThread { done(error == null, error) }
+        }
+    }
+
+    private fun runFor(token: String, login: String, id: String): GitHubApi.Run? =
+        GitHubApi.runs(token, login).firstOrNull { it.title == "job $id" || it.title == "upload $id" }
+
+    fun cancel(id: String, done: (Boolean) -> Unit) {
+        background {
+            val ok = runCatching {
+                val token = UploaderStore.token() ?: return@runCatching false
+                val login = UploaderStore.login ?: return@runCatching false
+                val runId = UploaderStore.requests().firstOrNull { it.id == id }?.runId?.takeIf { it != 0L } ?: runFor(token, login, id)?.id ?: 0L
+                runId != 0L && GitHubApi.cancelRun(token, login, runId)
+            }.getOrDefault(false)
+            if (ok) UploaderStore.update(id) { it.status = STATUS_FAILED; it.reason = "cancelled" }
+            notifyUi()
+            AndroidUtilities.runOnUIThread { done(ok) }
+        }
+    }
+
+    // entiny: a finished run is deleted as soon as its file arrives, so a public repo shows no trace a few seconds later
+    private fun forgetRun(id: String) {
+        background {
+            val token = UploaderStore.token() ?: return@background
+            val login = UploaderStore.login ?: return@background
+            for (attempt in 0 until 6) {
+                Thread.sleep(if (attempt == 0) 8_000L else 15_000L)
+                val run = runFor(token, login, id) ?: return@background
+                UploaderStore.update(id) { it.seconds = maxOf(it.seconds, run.seconds); it.runId = run.id }
+                if (run.status == "completed" && GitHubApi.deleteRun(token, login, run.id)) return@background
+            }
+        }
+    }
+
+    // entiny: making the uploader public opens a fresh repo, since the old one may hold icons in its git history; the old repo is left private
+    fun setPublic(public: Boolean, done: (Boolean, String?) -> Unit) {
+        background {
+            val error = try {
+                val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+                val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+                if (!public) {
+                    GitHubApi.setPrivate(token, login, UploaderStore.repoName, true)
+                    UploaderStore.repoPublic = false
+                } else {
+                    var name = UploaderStore.NEW_REPO
+                    if (UploaderStore.repoName.equals(name, true) || GitHubApi.repoExists(token, login, name)) name = "${UploaderStore.NEW_REPO}-${(1000..9999).random()}"
+                    val branch = GitHubApi.ensureRepo(token, login, name, false)
+                    val oldName = UploaderStore.repoName
+                    val oldBranch = UploaderStore.branch
+                    UploaderStore.repoName = name
+                    UploaderStore.branch = branch
+                    try {
+                        Thread.sleep(2_000)
+                        GitHubApi.putWorkflow(token, login, branch)
+                        UploaderStore.workflowHash = UploaderStore.WORKFLOW_B64.hashCode()
+                        storeSecrets()
+                        UploaderStore.repoPublic = true
+                        UploaderStore.previousRepo = oldName
+                    } catch (e: Throwable) {
+                        UploaderStore.repoName = oldName
+                        UploaderStore.branch = oldBranch
+                        throw e
+                    }
+                }
+                null
+            } catch (e: Throwable) {
+                FileLog.e(e)
+                e.message ?: e.javaClass.simpleName
+            }
             notifyUi()
             AndroidUtilities.runOnUIThread { done(error == null, error) }
         }
@@ -215,6 +291,10 @@ object UploaderHelper {
 
     // entiny: a newer app build carries a newer worker; it is pushed to the repo before the next upload
     private fun syncWorkflow(token: String, login: String) {
+        if (UploaderStore.repoName == UploaderStore.LEGACY_REPO && GitHubApi.rename(token, login, UploaderStore.LEGACY_REPO, "WWGTR-uploader")) {
+            UploaderStore.repoName = "WWGTR-uploader"
+            Thread.sleep(1_500)
+        }
         if (UploaderStore.workflowHash == UploaderStore.WORKFLOW_B64.hashCode()) return
         GitHubApi.putWorkflow(token, login, UploaderStore.branch)
         UploaderStore.workflowHash = UploaderStore.WORKFLOW_B64.hashCode()
@@ -235,7 +315,28 @@ object UploaderHelper {
         val urls = links.ifEmpty {
             Regex("https?://\\S+").findAll(owner.message.orEmpty()).map { it.value }.toList()
         }
-        for (url in urls.distinct().take(5)) upload(account, url, null, botId, "bot") { _, _ -> }
+        val list = urls.distinct().take(10)
+        if (list.isEmpty()) return
+        AndroidUtilities.runOnUIThread { offer(account, list, botId) }
+    }
+
+    // entiny: links typed into the bot chat ask once: a plain upload with telegram's own icon, or the compose page for a name and icon
+    private fun offer(account: Int, urls: List<String>, botId: Long) {
+        val plain = { urls.forEach { upload(account, it, botId, "bot", Options(UploaderStore.nameTemplate.ifBlank { null })) { _, _ -> } } }
+        val fragment = org.telegram.ui.LaunchActivity.getLastFragment()
+        val ctx = fragment?.parentActivity
+        if (!UploaderStore.askOnBotLinks || fragment == null || ctx == null) { plain(); return }
+        org.telegram.ui.ActionBar.AlertDialog.Builder(ctx, fragment.resourceProvider)
+            .setTitle(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuUploaderHow))
+            .setItems(arrayOf(
+                org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuUploaderHowPlain),
+                org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.InuUploaderHowCustom),
+            )) { _, which ->
+                if (which == 0) plain()
+                else fragment.presentFragment(desu.inugram.ui.settings.UploaderComposeActivity(urls.joinToString("\n"), botId, "bot"))
+            }
+            .setNegativeButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.Cancel), null)
+            .show()
     }
 
     // entiny: matches github runs to pending requests by the run title, which carries the request id
@@ -246,9 +347,11 @@ object UploaderHelper {
         if (pending.isEmpty()) return
         val runs = GitHubApi.runs(token, login)
         for (r in pending) {
-            val run = runs.firstOrNull { it.title == "upload ${r.id}" } ?: continue
+            val run = runs.firstOrNull { it.title == "job ${r.id}" || it.title == "upload ${r.id}" } ?: continue
             UploaderStore.update(r.id) { req ->
                 req.runUrl = run.url
+                req.runId = run.id
+                req.seconds = maxOf(req.seconds, run.seconds)
                 when {
                     run.status != "completed" -> req.status = if (run.status == "in_progress") STATUS_RUNNING else STATUS_QUEUED
                     run.conclusion == "success" -> if (req.status != STATUS_DONE) req.status = STATUS_RUNNING
@@ -276,7 +379,7 @@ object UploaderHelper {
         val botId = UploaderStore.botId()
         if (botId == 0L || dialogId != botId) return
         val text = message.messageOwner?.message.orEmpty()
-        Regex("#entiny_(up|fail|wait) ([a-z0-9]{12})").find(text)?.let { m ->
+        Regex("#(?:entiny|WWGTR)_(up|fail|wait) ([a-z0-9]{12})").find(text)?.let { m ->
             val id = m.groupValues[2]
             if (m.groupValues[1] == "wait") {
                 UploaderStore.update(id) { if (it.status != STATUS_DONE) it.status = STATUS_RUNNING }
@@ -286,11 +389,14 @@ object UploaderHelper {
             if (m.groupValues[1] == "fail") {
                 UploaderStore.update(id) { it.status = STATUS_FAILED; it.reason = text.substringAfter('\n', "").trim().ifEmpty { null } }
                 notifyUi()
+                forgetRun(id)
                 return
             }
+            val wasDone = UploaderStore.requests().firstOrNull { it.id == id }?.status == STATUS_DONE
             val req = UploaderStore.update(id) { it.status = STATUS_DONE; it.reason = null } ?: return
             if (id == "testtesttest") UploaderStore.tested = true
             notifyUi()
+            if (!wasDone) forgetRun(id)
             if (req.target != 0L && req.target != botId) {
                 AndroidUtilities.runOnUIThread({
                     SendMessagesHelper.getInstance(account).sendMessage(arrayListOf(message), req.target, true, true, true, 0, 0L)
