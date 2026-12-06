@@ -5,17 +5,38 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
-      - name: TikTok and Instagram
+      - uses: actions/checkout@v4
+      - name: Worker code
         continue-on-error: true
         run: |
           set +e
           pip install -q -U "yt-dlp[default]" 2>&1 | tail -1
-          t() { label="$1"; shift; out=$(timeout 90 yt-dlp --no-warnings -q --simulate --print "%(title).25s | %(format_id)s %(height)sp" "$@" 2>&1 | tail -1); echo "[$label] ${out:0:180}"; }
-          for u in "https://www.tiktok.com/@patroxofficial/video/6742501081818877190" "https://www.tiktok.com/@barudakhb_/video/6984138651336838402" "https://www.tiktok.com/@pokemonlife22/video/7059698374567611694" "https://www.tiktok.com/@moxypatch/video/7206382937372134662"; do
-            t tt "$u"
+          cd t
+          cat > probe.py <<'PY'
+          import json, os, sys
+          import w
+          sent = []
+          w.tg = lambda method, **d: (sent.append((method, d)), {"ok": True})[1]
+          os.environ.update(CHAT_ID="1", REQUEST_ID="abcdefabcdef", RUNNER_TEMP="/tmp")
+          for url in sys.argv[1:]:
+              os.environ["SRC"] = url
+              sent.clear()
+              rc = w.info()
+              if rc:
+                  print("INFO FAIL", url, open("/tmp/reason.txt").read()[:300])
+                  continue
+              m, d = sent[0]
+              kb = json.loads(d["reply_markup"])["inline_keyboard"]
+              print("INFO OK", url[:50], m, [b["text"] for row in kb for b in row][:6], len(d.get("caption") or d.get("text") or ""))
+          PY
+          sed -i 's/^          //' probe.py
+          python3 probe.py "https://www.tiktok.com/@patroxofficial/video/6742501081818877190" "https://www.instagram.com/reel/Chunk8-jurw/" "https://www.instagram.com/p/BQ0eAlwhDrw/"
+          for q in v720 mp3 voice; do
+            rm -rf /tmp/dl; mkdir -p /tmp/dl
+            SRC="https://www.tiktok.com/@patroxofficial/video/6742501081818877190" DL=/tmp/dl QUALITY=$q RUNNER_TEMP=/tmp python3 w.py ytdlp; echo "tiktok $q rc=$? -> $(ls /tmp/dl | head -3 | tr '\n' ' ') $(cat /tmp/reason.txt 2>/dev/null | head -c 200)"
+            rm -f /tmp/reason.txt
           done
-          for u in "https://www.instagram.com/reel/Chunk8-jurw/" "https://www.instagram.com/p/BQ0eAlwhDrw/" "https://www.instagram.com/reel/CDUMkliABpa/" "https://www.instagram.com/reels/Cop84x6u7CP/"; do
-            t ig "$u"
-          done
+          rm -rf /tmp/dl; mkdir -p /tmp/dl
+          SRC="https://www.instagram.com/reel/Chunk8-jurw/" DL=/tmp/dl QUALITY=best RUNNER_TEMP=/tmp python3 w.py ytdlp; echo "insta best rc=$? -> $(ls -la /tmp/dl | tail -n +4 | awk '{print $5, $9}' | tr '\n' ' ')"
