@@ -45,6 +45,7 @@ object UploaderHelper {
         val branch = GitHubApi.ensureRepo(token, login)
         UploaderStore.branch = branch
         GitHubApi.putWorkflow(token, login, branch)
+        UploaderStore.workflowHash = UploaderStore.WORKFLOW_B64.hashCode()
         UploaderStore.repoReady = true
     }
 
@@ -180,6 +181,7 @@ object UploaderHelper {
             val error = try {
                 val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
                 val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+                syncWorkflow(token, login)
                 val inputs = JSONObject().put("url", url).put("file_name", fileName.orEmpty())
                     .put("chat_id", UserConfig.getInstance(account).clientUserId.toString()).put("request_id", id)
                 GitHubApi.dispatch(token, login, UploaderStore.branch, inputs)
@@ -193,6 +195,31 @@ object UploaderHelper {
             notifyUi()
             AndroidUtilities.runOnUIThread { done(error == null, error) }
         }
+    }
+
+    // entiny: a newer app build carries a newer worker; it is pushed to the repo before the next upload
+    private fun syncWorkflow(token: String, login: String) {
+        if (UploaderStore.workflowHash == UploaderStore.WORKFLOW_B64.hashCode()) return
+        GitHubApi.putWorkflow(token, login, UploaderStore.branch)
+        UploaderStore.workflowHash = UploaderStore.WORKFLOW_B64.hashCode()
+        Thread.sleep(3_000)
+    }
+
+    private val handledOut = java.util.Collections.synchronizedSet(LinkedHashSet<Long>())
+
+    // entiny: a link the user sends to their own uploader bot is picked up here, since the bot itself has no server to answer
+    private fun onOutgoing(message: MessageObject, account: Int) {
+        val botId = UploaderStore.botId()
+        if (botId == 0L || message.dialogId != botId || !UploaderStore.ready() || !desu.inugram.InuConfig.UPLOADER.value) return
+        val owner = message.messageOwner ?: return
+        val key = if (owner.random_id != 0L) owner.random_id else owner.id.toLong()
+        if (!handledOut.add(key)) return
+        if (handledOut.size > 200) handledOut.iterator().let { it.next(); it.remove() }
+        val links = desu.inugram.helpers.chat.MessageTools.links(message).filter { it.startsWith("http://") || it.startsWith("https://") }
+        val urls = links.ifEmpty {
+            Regex("https?://\\S+").findAll(owner.message.orEmpty()).map { it.value }.toList()
+        }
+        for (url in urls.distinct().take(5)) upload(account, url, null, botId, "bot") { _, _ -> }
     }
 
     // entiny: matches github runs to pending requests by the run title, which carries the request id
@@ -220,7 +247,10 @@ object UploaderHelper {
 
     @JvmStatic
     fun onNewMessage(message: MessageObject, account: Int) {
-        if (message.isOut) return
+        if (message.isOut) {
+            onOutgoing(message, account)
+            return
+        }
         val dialogId = message.dialogId
         if (dialogId == BOTFATHER_ID) {
             val text = message.messageOwner?.message ?: return
@@ -230,8 +260,13 @@ object UploaderHelper {
         val botId = UploaderStore.botId()
         if (botId == 0L || dialogId != botId) return
         val text = message.messageOwner?.message.orEmpty()
-        Regex("#entiny_(up|fail) ([a-z0-9]{12})").find(text)?.let { m ->
+        Regex("#entiny_(up|fail|wait) ([a-z0-9]{12})").find(text)?.let { m ->
             val id = m.groupValues[2]
+            if (m.groupValues[1] == "wait") {
+                UploaderStore.update(id) { if (it.status != STATUS_DONE) it.status = STATUS_RUNNING }
+                notifyUi()
+                return
+            }
             if (m.groupValues[1] == "fail") {
                 UploaderStore.update(id) { it.status = STATUS_FAILED; it.reason = text.substringAfter('\n', "").trim().ifEmpty { null } }
                 notifyUi()
