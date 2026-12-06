@@ -184,7 +184,7 @@ object DuressHelper {
             return
         }
         val remaining = AtomicInteger(snapshot.size * 2)
-        val onDone = Runnable {
+        val onDone: (Boolean) -> Unit = {
             if (remaining.decrementAndGet() <= 0) disarm()
         }
         for ((account, ids) in snapshot) {

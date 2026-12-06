@@ -327,7 +327,7 @@ object FontHelper {
             (TypefaceFields.defaultBold.get(null) as? Typeface)?.let { oldBold.add(it) }
             AndroidUtilities.mediumTypeface?.let { oldBold.add(it) }
             compositeCache.clear()
-            installGlobal()
+            installGlobal(TypefaceFields.accessible)
             val regular = resolve(400, false) ?: return false
             val medium = resolve(500, false) ?: regular
             AndroidUtilities.mediumTypeface = medium
