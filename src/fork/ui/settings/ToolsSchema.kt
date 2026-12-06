@@ -207,6 +207,7 @@ object ToolsSchema {
             toggle(InuConfig.ROUND_VIDEO_CONVERT, R.string.InuRoundVideoConvert, R.string.InuRoundVideoConvertInfo)
             toggle(InuConfig.SVG_TO_TGS, R.string.InuSvgToTgsSetting, R.string.InuSvgToTgsSettingInfo)
             toggle(InuConfig.FIND_MEMBER_BY_ID, R.string.InuFindMemberById, R.string.InuFindMemberByIdInfo)
+            toggle(InuConfig.MESSAGE_TOOLS, R.string.InuMessageTools, R.string.InuMessageToolsInfo)
             toggle(InuConfig.FOCUS_MODE, R.string.InuFocusMode, R.string.InuFocusModeInfo, onChange = { page, on -> if (!on) FocusModeHelper.stop(); page.refresh() })
             link(R.string.InuFocusChats, R.drawable.msg_pin, value = { count(InuConfig.FOCUS_CHATS) }, visible = { InuConfig.FOCUS_MODE.value }, slug = "focus-chats-open") {
                 ConfigChatsActivity(InuConfig.FOCUS_CHATS, R.string.InuFocusChats, R.string.InuFocusModeInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)

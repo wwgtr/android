@@ -296,6 +296,11 @@ object Schemas {
     val CHATS_LOOK = schema("chats-look", R.string.InuGroupLook, R.drawable.msg_theme) {
         section(R.string.InuStickers) {
             toggle(InuConfig.SHOW_ALL_RECENT_STICKERS, R.string.InuShowAllRecentStickers)
+            custom(
+                "delete-all-gifs", R.string.InuDeleteAllGifs,
+                build = { _, id -> UItem.asButton(id, R.drawable.msg_delete, LocaleController.getString(R.string.InuDeleteAllGifs)).red() },
+                click = { page, _ -> desu.inugram.helpers.chat.GifCleaner.confirm(page) },
+            )
             toggle(InuConfig.SUGGEST_CUSTOM_EMOJI_AFTER, R.string.InuSuggestCustomEmojiAfter, R.string.InuSuggestCustomEmojiAfterInfo)
             toggle(InuConfig.SORT_ALBUMS_BY_SIZE, R.string.InuSortAlbumsBySize, R.string.InuSortAlbumsBySizeInfo)
             toggle(

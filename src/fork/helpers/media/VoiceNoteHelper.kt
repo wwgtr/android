@@ -62,7 +62,8 @@ object VoiceNoteHelper {
 
     // ---- encoding
 
-    fun encode(source: String, startMs: Long, endMs: Long, speed: Float): Result? {
+    fun encode(source: String, startMs: Long, endMs: Long, speed: Float, effect: Int = VoiceEffects.NONE): Result? {
+        val fx = VoiceEffects.create(effect)
         val controller = MediaController.getInstance()
         if (controller.isRecordingAudio) return null
         val out = File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "inu_voice_" + System.nanoTime() + ".ogg")
@@ -140,7 +141,8 @@ object VoiceNoteHelper {
                                 val p = prevSum / channels
                                 p + (current - p) * frac
                             }
-                            frame.putShort(sample.toInt().coerceIn(-32768, 32767).toShort())
+                            val shaped = fx?.process(sample) ?: sample
+                            frame.putShort(shaped.toInt().coerceIn(-32768, 32767).toShort())
                             if (!frame.hasRemaining()) {
                                 frame.flip()
                                 if (controller.inu_writeFrame(frame, FRAME_BYTES) != 0) written += FRAME_BYTES / 2
@@ -271,6 +273,23 @@ object VoiceNoteHelper {
             })
         }
         column.addView(group)
+        var effect = VoiceEffects.NONE
+        val effectRow = TextView(context).apply {
+            text = LocaleController.formatString(R.string.InuVoiceFx, VoiceEffects.name(effect))
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlue2))
+            textSize = 15f
+            setPadding(0, AndroidUtilities.dp(12f), 0, AndroidUtilities.dp(6f))
+        }
+        effectRow.setOnClickListener {
+            AlertDialog.Builder(context)
+                .setTitle(LocaleController.getString(R.string.InuVoiceFxTitle))
+                .setItems(VoiceEffects.NAMES.map { LocaleController.getString(it) as CharSequence }.toTypedArray()) { _, which ->
+                    effect = which
+                    effectRow.text = LocaleController.formatString(R.string.InuVoiceFx, VoiceEffects.name(effect))
+                }
+                .show()
+        }
+        column.addView(effectRow)
         // entiny: view once voice notes exist only in private chats, so the option shows there
         val canOnce = dialogId > 0 && dialogId != UserConfig.getInstance(fragment.currentAccount).clientUserId
         val actions = ArrayList<CharSequence>().apply {
@@ -287,7 +306,7 @@ object VoiceNoteHelper {
                 val startMs = ((start.text.toString().toFloatOrNull() ?: 0f) * 1000).toLong()
                 val endMs = ((end.text.toString().toFloatOrNull() ?: 0f) * 1000).toLong()
                 val speed = speeds.getOrElse(group.checkedRadioButtonId - 7100) { 1f }
-                run(fragment, source, startMs, endMs, speed) { result ->
+                run(fragment, source, startMs, endMs, speed, effect) { result ->
                     when (codes[which]) {
                         0 -> send(fragment.currentAccount, dialogId, result, replyTo)
                         3 -> send(fragment.currentAccount, dialogId, result, replyTo, once = true)
@@ -300,13 +319,13 @@ object VoiceNoteHelper {
             .show()
     }
 
-    fun run(fragment: BaseFragment, source: String, startMs: Long, endMs: Long, speed: Float, done: (Result) -> Unit) {
+    fun run(fragment: BaseFragment, source: String, startMs: Long, endMs: Long, speed: Float, effect: Int = VoiceEffects.NONE, done: (Result) -> Unit) {
         val context = fragment.parentActivity ?: return
         val progress = AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER)
         progress.setCanCancel(false)
         progress.show()
         Thread {
-            val result = encode(source, startMs, endMs, speed)
+            val result = encode(source, startMs, endMs, speed, effect)
             AndroidUtilities.runOnUIThread {
                 runCatching { progress.dismiss() }
                 if (result == null) {

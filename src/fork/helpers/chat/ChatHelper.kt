@@ -202,6 +202,9 @@ object ChatHelper {
     const val OPTION_VOICE_VIDEO = 545
     const val OPTION_ROUND_VIDEO = 546
     const val OPTION_SVG_TGS = 547
+    const val OPTION_LINKS = 548
+    const val OPTION_COPY_FILENAME = 549
+    const val OPTION_LANGUAGE = 550
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -601,6 +604,24 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuSvgToTgs))
             options.add(OPTION_SVG_TGS)
             icons.add(R.drawable.msg_sticker)
+        }
+
+        if (InuConfig.MESSAGE_TOOLS.value) {
+            if (desu.inugram.helpers.chat.MessageTools.links(selectedObject).isNotEmpty()) {
+                items.add(LocaleController.getString(R.string.InuMessageLinks))
+                options.add(OPTION_LINKS)
+                icons.add(R.drawable.msg_link)
+            }
+            desu.inugram.helpers.chat.MessageTools.fileName(selectedObject)?.let { name ->
+                items.add(LocaleController.formatString(R.string.InuCopyFileName, if (name.length > 28) name.take(25) + "…" else name))
+                options.add(OPTION_COPY_FILENAME)
+                icons.add(R.drawable.msg_copy)
+            }
+            if (desu.inugram.helpers.chat.MessageTools.hasText(selectedObject)) {
+                items.add(LocaleController.getString(R.string.InuMessageLanguage))
+                options.add(OPTION_LANGUAGE)
+                icons.add(R.drawable.msg_translate)
+            }
         }
 
         if (dialogId < 0 && selectedObject.fromChatId != 0L && selectedObject.fromChatId != dialogId && selectedObject.id > 0) {
@@ -1208,6 +1229,12 @@ object ChatHelper {
             OPTION_ROUND_VIDEO -> desu.inugram.helpers.media.RoundVideoMaker.start(activity, selectedObject)
 
             OPTION_SVG_TGS -> desu.inugram.helpers.media.SvgToTgs.sendFromMessage(activity, selectedObject)
+
+            OPTION_LINKS -> desu.inugram.helpers.chat.MessageTools.showLinks(activity, selectedObject)
+
+            OPTION_COPY_FILENAME -> desu.inugram.helpers.chat.MessageTools.copyFileName(activity, selectedObject)
+
+            OPTION_LANGUAGE -> desu.inugram.helpers.chat.MessageTools.showLanguage(activity, selectedObject)
 
             OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
                 desu.inugram.helpers.media.VoiceVideoHelper.start(activity, selectedObject)
