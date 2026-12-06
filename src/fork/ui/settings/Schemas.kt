@@ -1354,6 +1354,7 @@ object Schemas {
                 build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuWarpStatus), desu.inugram.helpers.proxy.WarpHelper.statusText()) },
                 click = { page, _ -> page.refresh() },
             )
+            link(R.string.InuWarpDetails, R.drawable.msg_info, slug = "warp-details-open") { WarpDetailsActivity() }
             custom(
                 "active-route", R.string.InuActiveRoute,
                 build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuActiveRoute), desu.inugram.helpers.proxy.WarpHelper.routeText()) },

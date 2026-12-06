@@ -32,7 +32,8 @@ object WarpHelper {
 
     private const val PEER_KEY = "bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo="
     private const val REG_URL = "https://api.cloudflareclient.com/v0a2158/reg"
-    private const val HANDSHAKE_WAIT_MS = 4_500L
+    private const val HANDSHAKE_WAIT_MS = 3_000L
+    private const val PROBE_TIMEOUT_MS = 2_500L
     private const val STALE_HANDSHAKE_SEC = 200L
     private const val JUNK_PACKETS = 4
 
@@ -53,6 +54,12 @@ object WarpHelper {
     @Volatile private var stuckSince = 0L
     @Volatile private var smartTried = false
     @Volatile private var lastError: String? = null
+    @Volatile var connectedAt = 0L
+        private set
+    @Volatile var probeMs = -1L
+        private set
+    @Volatile var lastProbe: List<Pair<String, Long>> = emptyList()
+        private set
     private var watching = false
 
     // ---- library access
@@ -138,6 +145,8 @@ object WarpHelper {
                 .putString("peer", peer?.optString("public_key")?.takeIf { it.isNotEmpty() } ?: PEER_KEY)
                 .putString("id", response.optString("id"))
                 .putString("token", response.optString("token"))
+                .putString("client_id", config.optString("client_id"))
+                .putString("account", response.optJSONObject("account")?.toString())
                 .apply()
             true
         } catch (e: Throwable) {
@@ -148,18 +157,20 @@ object WarpHelper {
     }
 
     // entiny: Proxy.NO_PROXY keeps the leak guard's selector from blackholing the registration call
-    private fun post(url: String, json: String, token: String?): String {
+    private fun post(url: String, json: String, token: String?): String = request("POST", url, json, token)
+
+    private fun request(method: String, url: String, json: String?, token: String?): String {
         val conn = URL(url).openConnection(Proxy.NO_PROXY) as HttpURLConnection
         try {
-            conn.requestMethod = "POST"
+            conn.requestMethod = method
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
-            conn.doOutput = true
+            conn.doOutput = json != null
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             conn.setRequestProperty("User-Agent", "okhttp/3.12.1")
             conn.setRequestProperty("CF-Client-Version", "a-6.10-2158")
             if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
-            conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            if (json != null) conn.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
@@ -173,7 +184,7 @@ object WarpHelper {
     fun resetAccount() {
         handler.post {
             stopNow()
-            prefs.edit().remove("priv").remove("v4").remove("v6").remove("peer").remove("id").remove("token").remove("endpoint").remove("jc").apply()
+            prefs.edit().remove("priv").remove("v4").remove("v6").remove("peer").remove("id").remove("token").remove("endpoint").remove("jc").remove("client_id").remove("account").apply()
             if (shouldRun()) startNow(false)
         }
     }
@@ -187,7 +198,7 @@ object WarpHelper {
         val shuffledHosts = HOSTS.shuffled()
         val shuffledPorts = PORTS.shuffled()
         all.add("162.159.192.1:2408")
-        for (i in 0 until 14) all.add(shuffledHosts[i % shuffledHosts.size] + ":" + shuffledPorts[i % shuffledPorts.size])
+        for (i in 0 until 30) all.add(shuffledHosts[i % shuffledHosts.size] + ":" + shuffledPorts[(i * 7) % shuffledPorts.size])
         return all.distinct()
     }
 
@@ -218,36 +229,23 @@ object WarpHelper {
         val v4 = prefs.getString("v4", "")!!
         val v6 = prefs.getString("v6", "")!!
         val peer = prefs.getString("peer", PEER_KEY)!!
+        // entiny: the last good endpoint is tried first; otherwise every candidate is probed at once and the fastest handshakes are used in order
         for (jc in junkOptions()) {
-            for (endpoint in candidates()) {
+            endpoint()?.let { saved -> if (tryEndpoint(saved, jc, smart, priv, peer, v4, v6)) return true }
+            if (!shouldRun() && !smart) return false
+            val ranked = probe(priv, peer, v4, v6, candidates(), jc)
+            lastProbe = ranked
+            for ((endpoint, ms) in ranked.take(5)) {
                 if (!shouldRun() && !smart) return false
-                try {
-                    val since = System.currentTimeMillis() / 1000 - 1
-                    val bound = (call("start", priv, peer, v4, v6, endpoint, port.toLong(), user(), password(), jc.toLong()) as Number).toInt()
-                    val deadline = System.currentTimeMillis() + HANDSHAKE_WAIT_MS
-                    var ok = false
-                    while (System.currentTimeMillis() < deadline) {
-                        if ((call("lastHandshake") as Number).toLong() >= since) {
-                            ok = true
-                            break
-                        }
-                        Thread.sleep(250)
-                    }
-                    if (ok) {
-                        port = bound
-                        active = true
-                        startedBySmart = smart
-                        prefs.edit().putString("endpoint", endpoint).putInt("jc", jc).apply()
-                        status = Status.CONNECTED
-                        lastError = null
-                        applyProxy()
-                        return true
-                    }
-                    call("stop")
-                } catch (e: Throwable) {
-                    FileLog.e(e)
-                    lastError = e.message?.take(60) ?: e.javaClass.simpleName
-                    runCatching { call("stop") }
+                if (tryEndpoint(endpoint, jc, smart, priv, peer, v4, v6)) {
+                    probeMs = ms
+                    return true
+                }
+            }
+            if (ranked.isEmpty()) {
+                for (endpoint in candidates().take(8)) {
+                    if (!shouldRun() && !smart) return false
+                    if (tryEndpoint(endpoint, jc, smart, priv, peer, v4, v6)) return true
                 }
             }
         }
@@ -256,10 +254,53 @@ object WarpHelper {
         return false
     }
 
+    private fun probe(priv: String, peer: String, v4: String, v6: String, endpoints: List<String>, jc: Int): List<Pair<String, Long>> = try {
+        val raw = call("probe", priv, peer, v4, v6, endpoints.joinToString(","), PROBE_TIMEOUT_MS, jc.toLong()) as? String
+        raw.orEmpty().split(';').mapNotNull { part ->
+            val bits = part.split('|')
+            if (bits.size == 2) bits[0] to (bits[1].toLongOrNull() ?: 9_999L) else null
+        }
+    } catch (e: Throwable) {
+        FileLog.e(e)
+        emptyList()
+    }
+
+    private fun tryEndpoint(endpoint: String, jc: Int, smart: Boolean, priv: String, peer: String, v4: String, v6: String): Boolean {
+        try {
+            val since = System.currentTimeMillis() / 1000 - 1
+            val began = System.currentTimeMillis()
+            val bound = (call("start", priv, peer, v4, v6, endpoint, port.toLong(), user(), password(), jc.toLong()) as Number).toInt()
+            val deadline = began + HANDSHAKE_WAIT_MS
+            while (System.currentTimeMillis() < deadline) {
+                if ((call("lastHandshake") as Number).toLong() >= since) {
+                    port = bound
+                    active = true
+                    startedBySmart = smart
+                    connectedAt = System.currentTimeMillis()
+                    if (probeMs < 0) probeMs = connectedAt - began
+                    prefs.edit().putString("endpoint", endpoint).putInt("jc", jc).apply()
+                    status = Status.CONNECTED
+                    lastError = null
+                    applyProxy()
+                    return true
+                }
+                Thread.sleep(50)
+            }
+            call("stop")
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            lastError = e.message?.take(60) ?: e.javaClass.simpleName
+            runCatching { call("stop") }
+        }
+        return false
+    }
+
     private fun stopNow() {
         val was = active
         active = false
         startedBySmart = false
+        connectedAt = 0L
+        probeMs = -1L
         if (isAvailable()) runCatching { call("stop") }
         status = Status.OFF
         if (was) applyProxy() else notifyUi()
@@ -304,6 +345,7 @@ object WarpHelper {
     fun rescan() {
         handler.post {
             prefs.edit().remove("endpoint").remove("jc").apply()
+            probeMs = -1L
             val smart = startedBySmart
             stopNow()
             startedBySmart = smart
@@ -333,7 +375,7 @@ object WarpHelper {
                 FileLog.e(e)
             }
             // entiny: a stable connection is checked every 20 seconds to save battery, otherwise every 5
-            handler.postDelayed(this, if (connected() && (active || !InuConfig.WARP_ENABLED.value)) 20_000 else 5_000)
+            handler.postDelayed(this, if (connected() && (active || !InuConfig.WARP_ENABLED.value)) 20_000 else 3_000)
         }
     }
 
@@ -376,12 +418,98 @@ object WarpHelper {
         }
         val now = System.currentTimeMillis()
         if (stuckSince == 0L) stuckSince = now
-        if (now - stuckSince >= 12_000L) {
+        if (now - stuckSince >= 6_000L) {
             smartTried = true
             if (!startNow(true)) {
                 smartTried = false
                 stuckSince = System.currentTimeMillis() + 60_000L
             }
         }
+    }
+
+    // ---- details page
+
+    class Stats(val rx: Long, val tx: Long, val handshakeSec: Long, val uptimeSec: Long, val endpoint: String, val keepalive: Int)
+
+    fun stats(): Stats? = try {
+        val raw = call("stats") as? String
+        val p = raw?.takeIf { it.isNotEmpty() }?.split('|')
+        if (p == null || p.size < 7) null
+        else Stats(p[0].toLongOrNull() ?: 0, p[1].toLongOrNull() ?: 0, p[2].toLongOrNull() ?: 0, p[4].toLongOrNull() ?: 0, p[5], p[6].toIntOrNull() ?: 0)
+    } catch (_: Throwable) {
+        null
+    }
+
+    fun engine(): String = try { call("engine") as? String ?: "-" } catch (_: Throwable) { "-" }
+
+    fun publicKey(): String? = try {
+        prefs.getString("priv", null)?.let { call("publicKey", it) as? String }
+    } catch (_: Throwable) {
+        null
+    }
+
+    fun deviceId(): String? = prefs.getString("id", null)?.takeIf { it.isNotEmpty() }
+    fun clientId(): String? = prefs.getString("client_id", null)?.takeIf { it.isNotEmpty() }
+    fun addressV4(): String? = prefs.getString("v4", null)?.takeIf { it.isNotEmpty() }
+    fun addressV6(): String? = prefs.getString("v6", null)?.takeIf { it.isNotEmpty() }
+    fun peerKey(): String = prefs.getString("peer", PEER_KEY) ?: PEER_KEY
+    fun junk(): Int = prefs.getInt("jc", 0)
+    fun account(): JSONObject? = prefs.getString("account", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+
+    // entiny: these run off the main thread; each returns null on failure so the page shows a dash
+    fun ping(target: String): Long? = try { (call("ping", target, 4_000L) as Number).toLong() } catch (_: Throwable) { null }
+
+    fun trace(): Map<String, String>? = try {
+        (call("trace", 6_000L) as String).lines().mapNotNull { line -> line.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+    } catch (_: Throwable) {
+        null
+    }
+
+    fun speedTest(bytes: Long): Double? = try {
+        val p = (call("speedTest", bytes, 30_000L) as String).split('|')
+        val n = p[0].toDouble()
+        val ms = p[1].toDouble().coerceAtLeast(1.0)
+        n * 8 / 1_000_000 / (ms / 1000)
+    } catch (_: Throwable) {
+        null
+    }
+
+    fun refreshAccount(): JSONObject? {
+        val id = deviceId() ?: return null
+        val token = prefs.getString("token", null) ?: return null
+        return try {
+            val response = JSONObject(request("GET", "$REG_URL/$id", null, token))
+            response.optJSONObject("account")?.let { prefs.edit().putString("account", it.toString()).apply() }
+            response.optJSONObject("config")?.optString("client_id")?.takeIf { it.isNotEmpty() }?.let { prefs.edit().putString("client_id", it).apply() }
+            response.optJSONObject("account")
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            null
+        }
+    }
+
+    fun applyLicense(license: String): Boolean {
+        val id = deviceId() ?: return false
+        val token = prefs.getString("token", null) ?: return false
+        return try {
+            request("PUT", "$REG_URL/$id/account", JSONObject().put("license", license.trim()).toString(), token)
+            refreshAccount()
+            true
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            false
+        }
+    }
+
+    fun reconnect() {
+        handler.post {
+            val smart = startedBySmart
+            stopNow()
+            startNow(smart || !InuConfig.WARP_ENABLED.value)
+        }
+    }
+
+    fun runInBackground(block: () -> Unit) {
+        Thread({ runCatching(block).onFailure { FileLog.e(it) } }, "inu-warp-details").start()
     }
 }

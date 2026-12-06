@@ -12,7 +12,9 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http"
 	"net/netip"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,7 +29,12 @@ type tunnel struct {
 	listener net.Listener
 	close    func()
 	ipcGet   func() (string, error)
+	dial     dialFunc
+	started  time.Time
+	endpoint string
 }
+
+var copyBuffers = sync.Pool{New: func() any { b := make([]byte, 128*1024); return &b }}
 
 var (
 	mu      sync.Mutex
@@ -110,7 +117,7 @@ func Start(privateKey, peerKey, addressV4, addressV6, endpoint string, port int,
 			return 0, err
 		}
 	}
-	t := &tunnel{listener: ln, close: closeDevice, ipcGet: ipcGet}
+	t := &tunnel{listener: ln, close: closeDevice, ipcGet: ipcGet, dial: dial, started: time.Now(), endpoint: endpoint}
 	mu.Lock()
 	current = t
 	mu.Unlock()
@@ -265,7 +272,7 @@ func handleSocks(c net.Conn, user, pass string, dial dialFunc) {
 		return
 	}
 	target := net.JoinHostPort(host, strconv.Itoa(int(binary.BigEndian.Uint16(pb))))
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	remote, err := dial(ctx, "tcp", target)
 	cancel()
 	if err != nil {
@@ -278,7 +285,226 @@ func handleSocks(c net.Conn, user, pass string, dial dialFunc) {
 	}
 	_ = c.SetDeadline(time.Time{})
 	done := make(chan struct{}, 2)
-	go func() { _, _ = io.Copy(remote, c); done <- struct{}{} }()
-	go func() { _, _ = io.Copy(c, remote); done <- struct{}{} }()
+	go func() { pipe(remote, c); done <- struct{}{} }()
+	go func() { pipe(c, remote); done <- struct{}{} }()
 	<-done
+}
+
+func pipe(dst io.Writer, src io.Reader) {
+	bp := copyBuffers.Get().(*[]byte)
+	_, _ = io.CopyBuffer(dst, src, *bp)
+	copyBuffers.Put(bp)
+}
+
+// Engine names the wireguard implementation compiled in.
+func Engine() string {
+	if obfuscationSupported {
+		return "amneziawg"
+	}
+	return "wireguard"
+}
+
+// PublicKey derives the base64 public key from a base64 private key.
+func PublicKey(privateKey string) (string, error) {
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(privateKey))
+	if err != nil {
+		return "", err
+	}
+	if len(raw) != 32 {
+		return "", errors.New("bad key length")
+	}
+	pub, err := curve25519.X25519(raw, curve25519.Basepoint)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(pub), nil
+}
+
+func active() *tunnel {
+	mu.Lock()
+	defer mu.Unlock()
+	return current
+}
+
+// Stats returns "rx|tx|handshakeSec|handshakeNsec|uptimeSec|endpoint|keepalive" for the running tunnel, or "" when none runs.
+func Stats() string {
+	t := active()
+	if t == nil {
+		return ""
+	}
+	state, err := t.ipcGet()
+	if err != nil {
+		return ""
+	}
+	values := map[string]string{}
+	for _, line := range strings.Split(state, "\n") {
+		if i := strings.IndexByte(line, '='); i > 0 {
+			values[line[:i]] = line[i+1:]
+		}
+	}
+	endpoint := values["endpoint"]
+	if endpoint == "" {
+		endpoint = t.endpoint
+	}
+	return strings.Join([]string{
+		values["rx_bytes"], values["tx_bytes"], values["last_handshake_time_sec"], values["last_handshake_time_nsec"],
+		strconv.FormatInt(int64(time.Since(t.started).Seconds()), 10), endpoint, values["persistent_keepalive_interval"],
+	}, "|")
+}
+
+// Ping opens a tcp connection to target through the tunnel and returns how long it took in milliseconds.
+func Ping(target string, timeoutMs int) (int, error) {
+	t := active()
+	if t == nil {
+		return 0, errors.New("not running")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeoutMs)*time.Millisecond)
+	defer cancel()
+	begin := time.Now()
+	c, err := t.dial(ctx, "tcp", target)
+	if err != nil {
+		return 0, err
+	}
+	elapsed := time.Since(begin)
+	_ = c.Close()
+	return int(elapsed.Milliseconds()), nil
+}
+
+func client(t *tunnel, timeout time.Duration) *http.Client {
+	return &http.Client{
+		Timeout: timeout,
+		Transport: &http.Transport{
+			DialContext:         func(ctx context.Context, network, addr string) (net.Conn, error) { return t.dial(ctx, network, addr) },
+			TLSHandshakeTimeout: timeout,
+			DisableKeepAlives:   true,
+		},
+	}
+}
+
+// Trace returns cloudflare's trace page fetched through the tunnel: exit ip, colo, location, warp state.
+func Trace(timeoutMs int) (string, error) {
+	t := active()
+	if t == nil {
+		return "", errors.New("not running")
+	}
+	resp, err := client(t, time.Duration(timeoutMs)*time.Millisecond).Get("https://1.1.1.1/cdn-cgi/trace")
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 8192))
+	if err != nil {
+		return "", err
+	}
+	return string(body), nil
+}
+
+// SpeedTest downloads size bytes through the tunnel and returns "bytes|milliseconds".
+func SpeedTest(size int, timeoutMs int) (string, error) {
+	t := active()
+	if t == nil {
+		return "", errors.New("not running")
+	}
+	begin := time.Now()
+	resp, err := client(t, time.Duration(timeoutMs)*time.Millisecond).Get("https://speed.cloudflare.com/__down?bytes=" + strconv.Itoa(size))
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	bp := copyBuffers.Get().(*[]byte)
+	n, err := io.CopyBuffer(io.Discard, resp.Body, *bp)
+	copyBuffers.Put(bp)
+	if err != nil && n == 0 {
+		return "", err
+	}
+	return strconv.FormatInt(n, 10) + "|" + strconv.FormatInt(time.Since(begin).Milliseconds(), 10), nil
+}
+
+// Probe brings up a short-lived device per endpoint at the same time and returns "endpoint|ms" for those that
+// complete a handshake, fastest first, separated by ";". The running tunnel is not touched.
+func Probe(privateKey, peerKey, addressV4, addressV6, endpoints string, timeoutMs int, jc int) string {
+	priv, err := b64hex(privateKey)
+	if err != nil {
+		return ""
+	}
+	peer, err := b64hex(peerKey)
+	if err != nil {
+		return ""
+	}
+	var addrs []netip.Addr
+	for _, a := range []string{addressV4, addressV6} {
+		a = strings.TrimSpace(a)
+		if i := strings.IndexByte(a, '/'); i >= 0 {
+			a = a[:i]
+		}
+		if parsed, err := netip.ParseAddr(a); err == nil {
+			addrs = append(addrs, parsed)
+		}
+	}
+	if len(addrs) == 0 {
+		return ""
+	}
+	type result struct {
+		endpoint string
+		ms       int64
+	}
+	var (
+		wg      sync.WaitGroup
+		lock    sync.Mutex
+		results []result
+	)
+	limit := make(chan struct{}, 12)
+	for _, ep := range strings.Split(endpoints, ",") {
+		ep = strings.TrimSpace(ep)
+		if ep == "" {
+			continue
+		}
+		wg.Add(1)
+		go func(ep string) {
+			defer wg.Done()
+			limit <- struct{}{}
+			defer func() { <-limit }()
+			var b strings.Builder
+			fmt.Fprintf(&b, "private_key=%s\n", priv)
+			if jc > 0 && obfuscationSupported {
+				fmt.Fprintf(&b, "jc=%d\njmin=40\njmax=70\n", jc)
+			}
+			fmt.Fprintf(&b, "public_key=%s\nendpoint=%s\npersistent_keepalive_interval=1\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\n", peer, ep)
+			begin := time.Now()
+			_, closeDevice, ipcGet, err := startDevice(addrs, 1280, b.String())
+			if err != nil {
+				return
+			}
+			defer closeDevice()
+			deadline := begin.Add(time.Duration(timeoutMs) * time.Millisecond)
+			for time.Now().Before(deadline) {
+				state, err := ipcGet()
+				if err == nil && handshakeDone(state) {
+					lock.Lock()
+					results = append(results, result{ep, time.Since(begin).Milliseconds()})
+					lock.Unlock()
+					return
+				}
+				time.Sleep(15 * time.Millisecond)
+			}
+		}(ep)
+	}
+	wg.Wait()
+	sort.Slice(results, func(i, j int) bool { return results[i].ms < results[j].ms })
+	parts := make([]string, 0, len(results))
+	for _, r := range results {
+		parts = append(parts, r.endpoint+"|"+strconv.FormatInt(r.ms, 10))
+	}
+	return strings.Join(parts, ";")
+}
+
+func handshakeDone(state string) bool {
+	for _, line := range strings.Split(state, "\n") {
+		if v, ok := strings.CutPrefix(line, "last_handshake_time_sec="); ok {
+			if n, err := strconv.ParseInt(strings.TrimSpace(v), 10, 64); err == nil && n > 0 {
+				return true
+			}
+		}
+	}
+	return false
 }
