@@ -12,7 +12,40 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          pip install -q -U "yt-dlp[default]" 2>&1 | tail -1
+          export GH_TOKEN="${{ github.token }}"
+          pip install -q -U "yt-dlp[default]" bgutil-ytdlp-pot-provider > /dev/null 2>&1 || pip install -q -U yt-dlp > /dev/null 2>&1
+          curl -fsSL https://deno.land/install.sh | sh -s -- -y > /dev/null 2>&1 && echo "$HOME/.deno/bin" >> "$GITHUB_PATH" || true
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s' "$YT_COOKIES" | base64 -d > "$RUNNER_TEMP/cookies.txt" 2>/dev/null || printf '%s\n' "$YT_COOKIES" > "$RUNNER_TEMP/cookies.txt"
+            echo "cookies loaded"
+          fi
+          docker run -d --name pot -p 4416:4416 brainicism/bgutil-ytdlp-pot-provider > /dev/null 2>&1 || true
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            for i in 1 2; do sudo apt-get -qq update > /dev/null 2>&1; sudo apt-get -qq install -y ffmpeg > /dev/null 2>&1 && break; sleep 5; done
+          fi
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/ff" && curl -sfL https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz | tar xJ -C "$RUNNER_TEMP/ff" --strip-components=1
+            echo "$RUNNER_TEMP/ff/bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/ff/bin:$PATH"
+          fi
+          ffmpeg -version 2>/dev/null | head -1 || echo "ffmpeg unavailable"
+          (
+            set -e
+            cd "$RUNNER_TEMP"
+            asset() { curl -sfL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$1/releases/latest" | python3 -c "import json,sys;print(next(a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if '$2' in a['name']))"; }
+            curl -sfL -o wgcf "$(asset ViRb3/wgcf linux_amd64)" && chmod +x wgcf
+            curl -sfL -o wp.tgz "$(asset whyvl/wireproxy linux_amd64.tar.gz)" || curl -sfL -o wp.tgz "$(asset pufferffish/wireproxy linux_amd64.tar.gz)"
+            tar xzf wp.tgz wireproxy && chmod +x wireproxy
+            ./wgcf register --accept-tos > /dev/null 2>&1
+            ./wgcf generate > /dev/null 2>&1
+            { cat wgcf-profile.conf; printf '\n[Socks5]\nBindAddress = 127.0.0.1:40000\n'; } > wp.conf
+            nohup ./wireproxy -c wp.conf > wireproxy.log 2>&1 &
+            for i in $(seq 1 15); do
+              curl -s --max-time 5 -x socks5h://127.0.0.1:40000 https://www.cloudflare.com/cdn-cgi/trace | grep -q "warp=" && { touch warp.ok; break; }
+              sleep 2
+            done
+          ) || true
+          if [ -f "$RUNNER_TEMP/warp.ok" ]; then echo "WARP ready"; else echo "WARP unavailable, going direct"; fi
           cd t
           cat > probe.py <<'PY'
           import json, os, sys
