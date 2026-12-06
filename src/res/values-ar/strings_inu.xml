@@ -3726,4 +3726,12 @@
     <string name="InuUploaderQualityVoice">بصمة صوتية</string>
     <string name="InuUploaderQualityThumb">صورة الغلاف</string>
     <string name="InuUploaderQualitySubs">الترجمة فقط</string>
+    <string name="InuUploaderCookies">كوكيز يوتيوب</string>
+    <string name="InuUploaderCookiesSet">مضافة</string>
+    <string name="InuUploaderCookiesNone">غير مضافة</string>
+    <string name="InuUploaderCookiesReplace">استبدال الملف</string>
+    <string name="InuUploaderCookiesRemove">حذف الكوكيز</string>
+    <string name="InuUploaderCookiesRemoved">انحذفت الكوكيز</string>
+    <string name="InuUploaderCookiesSaved">انحفظت %1$d كوكيز يوتيوب مشفرة في المستودع</string>
+    <string name="InuUploaderCookiesInfo">يوتيوب يرفض أغلب عناوين خوادم GitHub. ملف cookies.txt من متصفح مسجّل دخول بحساب يوتيوب احتياطي يخلي التنزيل مضمون. على الهاتف: نزّل Firefox أو Kiwi، وضيف إضافة cookies.txt، وسجّل دخول على youtube.com بحساب احتياطي، وصدّر ملف cookies.txt واختاره هنا. تنحفظ بس كوكيز يوتيوب وجوجل، مشفرة كسر بالمستودع وما تنعرض أبداً.</string>
 </resources>

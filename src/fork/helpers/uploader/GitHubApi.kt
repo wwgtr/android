@@ -114,6 +114,10 @@ object GitHubApi {
         if (!r.ok) throw Failure("workflow: HTTP ${r.code}")
     }
 
+    fun deleteSecret(token: String, owner: String, name: String) {
+        request("DELETE", "$API/repos/$owner/${UploaderStore.repoName}/actions/secrets/$name", null, token)
+    }
+
     fun putSecret(token: String, owner: String, name: String, value: String) {
         val base = "$API/repos/$owner/${UploaderStore.repoName}/actions/secrets"
         val key = request("GET", "$base/public-key", null, token)

@@ -254,19 +254,25 @@ object BlockedMessagesHelper {
         if (text == null || !desu.inugram.InuConfig.CENSOR_WORDS_ENABLED.value) return true
         val words = desu.inugram.InuConfig.CENSOR_WORDS.value
         if (words.isEmpty()) return true
-        val str = text.toString()
-        return words.none { it.isNotBlank() && str.contains(it.trim(), ignoreCase = true) }
+        return censorPattern(words)?.containsMatchIn(text) != true
+    }
+
+    // entiny: a word only matches on its own, so a short blocked word never hides part of a longer word that contains it
+    @Synchronized
+    private fun censorPattern(words: Set<String>): Regex? {
+        if (censorKey != words) {
+            censorKey = words
+            val body = words.filter { it.isNotBlank() }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it.trim()) }
+            censorRegex = if (body.isEmpty()) null else Regex("(?<![\\p{L}\\p{N}\\p{M}_])(?:$body)(?![\\p{L}\\p{N}\\p{M}_])", RegexOption.IGNORE_CASE)
+        }
+        return censorRegex
     }
 
     private fun censor(original: ArrayList<TLRPC.MessageEntity>?, text: String): ArrayList<TLRPC.MessageEntity>? {
         if (!desu.inugram.InuConfig.CENSOR_WORDS_ENABLED.value) return original
         val words = desu.inugram.InuConfig.CENSOR_WORDS.value
         if (words.isEmpty()) return original
-        if (censorKey != words) {
-            censorKey = words
-            censorRegex = Regex(words.filter { it.isNotBlank() }.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it.trim()) }, RegexOption.IGNORE_CASE)
-        }
-        val regex = censorRegex ?: return original
+        val regex = censorPattern(words) ?: return original
         var entities: ArrayList<TLRPC.MessageEntity>? = null
         for (m in regex.findAll(text)) {
             if (m.value.isEmpty()) continue

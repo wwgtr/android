@@ -105,6 +105,9 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
             items.add(UItem.asCheck(B_YT_BUTTONS, s(R.string.InuUploaderYtButtonsAuto)).setChecked(UploaderStore.ytButtons))
             items.add(UItem.asCheck(B_YT_SPONSOR, s(R.string.InuUploaderYtSponsor)).setChecked(UploaderStore.ytSponsor))
             items.add(UItem.asCheck(B_YT_SUBS, s(R.string.InuUploaderYtSubs)).setChecked(UploaderStore.ytSubs))
+            items.add(UItem.asButton(B_COOKIES, R.drawable.msg_secret, s(R.string.InuUploaderCookies),
+                if (working == B_COOKIES) "…" else s(if (UploaderStore.cookies() != null) R.string.InuUploaderCookiesSet else R.string.InuUploaderCookiesNone)))
+            items.add(UItem.asShadow(s(R.string.InuUploaderCookiesInfo)))
             items.add(UItem.asButton(B_TEMPLATE, R.drawable.msg_edit, s(R.string.InuUploaderTemplate), UploaderStore.nameTemplate.ifBlank { s(R.string.InuUploaderComposeAuto) }))
             items.add(UItem.asShadow(s(R.string.InuUploaderTemplateInfo)))
         }
@@ -231,6 +234,21 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
                     .setNegativeButton(s(R.string.Cancel), null)
                     .show()
             }
+            B_COOKIES -> {
+                if (working != 0) return
+                if (UploaderStore.cookies() != null) {
+                    val ctx = parentActivity ?: return
+                    AlertDialog.Builder(ctx, resourceProvider)
+                        .setTitle(s(R.string.InuUploaderCookies))
+                        .setItems(arrayOf(s(R.string.InuUploaderCookiesReplace), s(R.string.InuUploaderCookiesRemove))) { _, which ->
+                            if (which == 0) pickCookies() else {
+                                busy(B_COOKIES)
+                                UploaderHelper.setCookies(null) { _, error -> if (error != null) fail(error) else ok(R.string.InuUploaderCookiesRemoved) }
+                            }
+                        }
+                        .show()
+                } else pickCookies()
+            }
             B_YT_BUTTONS -> {
                 UploaderStore.ytButtons = !UploaderStore.ytButtons
                 (view as? org.telegram.ui.Cells.TextCheckCell)?.isChecked = UploaderStore.ytButtons
@@ -291,6 +309,34 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
     }
 
     private fun active0(r: UploaderStore.Request) = r.status == UploaderHelper.STATUS_QUEUED || r.status == UploaderHelper.STATUS_RUNNING || r.status == UploaderHelper.STATUS_SENT
+
+    private fun pickCookies() {
+        val intent = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+            type = "*/*"
+            addCategory(android.content.Intent.CATEGORY_OPENABLE)
+        }
+        try {
+            startActivityForResult(android.content.Intent.createChooser(intent, s(R.string.InuUploaderCookies)), REQ_COOKIES)
+        } catch (e: Exception) {
+            BulletinFactory.of(this).createErrorBulletin(e.message ?: "").show()
+        }
+    }
+
+    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        if (requestCode != REQ_COOKIES || resultCode != android.app.Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val text = runCatching {
+            org.telegram.messenger.ApplicationLoader.applicationContext.contentResolver.openInputStream(uri)?.use { it.readBytes().take(2_000_000).toByteArray().toString(Charsets.UTF_8) }
+        }.getOrNull()
+        if (text == null) { fail("unreadable file"); return }
+        busy(B_COOKIES)
+        UploaderHelper.setCookies(text) { kept, error ->
+            if (error != null) return@setCookies fail(error)
+            working = 0
+            listView?.adapter?.update(true)
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.formatString(R.string.InuUploaderCookiesSaved, kept)).show()
+        }
+    }
 
     private fun open(url: String) {
         runCatching { parentActivity?.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -364,6 +410,8 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         private val B_YT_BUTTONS = InuUtils.generateId()
         private val B_YT_SPONSOR = InuUtils.generateId()
         private val B_YT_SUBS = InuUtils.generateId()
+        private val B_COOKIES = InuUtils.generateId()
+        private const val REQ_COOKIES = 7312
         private const val ROW_BASE = 2_000_000
     }
 }

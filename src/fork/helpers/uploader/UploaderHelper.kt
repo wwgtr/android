@@ -55,6 +55,7 @@ object UploaderHelper {
         val bot = UploaderStore.botToken() ?: throw GitHubApi.Failure("no bot token")
         if (!SecretSealer.available()) throw GitHubApi.Failure("sealer missing")
         GitHubApi.putSecret(token, login, "BOT_TOKEN", bot)
+        UploaderStore.cookies()?.let { GitHubApi.putSecret(token, login, "YT_COOKIES", it) }
         GitHubApi.putSecret(token, login, "TG_API_ID", BuildVars.APP_ID.toString())
         GitHubApi.putSecret(token, login, "TG_API_HASH", BuildVars.APP_HASH)
         UploaderStore.secretsReady = true
@@ -280,6 +281,40 @@ object UploaderHelper {
         }
     }
 
+    // entiny: youtube refuses most server addresses, so a cookies.txt from the user's own browser is filtered to youtube and google and sealed as a repo secret
+    fun setCookies(text: String?, done: (Int, String?) -> Unit) {
+        background {
+            var kept = 0
+            val error = try {
+                val token = UploaderStore.token() ?: throw GitHubApi.Failure("no token")
+                val login = UploaderStore.login ?: throw GitHubApi.Failure("no login")
+                if (text == null) {
+                    GitHubApi.deleteSecret(token, login, "YT_COOKIES")
+                    UploaderStore.setCookies(null)
+                } else {
+                    val lines = text.lineSequence().map { it.trimEnd('\r') }.filter { line ->
+                        val cols = line.split('\t')
+                        cols.size >= 7 && cols[0].removePrefix("#HttpOnly_").trimStart('.').let { d ->
+                            d.endsWith("youtube.com") || d.endsWith("google.com") || d.endsWith("youtu.be")
+                        }
+                    }.toList()
+                    kept = lines.size
+                    if (kept == 0) throw GitHubApi.Failure("no youtube cookies in this file")
+                    val body = "# Netscape HTTP Cookie File\n" + lines.joinToString("\n") + "\n"
+                    val packed = android.util.Base64.encodeToString(body.toByteArray(), android.util.Base64.NO_WRAP)
+                    if (packed.length > 45_000) throw GitHubApi.Failure("cookies file too large")
+                    GitHubApi.putSecret(token, login, "YT_COOKIES", packed)
+                    UploaderStore.setCookies(packed)
+                }
+                null
+            } catch (e: Throwable) {
+                FileLog.e(e)
+                e.message ?: e.javaClass.simpleName
+            }
+            AndroidUtilities.runOnUIThread { done(kept, error) }
+        }
+    }
+
     fun cleanup(done: (GitHubApi.Cleanup?, String?) -> Unit) {
         background {
             val result = try {
@@ -307,6 +342,18 @@ object UploaderHelper {
     }
 
     private val handledOut = java.util.Collections.synchronizedSet(LinkedHashSet<Long>())
+    private val handledIn = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    private val recentLinks = HashMap<String, Long>()
+
+    // entiny: telegram reports one sent message several times (temporary id, then the server id), so a link counts once per 90 s
+    private fun freshLink(account: Int, url: String): Boolean = synchronized(recentLinks) {
+        val now = System.currentTimeMillis()
+        recentLinks.entries.removeAll { now - it.value > 90_000 }
+        val key = "$account|${url.trim().trimEnd('/')}"
+        if (recentLinks.containsKey(key)) return false
+        recentLinks[key] = now
+        true
+    }
 
     // entiny: a link the user sends to their own uploader bot is picked up here, since the bot itself has no server to answer
     private fun onOutgoing(message: MessageObject, account: Int) {
@@ -320,7 +367,7 @@ object UploaderHelper {
         val urls = links.ifEmpty {
             Regex("https?://\\S+").findAll(owner.message.orEmpty()).map { it.value }.toList()
         }
-        val list = urls.distinct().take(10)
+        val list = urls.distinct().take(10).filter { freshLink(account, it) }
         if (list.isEmpty()) return
         val (videos, others) = list.partition { UploaderStore.ytButtons && desu.inugram.ui.settings.UploaderComposeActivity.isVideoSite(it) }
         videos.forEach { upload(account, it, botId, "bot", Options(action = "info")) { _, _ -> } }
@@ -385,6 +432,8 @@ object UploaderHelper {
         }
         val botId = UploaderStore.botId()
         if (botId == 0L || dialogId != botId) return
+        if (message.id <= 0 || !handledIn.add("$account|${message.id}")) return
+        if (handledIn.size > 300) handledIn.iterator().let { it.next(); it.remove() }
         val text = message.messageOwner?.message.orEmpty()
         Regex("#(?:entiny|WWGTR)_(up|fail|wait|info) ([a-z0-9]{12})").find(text)?.let { m ->
             val id = m.groupValues[2]

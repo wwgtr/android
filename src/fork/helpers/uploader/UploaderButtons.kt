@@ -31,13 +31,13 @@ object UploaderButtons {
         val tap = parse(data) ?: return 0
         val c = tap.choice
         return when {
-            c.startsWith("v") -> if ((c.drop(1).toIntOrNull() ?: 0) >= 720) R.drawable.inu_btn_hd else R.drawable.inu_btn_video
-            c == "best" -> R.drawable.inu_btn_star
-            c == "mp3" || c == "m4a" || c == "flac" || c == "opus" -> R.drawable.inu_btn_music
-            c == "voice" -> R.drawable.inu_btn_mic
-            c == "afile" -> R.drawable.inu_btn_file
-            c == "thumb" -> R.drawable.inu_btn_image
-            c == "subs" -> R.drawable.inu_btn_subs
+            c.startsWith("v") -> if ((c.drop(1).toIntOrNull() ?: 0) >= 720) R.drawable.menu_quality_hd else R.drawable.menu_quality_sd
+            c == "best" -> R.drawable.msg_filehq
+            c == "mp3" || c == "m4a" || c == "flac" || c == "opus" -> R.drawable.msg_filled_data_music
+            c == "voice" -> R.drawable.msg_filled_data_voice
+            c == "afile" -> R.drawable.msg_filled_data_files
+            c == "thumb" -> R.drawable.msg_filled_data_photos
+            c == "subs" -> R.drawable.msg_stories_caption
             else -> 0
         }
     }

@@ -74,12 +74,12 @@ class UploaderComposeActivity(
 
         if (urls.any { isVideoSite(it) }) {
             items.add(UItem.asHeader(s(R.string.InuUploaderYt)))
-            items.add(UItem.asButton(ROW_YT_BUTTONS, R.drawable.inu_btn_hd, s(R.string.InuUploaderYtButtons)))
+            items.add(UItem.asButton(ROW_YT_BUTTONS, R.drawable.menu_quality_hd, s(R.string.InuUploaderYtButtons)))
             items.add(UItem.asCheck(ROW_PLAYLIST, s(R.string.InuUploaderYtPlaylist)).setChecked(playlist))
-            if (playlist) items.add(UItem.asButton(ROW_ITEMS, R.drawable.inu_btn_list, s(R.string.InuUploaderYtItems), itemRange.ifBlank { s(R.string.InuUploaderYtAll) }))
+            if (playlist) items.add(UItem.asButton(ROW_ITEMS, R.drawable.msg_list, s(R.string.InuUploaderYtItems), itemRange.ifBlank { s(R.string.InuUploaderYtAll) }))
             items.add(UItem.asCheck(ROW_SUBS, s(R.string.InuUploaderYtSubs)).setChecked(subs))
             items.add(UItem.asCheck(ROW_SPONSOR, s(R.string.InuUploaderYtSponsor)).setChecked(sponsor))
-            items.add(UItem.asButton(ROW_CLIP, R.drawable.inu_btn_cut, s(R.string.InuUploaderYtClip), clip.ifBlank { s(R.string.InuUploaderYtWhole) }))
+            items.add(UItem.asButton(ROW_CLIP, R.drawable.msg_photo_cropfix, s(R.string.InuUploaderYtClip), clip.ifBlank { s(R.string.InuUploaderYtWhole) }))
             items.add(UItem.asShadow(s(R.string.InuUploaderYtInfo)))
         }
 

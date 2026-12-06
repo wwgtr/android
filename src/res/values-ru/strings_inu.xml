@@ -3725,4 +3725,12 @@
     <string name="InuUploaderQualityVoice">Voice note</string>
     <string name="InuUploaderQualityThumb">Cover image</string>
     <string name="InuUploaderQualitySubs">Subtitles only</string>
+    <string name="InuUploaderCookies">YouTube cookies</string>
+    <string name="InuUploaderCookiesSet">Added</string>
+    <string name="InuUploaderCookiesNone">Not added</string>
+    <string name="InuUploaderCookiesReplace">Replace the file</string>
+    <string name="InuUploaderCookiesRemove">Remove cookies</string>
+    <string name="InuUploaderCookiesRemoved">Cookies removed</string>
+    <string name="InuUploaderCookiesSaved">Sealed %1$d YouTube cookies into the repository</string>
+    <string name="InuUploaderCookiesInfo">YouTube refuses most GitHub server addresses. A cookies.txt file from a browser signed in to a spare YouTube account makes downloads reliable. On the phone: install Firefox or Kiwi, add the cookies.txt extension, sign in to youtube.com with a spare account, export cookies.txt and choose it here. Only YouTube and Google cookies are kept, sealed as a repository secret and never shown.</string>
 </resources>
