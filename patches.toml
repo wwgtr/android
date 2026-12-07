@@ -3714,8 +3714,3 @@ message = "Trim stacked combining marks before layout and play high frame rate s
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-07T16:45:00+03:00"
 message = "Open markdown and plain text files in the in-app viewer."
-
-[patches."entiny/youtube-on-phone.patch"]
-author = "wwgtr wwgtr@users.noreply.github.com"
-date = "2026-12-07T17:00:00+03:00"
-message = "Bundle yt-dlp for the phone and expose sending a video at its original quality."

@@ -216,11 +216,6 @@ object UploaderHelper {
         GitHubApi.runs(token, login).firstOrNull { it.title == "job $id" || it.title == "upload $id" }
 
     fun cancel(id: String, done: (Boolean) -> Unit) {
-        if (YtLocal.isLocal(id)) {
-            val ok = YtLocal.cancel(id)
-            AndroidUtilities.runOnUIThread { done(ok) }
-            return
-        }
         background {
             val ok = runCatching {
                 val token = UploaderStore.token() ?: return@runCatching false
@@ -377,12 +372,7 @@ object UploaderHelper {
         val list = urls.distinct().take(10).filter { freshLink(account, it) }
         if (list.isEmpty()) return
         val (videos, others) = list.partition { UploaderStore.ytButtons && desu.inugram.ui.settings.UploaderComposeActivity.isVideoSite(it) }
-        val (youtube, sites) = videos.partition { YtLocal.isYoutube(it) && YtLocal.available() }
-        sites.forEach { upload(account, it, botId, "bot", Options(action = "info")) { _, _ -> } }
-        if (youtube.isNotEmpty()) AndroidUtilities.runOnUIThread {
-            val fragment = org.telegram.ui.LaunchActivity.getSafeLastFragment()
-            if (fragment != null) youtube.forEach { desu.inugram.ui.tools.YtSheet.open(fragment, account, it, botId, "bot") }
-        }
+        videos.forEach { upload(account, it, botId, "bot", Options(action = "info")) { _, _ -> } }
         if (others.isNotEmpty()) AndroidUtilities.runOnUIThread { offer(account, others, botId) }
     }
 

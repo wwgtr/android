@@ -114,11 +114,7 @@ class UploaderComposeActivity(
             ROW_QUALITY -> choose(s(R.string.InuUploaderComposeQuality), QUALITIES.map { s(it.second) }, QUALITIES.indexOfFirst { it.first == quality }) { quality = QUALITIES[it].first }
             ROW_SEND -> send()
             ROW_YT_BUTTONS -> {
-                for (url in urls) {
-                    if (desu.inugram.helpers.uploader.YtLocal.isYoutube(url) && desu.inugram.helpers.uploader.YtLocal.available()) {
-                        parentLayout?.lastFragment?.let { desu.inugram.ui.tools.YtSheet.open(it, currentAccount, url, target, targetTitle) }
-                    } else UploaderHelper.upload(currentAccount, url, target, targetTitle, UploaderHelper.Options(action = "info", opts = ytOpts())) { _, _ -> }
-                }
+                for (url in urls) UploaderHelper.upload(currentAccount, url, target, targetTitle, UploaderHelper.Options(action = "info", opts = ytOpts())) { _, _ -> }
                 finishFragment()
                 parentLayout?.lastFragment?.let { BulletinFactory.of(it).createSimpleBulletin(R.raw.forward, s(R.string.InuUploaderYtButtonsSent)).show() }
             }
@@ -287,17 +283,7 @@ class UploaderComposeActivity(
         val template = UploaderStore.nameTemplate.ifBlank { null }
         var pending = urls.size
         var failed: String? = null
-        val phone = urls.filter { desu.inugram.helpers.uploader.YtLocal.isYoutube(it) && desu.inugram.helpers.uploader.YtLocal.available() }
-        phone.forEach { desu.inugram.helpers.uploader.YtLocal.download(currentAccount, it, quality, ytOpts(), target, targetTitle) }
-        pending -= phone.size
-        if (pending <= 0) {
-            sending = false
-            finishFragment()
-            parentLayout?.lastFragment?.let { BulletinFactory.of(it).createSimpleBulletin(R.raw.forward, s(R.string.InuYtStarted)).show() }
-            return
-        }
         for (url in urls) {
-            if (url in phone) continue
             val name = if (urls.size == 1 && baseName.isNotBlank()) finalName(baseName) else template
             UploaderHelper.upload(currentAccount, url, target, targetTitle, UploaderHelper.Options(name, thumb, mode, if (isVideoSite(url)) quality else "best", "download", if (isVideoSite(url)) ytOpts() else org.json.JSONObject())) { ok, error ->
                 if (!ok) failed = error ?: "?"
