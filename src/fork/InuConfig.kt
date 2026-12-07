@@ -1223,6 +1223,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val HD_BLUETOOTH_CALL_AUDIO = BoolItem("hd_bluetooth_call_audio", true)
 
     @JvmField
+    val IN_APP_TEXT_VIEWER = BoolItem("in_app_text_viewer", true)
+
+    @JvmField
     val CALL_HD_QUALITY = BoolItem("call_hd_quality", true)
 
     @JvmField

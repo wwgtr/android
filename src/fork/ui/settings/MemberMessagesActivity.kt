@@ -26,6 +26,7 @@ class MemberMessagesActivity(private val dialogId: Long, private val senderId: L
 
     override fun onFragmentCreate(): Boolean {
         val created = super.onFragmentCreate()
+        if (!created) return false
         reload()
         return created
     }

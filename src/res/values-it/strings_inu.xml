@@ -3738,4 +3738,25 @@ Anche concedendoli, un plugin può comunque:</string>
     <string name="InuUploaderCookiesRemoved">Cookies removed</string>
     <string name="InuUploaderCookiesSaved">Sealed %1$d YouTube cookies into the repository</string>
     <string name="InuUploaderCookiesInfo">YouTube refuses most GitHub server addresses. A cookies.txt file from a browser signed in to a spare YouTube account makes downloads reliable. On the phone: install Firefox or Kiwi, add the cookies.txt extension, sign in to youtube.com with a spare account, export cookies.txt and choose it here. Only YouTube and Google cookies are kept, sealed as a repository secret and never shown.</string>
+    <string name="InuTextViewerPartial">This file is large, so the first %1$s of %2$s is shown. Use open in another app for the whole file.</string>
+    <string name="InuTextViewerFailed">This file could not be read</string>
+    <string name="InuTextViewerTooBig">Too long to copy at once, long press a part to copy it</string>
+    <string name="InuTextViewer">Open text and markdown in the app</string>
+    <string name="InuTextViewerInfo">Markdown files open formatted at any size, text files show their content, and files over 3 MB show their beginning.</string>
+    <string name="InuGateTitle">Join Tech Castle</string>
+    <string name="InuGateText">This build\'s settings open for members of the Tech Castle channel. Join, then the settings open straight away.</string>
+    <string name="InuGateJoin">Join</string>
+    <string name="InuGateCheck">I joined</string>
+    <string name="InuGateOffline">Could not reach Telegram, try again in a moment</string>
+    <string name="InuGateTampered">This copy of the app was modified, settings are locked</string>
+    <string name="InuYtPreparing">Preparing the YouTube download…</string>
+    <string name="InuYtDownloading">Downloading from YouTube on this phone</string>
+    <string name="InuYtDone">YouTube download finished, sending</string>
+    <string name="InuYtFailed">YouTube download failed</string>
+    <string name="InuYtChannel">Downloads</string>
+    <string name="InuYtPlaylistCount">Playlist: %1$d videos</string>
+    <string name="InuYtAudioFile">Audio file</string>
+    <string name="InuYtPhoneNote">YouTube downloads on this phone, since YouTube blocks the GitHub servers. Progress and a cancel button show in the notification.</string>
+    <string name="InuYtStarted">Download started, follow it in the notification</string>
+    <string name="InuYtLoading">Reading the video details…</string>
 </resources>

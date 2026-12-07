@@ -3704,3 +3704,18 @@ message = "Record the screen of a call or live stream from the group call menu o
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-06T20:30:00+03:00"
 message = "Give the uploader bot's inline buttons vector icons and handle their taps in the app."
+
+[patches."entiny/content-guards.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-07T16:30:00+03:00"
+message = "Trim stacked combining marks before layout and play high frame rate stickers by skipping frames."
+
+[patches."entiny/text-file-viewer.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-07T16:45:00+03:00"
+message = "Open markdown and plain text files in the in-app viewer."
+
+[patches."entiny/youtube-on-phone.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-07T17:00:00+03:00"
+message = "Bundle yt-dlp for the phone and expose sending a video at its original quality."

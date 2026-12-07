@@ -300,6 +300,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
 
     override fun onFragmentCreate(): Boolean {
         val ok = super.onFragmentCreate()
+        if (!ok) return false
         val global = NotificationCenter.getGlobalInstance()
         global.addObserver(this, NotificationCenter.appUpdateAvailable)
         global.addObserver(this, NotificationCenter.appUpdateLoading)

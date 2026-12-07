@@ -60,6 +60,11 @@ abstract class SettingsPageActivity : UniversalFragment() {
 
     override fun useSimpleActionBar(): Boolean = true
 
+    override fun onFragmentCreate(): Boolean {
+        if (!desu.inugram.helpers.security.ChannelGate.allow(this)) return false
+        return super.onFragmentCreate()
+    }
+
     override fun getListViewForSimpleGlass(): RecyclerListView? = listView
 
     // entiny: best-effort auto-collection of searchable items for settings search

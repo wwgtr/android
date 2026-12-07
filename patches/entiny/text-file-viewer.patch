@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+index 1b4f534..0c73603 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+@@ -4405,6 +4405,9 @@ public class AndroidUtilities {
+ 
+     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
+         if (f != null && f.exists()) {
++            if (!restrict && desu.inugram.ui.tools.TextFileViewerActivity.open(f, fileName, activity)) {
++                return true;
++            }
+             String realMimeType = null;
+             Intent intent = new Intent(Intent.ACTION_VIEW);
+             intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

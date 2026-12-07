@@ -3734,4 +3734,25 @@
     <string name="InuUploaderCookiesRemoved">انحذفت الكوكيز</string>
     <string name="InuUploaderCookiesSaved">انحفظت %1$d كوكيز يوتيوب مشفرة في المستودع</string>
     <string name="InuUploaderCookiesInfo">يوتيوب يرفض أغلب عناوين خوادم GitHub. ملف cookies.txt من متصفح مسجّل دخول بحساب يوتيوب احتياطي يخلي التنزيل مضمون. على الهاتف: نزّل Firefox أو Kiwi، وضيف إضافة cookies.txt، وسجّل دخول على youtube.com بحساب احتياطي، وصدّر ملف cookies.txt واختاره هنا. تنحفظ بس كوكيز يوتيوب وجوجل، مشفرة كسر بالمستودع وما تنعرض أبداً.</string>
+    <string name="InuTextViewerPartial">هذا الملف كبير، فتظهر أول %1$s من %2$s. استخدم الفتح بتطبيق ثاني حتى تشوف الملف كامل.</string>
+    <string name="InuTextViewerFailed">تعذّرت قراءة هذا الملف</string>
+    <string name="InuTextViewerTooBig">أطول من أن ينسخ مرة وحدة، اضغط مطولاً على جزء حتى تنسخه</string>
+    <string name="InuTextViewer">فتح النصوص والماركداون داخل التطبيق</string>
+    <string name="InuTextViewerInfo">ملفات الماركداون تفتح منسقة مهما كان حجمها، والملفات النصية تعرض محتواها، والملفات الأكبر من 3 ميغا تعرض بدايتها.</string>
+    <string name="InuGateTitle">اشترك بقناة قلعة التقنيات</string>
+    <string name="InuGateText">إعدادات هذه النسخة تتفعل لمشتركي قناة قلعة التقنيات. اشترك وتنفتح الإعدادات مباشرة.</string>
+    <string name="InuGateJoin">اشتراك</string>
+    <string name="InuGateCheck">اشتركت</string>
+    <string name="InuGateOffline">تعذّر الوصول لتلجرام، جرّب بعد لحظات</string>
+    <string name="InuGateTampered">هذه النسخة من التطبيق معدّلة، الإعدادات مقفلة</string>
+    <string name="InuYtPreparing">جارٍ تحضير تنزيل يوتيوب…</string>
+    <string name="InuYtDownloading">جارٍ التنزيل من يوتيوب على هذا الهاتف</string>
+    <string name="InuYtDone">اكتمل تنزيل يوتيوب، جارٍ الإرسال</string>
+    <string name="InuYtFailed">فشل تنزيل يوتيوب</string>
+    <string name="InuYtChannel">التنزيلات</string>
+    <string name="InuYtPlaylistCount">قائمة تشغيل: %1$d مقطع</string>
+    <string name="InuYtAudioFile">ملف صوتي</string>
+    <string name="InuYtPhoneNote">يوتيوب ينزل على هذا الهاتف لأن يوتيوب يحظر خوادم GitHub. التقدم وزر الإلغاء يظهرون بالإشعار.</string>
+    <string name="InuYtStarted">بدأ التنزيل، تابعه من الإشعار</string>
+    <string name="InuYtLoading">جارٍ قراءة تفاصيل الفيديو…</string>
 </resources>

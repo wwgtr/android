@@ -38,6 +38,7 @@ object UploaderButtons {
             c == "afile" -> R.drawable.msg_filled_data_files
             c == "thumb" -> R.drawable.msg_filled_data_photos
             c == "subs" -> R.drawable.msg_stories_caption
+            c == "cancel" -> R.drawable.msg_cancel
             else -> 0
         }
     }
@@ -47,6 +48,12 @@ object UploaderButtons {
         if (!fromUploaderBot(message)) return false
         val tap = parse(data) ?: return false
         val msg = message ?: return false
+        if (tap.choice == "cancel") {
+            UploaderHelper.cancel(tap.request) { ok ->
+                bulletin(LocaleController.getString(if (ok) R.string.InuUploaderCancelled else R.string.InuUploaderCancelFailed), ok)
+            }
+            return true
+        }
         val stored = UploaderStore.requests().firstOrNull { it.id == tap.request }
         val url = stored?.url ?: linkOf(msg)
         if (url == null) {

@@ -1,0 +1,63 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+index 8e39466..2b80f9c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -2123,6 +2123,7 @@ public class MessageObject {
+ 
+         currentAccount = accountNum;
+         messageOwner = message;
++        desu.inugram.helpers.chat.TextGuard.apply(message);
+         desu.inugram.helpers.chat.LocalEditHelper.apply(this);
+         desu.inugram.helpers.chat.LocalReactionsHelper.apply(accountNum, message);
+         replyMessageObject = replyToMessage;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RLottieDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RLottieDrawable.java
+index ef54741..d0d8662 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RLottieDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RLottieDrawable.java
+@@ -383,7 +383,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
+ 
+         final RLottieNative ptrToUse = nativePtr;
+         int result = 0;
+-        int framesPerUpdates = shouldLimitFps ? 2 : 1;
++        int framesPerUpdates = inu_frameStep();
+         if (precache && bitmapsCache != null) {
+             try {
+                 result = bitmapsCache.getFrame(currentFrame / framesPerUpdates, bitmap);
+@@ -428,7 +428,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
+ 
+     @WorkerThread
+     protected void afterLoadFrameImpl() {
+-        int framesPerUpdates = shouldLimitFps ? 2 : 1;
++        int framesPerUpdates = inu_frameStep();
+         if (customEndFrame >= 0 && playInDirectionOfCustomEndFrame) {
+             if (currentFrame > customEndFrame) {
+                 if (currentFrame - framesPerUpdates >= customEndFrame) {
+@@ -575,6 +575,10 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
+         }
+     }
+ 
++    private int inu_frameStep() {
++        return desu.inugram.helpers.media.LottieGuard.step(metaData[1], metaData[0], shouldLimitFps);
++    }
++
+     private void parseLottieMetadata(File file, String json, int[] metaData) {
+         try {
+             double fr = 30.0;
+@@ -1310,7 +1314,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
+         if (generateCacheFramePointer >= generateCacheNative.getFrameCount()) {
+             return 0;
+         }
+-        int framesPerUpdates = shouldLimitFps ? 2 : 1;
++        int framesPerUpdates = inu_frameStep();
+         int result = generateCacheNative.getFrame(generateCacheFramePointer, bitmap, true);
+         if (result == -5) {
+             return -1;
+@@ -1415,7 +1419,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
+     private void checkChoreographerInternal() {
+         if (isRunning && !isPaused) {
+             if (!isChoreographerRegistered) {
+-                final int fps = Math.round(metaData[1] / (shouldLimitFps ? 2f : 1f) * speedMultiply);
++                final int fps = Math.round(metaData[1] / (float) inu_frameStep() * speedMultiply);
+                 if (fps <= 0 || metaData[0] == 1 && isDice == 0) {
+                     return;
+                 }

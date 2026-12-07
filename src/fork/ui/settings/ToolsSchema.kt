@@ -135,6 +135,7 @@ object ToolsSchema {
             link(R.string.InuCallRecordings, R.drawable.msg_voicechat, value = { desu.inugram.helpers.calls.CallRecorder.recordings().size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.CALL_RECORDING.value }, slug = "call-recordings-open") { desu.inugram.ui.tools.CallRecordingsActivity() }
             toggle(InuConfig.LINK_GUARD, R.string.InuLinkGuard, R.string.InuLinkGuardInfo)
             toggle(InuConfig.DANGEROUS_FILE_WARN, R.string.InuDangerousFile, R.string.InuDangerousFileInfo)
+            toggle(InuConfig.IN_APP_TEXT_VIEWER, R.string.InuTextViewer, R.string.InuTextViewerInfo)
             toggle(InuConfig.AUTO_DELETE_MINE, R.string.InuAutoDeleteMine, R.string.InuAutoDeleteMineInfo, onChange = { page, _ -> page.refresh() })
             choice(InuConfig.AUTO_DELETE_DAYS, R.string.InuAutoDeleteDays, listOf(R.string.InuDays1, R.string.InuDays3, R.string.InuDays7, R.string.InuDays30), intArrayOf(1, 3, 7, 30), visible = { InuConfig.AUTO_DELETE_MINE.value })
             link(R.string.InuAutoDeleteChats, R.drawable.msg_delete, value = { count(InuConfig.AUTO_DELETE_CHATS) }, visible = { InuConfig.AUTO_DELETE_MINE.value }, slug = "auto-delete-chats-open") {
