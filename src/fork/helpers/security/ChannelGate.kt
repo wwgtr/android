@@ -31,6 +31,8 @@ object ChannelGate {
 
     @Volatile
     private var checking = false
+    @Volatile
+    private var checkingSince = 0L
 
     private val prefs get() = ApplicationLoader.applicationContext.getSharedPreferences("wwgtr_gate", Context.MODE_PRIVATE)
 
@@ -113,8 +115,13 @@ object ChannelGate {
     }
 
     private fun check(account: Int, name: String, silent: Boolean, done: (Boolean?) -> Unit) {
-        if (checking) return
+        // entiny: a lookup that never answered used to leave checking set forever, so every later tap did nothing
+        if (checking && System.currentTimeMillis() - checkingSince < 15_000L) {
+            if (!silent) done(null)
+            return
+        }
         checking = true
+        checkingSince = System.currentTimeMillis()
         MessagesController.getInstance(account).userNameResolver.resolve(name, null, true) { peerId ->
             checking = false
             if (peerId == null || peerId == 0L || peerId > 0) {
@@ -172,6 +179,11 @@ object ChannelGate {
 
     private fun tampered() {
         val fragment = LaunchActivity.getSafeLastFragment() ?: return
-        BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.InuGateTampered)).show()
+        val ctx = fragment.parentActivity ?: return
+        AlertDialog.Builder(ctx, fragment.resourceProvider)
+            .setTitle(LocaleController.getString(R.string.InuGateTitle))
+            .setMessage(LocaleController.getString(R.string.InuGateTampered))
+            .setPositiveButton(LocaleController.getString(R.string.OK), null)
+            .show()
     }
 }

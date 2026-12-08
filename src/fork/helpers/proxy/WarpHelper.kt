@@ -76,7 +76,7 @@ object WarpHelper {
         else -> LocaleController.getString(R.string.InuWarpModePlain)
     }
 
-    private data class Method(val masque: Boolean, val profile: Int, val mtu: Int)
+    private data class WarpMethod(val masque: Boolean, val profile: Int, val mtu: Int)
 
     private val prefs by lazy { InuPrefs.of("inugram_warp") }
     private val thread by lazy { HandlerThread("inu-warp").apply { start() } }
@@ -324,7 +324,7 @@ object WarpHelper {
             currentMasque = true
             currentProfile = PROFILE_PLAIN
             prefs.edit().putString("m_endpoint", endpoint).apply()
-            remember(Method(true, PROFILE_PLAIN, 0), endpoint)
+            remember(WarpMethod(true, PROFILE_PLAIN, 0), endpoint)
             true
         } catch (e: Throwable) {
             FileLog.e(e)
@@ -382,15 +382,15 @@ object WarpHelper {
         false
     }
 
-    private fun remember(method: Method, endpoint: String) {
+    private fun remember(method: WarpMethod, endpoint: String) {
         val value = JSONObject().put("m", method.masque).put("p", method.profile).put("u", method.mtu).put("e", endpoint)
         prefs.edit().putString("net_" + networkKey(), value.toString()).apply()
     }
 
-    private fun remembered(): Pair<Method, String>? = try {
+    private fun remembered(): Pair<WarpMethod, String>? = try {
         prefs.getString("net_" + networkKey(), null)?.let {
             val o = JSONObject(it)
-            Method(o.getBoolean("m"), o.getInt("p"), o.getInt("u")) to o.getString("e")
+            WarpMethod(o.getBoolean("m"), o.getInt("p"), o.getInt("u")) to o.getString("e")
         }
     } catch (_: Throwable) {
         null
@@ -462,7 +462,7 @@ object WarpHelper {
         return all.distinct()
     }
 
-    private fun methods(): List<Method> {
+    private fun methods(): List<WarpMethod> {
         val awg = engine() == "amneziawg"
         val mode = InuConfig.WARP_MODE.value
         val wg = when (mode) {
@@ -471,9 +471,9 @@ object WarpHelper {
             3 -> emptyList()
             else -> if (awg) listOf(PROFILE_PLAIN, PROFILE_QUIC, PROFILE_JUNK, PROFILE_DNS) else listOf(PROFILE_PLAIN)
         }
-        val list = ArrayList<Method>()
-        wg.forEach { list.add(Method(false, it, MTUS[0])) }
-        if (mode == 0 || mode == 3) list.add(Method(true, PROFILE_PLAIN, 0))
+        val list = ArrayList<WarpMethod>()
+        wg.forEach { list.add(WarpMethod(false, it, MTUS[0])) }
+        if (mode == 0 || mode == 3) list.add(WarpMethod(true, PROFILE_PLAIN, 0))
         return list
     }
 
@@ -532,7 +532,7 @@ object WarpHelper {
         }
     }
 
-    private fun scanWireguard(method: Method, smart: Boolean): Boolean {
+    private fun scanWireguard(method: WarpMethod, smart: Boolean): Boolean {
         if (!hasAccount() && !register()) return false
         status = Status.SCANNING
         notifyUi()
@@ -556,7 +556,7 @@ object WarpHelper {
         return false
     }
 
-    private fun probe(endpoints: List<String>, method: Method): List<Pair<String, Long>> = try {
+    private fun probe(endpoints: List<String>, method: WarpMethod): List<Pair<String, Long>> = try {
         val raw = call(
             "probeEx", prefs.getString("priv", "")!!, peerKey(), prefs.getString("v4", "")!!, prefs.getString("v6", "")!!,
             endpoints.joinToString(","), PROBE_TIMEOUT_MS, profileSpec(method.profile), method.mtu.toLong(),
@@ -570,7 +570,7 @@ object WarpHelper {
         emptyList()
     }
 
-    private fun startWireguard(endpoint: String, method: Method, smart: Boolean): Boolean {
+    private fun startWireguard(endpoint: String, method: WarpMethod, smart: Boolean): Boolean {
         try {
             val since = System.currentTimeMillis() / 1000 - 1
             val began = System.currentTimeMillis()
@@ -600,7 +600,7 @@ object WarpHelper {
     }
 
     // entiny: a handshake proves little when the path drops large packets, so a short download through the tunnel picks the mtu; smaller ones are tried until data flows
-    private fun tryEndpoint(endpoint: String, method: Method, smart: Boolean, verified: Boolean = false): Boolean {
+    private fun tryEndpoint(endpoint: String, method: WarpMethod, smart: Boolean, verified: Boolean = false): Boolean {
         if (verified) {
             if (!startWireguard(endpoint, method, smart)) return false
             remember(method, endpoint)
