@@ -3714,3 +3714,8 @@ message = "Trim stacked combining marks before layout and play high frame rate s
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-07T16:45:00+03:00"
 message = "Open markdown and plain text files in the in-app viewer."
+
+[patches."entiny/attach-voice.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-08T18:30:00+03:00"
+message = "Offer voice and view once voice when one audio file is sent from the attach menu."

@@ -41,7 +41,6 @@ object FileDressHelper {
 
     private class Session(val items: List<Dress>, val send: Runnable) {
         var sent = false
-        var asVoice = false
         var dialog: AlertDialog? = null
     }
 
@@ -106,7 +105,15 @@ object FileDressHelper {
         if (fragment?.parentActivity == null) return false
         val singleAudio = InuConfig.SEND_AS_VOICE.value && uris.isNullOrEmpty() && paths?.size == 1 &&
             AUDIO_EXT.contains(paths[0].substringAfterLast('.', "").lowercase())
-        if (!InuConfig.FILE_DRESS.value && !singleAudio) return false
+        val chat = fragment as? org.telegram.ui.ChatActivity
+        if (singleAudio && chat != null && !desu.inugram.helpers.media.AttachVoiceHelper.isBypassed()) {
+            val path = paths!![0]
+            val shown = desu.inugram.helpers.media.AttachVoiceHelper.prompt(chat, path) {
+                if (!InuConfig.FILE_DRESS.value || !prompt(fragment, paths, uris, send)) send.run()
+            }
+            if (shown) return true
+        }
+        if (!InuConfig.FILE_DRESS.value) return false
         val items = ArrayList<Dress>()
         paths?.forEach { items.add(Dress(it, displayName(it, null))) }
         uris?.forEach { items.add(Dress(it.toString(), displayName(null, it))) }
@@ -226,14 +233,6 @@ object FileDressHelper {
             }
             list.addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = AndroidUtilities.dp(8f) })
         }
-        // entiny: a single audio file can go out as a recorded voice note instead of a file
-        val audioPath = items.singleOrNull()?.key?.takeIf { it.startsWith("/") && AUDIO_EXT.contains(it.substringAfterLast('.', "").lowercase()) }
-        val asVoice = if (audioPath != null && InuConfig.SEND_AS_VOICE.value) android.widget.CheckBox(context).apply {
-            text = LocaleController.getString(R.string.InuVoiceSendAsVoice)
-            setTextColor(textColor)
-            isChecked = session.asVoice
-            setOnCheckedChangeListener { _, checked -> session.asVoice = checked }
-        }.also { list.addView(it) } else null
         val scroll = ScrollView(context).apply { addView(list) }
 
         dialog = AlertDialog.Builder(context, theme)
@@ -244,15 +243,6 @@ object FileDressHelper {
                 session.sent = true
                 if (openSession === session) openSession = null
                 collect(items, fields, extFields)
-                if (asVoice?.isChecked == true && audioPath != null) {
-                    val chat = fragment as? org.telegram.ui.ChatActivity
-                    if (chat != null) {
-                        desu.inugram.helpers.media.VoiceNoteHelper.run(fragment, audioPath, 0, 0, 1f) { result ->
-                            desu.inugram.helpers.media.VoiceNoteHelper.send(fragment.currentAccount, chat.dialogId, result, null)
-                        }
-                        return@setPositiveButton
-                    }
-                }
                 for (d in items) if (d.name != null || d.iconPath != null) pending[d.key] = d
                 session.send.run()
             }
