@@ -219,7 +219,7 @@ object VoiceNoteHelper {
         }
     }
 
-    fun pickChats(fragment: BaseFragment, result: Result) {
+    fun pickChats(fragment: BaseFragment, result: Result, once: Boolean = false) {
         val args = Bundle().apply {
             putBoolean("onlySelect", true)
             putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD)
@@ -227,7 +227,7 @@ object VoiceNoteHelper {
         }
         val picker = DialogsActivity(args)
         picker.setDelegate { activity, dids, _, _, _, _, _, _ ->
-            for (key in dids) send(fragment.currentAccount, key.dialogId, result, null)
+            for (key in dids) send(fragment.currentAccount, key.dialogId, result, null, once = once && canSendOnce(fragment.currentAccount, key.dialogId))
             activity.finishFragment()
             BulletinFactory.of(fragment).createSimpleBulletin(R.raw.forward, LocaleController.getString(R.string.InuVoiceSent)).show()
             true
@@ -236,6 +236,14 @@ object VoiceNoteHelper {
     }
 
     // ---- ui
+
+    // entiny: view once exists only for private chats with people: not saved messages, bots or secret chats (whose ids are positive too)
+    @JvmStatic
+    fun canSendOnce(account: Int, dialogId: Long): Boolean {
+        if (dialogId <= 0 || org.telegram.messenger.DialogObject.isEncryptedDialog(dialogId)) return false
+        if (dialogId == UserConfig.getInstance(account).clientUserId) return false
+        return org.telegram.messenger.MessagesController.getInstance(account).getUser(dialogId)?.bot != true
+    }
 
     // entiny: start, end and speed first, then where the voice note goes
     @JvmStatic
@@ -290,15 +298,31 @@ object VoiceNoteHelper {
                 .show()
         }
         column.addView(effectRow)
-        // entiny: view once voice notes exist only in private chats, so the option shows there
-        val canOnce = dialogId > 0 && dialogId != UserConfig.getInstance(fragment.currentAccount).clientUserId
-        val actions = ArrayList<CharSequence>().apply {
-            add(LocaleController.getString(R.string.InuVoiceSendHere))
-            if (canOnce) add(LocaleController.getString(R.string.InuVoiceSendOnce))
-            add(LocaleController.getString(R.string.InuVoiceSendTo))
-            add(LocaleController.getString(R.string.InuVoiceShare))
-        }.toTypedArray()
-        val codes = ArrayList<Int>().apply { add(0); if (canOnce) add(3); add(1); add(2) }
+        // entiny: normal or view once is picked once for every destination; chats that cannot take view once (groups, bots, secret chats, saved messages) get a normal voice note
+        column.addView(TextView(context).apply {
+            text = LocaleController.getString(R.string.InuVoiceKind)
+            setTextColor(Theme.getColor(Theme.key_dialogTextGray2))
+            setPadding(0, AndroidUtilities.dp(6f), 0, 0)
+        })
+        val kind = RadioGroup(context).apply { orientation = RadioGroup.HORIZONTAL }
+        kind.addView(RadioButton(context).apply {
+            id = 7200
+            text = LocaleController.getString(R.string.InuVoiceKindNormal)
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
+            isChecked = true
+        })
+        kind.addView(RadioButton(context).apply {
+            id = 7201
+            text = LocaleController.getString(R.string.InuVoiceKindOnce)
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
+        })
+        column.addView(kind)
+        val actions = arrayOf<CharSequence>(
+            LocaleController.getString(R.string.InuVoiceSendHere),
+            LocaleController.getString(R.string.InuVoiceSendTo),
+            LocaleController.getString(R.string.InuVoiceShare),
+        )
+        val codes = listOf(0, 1, 2)
         AlertDialog.Builder(context)
             .setTitle(LocaleController.getString(R.string.InuVoiceConvert))
             .setView(column)
@@ -306,11 +330,15 @@ object VoiceNoteHelper {
                 val startMs = ((start.text.toString().toFloatOrNull() ?: 0f) * 1000).toLong()
                 val endMs = ((end.text.toString().toFloatOrNull() ?: 0f) * 1000).toLong()
                 val speed = speeds.getOrElse(group.checkedRadioButtonId - 7100) { 1f }
+                val once = kind.checkedRadioButtonId == 7201
                 run(fragment, source, startMs, endMs, speed, effect) { result ->
                     when (codes[which]) {
-                        0 -> send(fragment.currentAccount, dialogId, result, replyTo)
-                        3 -> send(fragment.currentAccount, dialogId, result, replyTo, once = true)
-                        1 -> pickChats(fragment, result)
+                        0 -> {
+                            val asOnce = once && canSendOnce(fragment.currentAccount, dialogId)
+                            send(fragment.currentAccount, dialogId, result, replyTo, once = asOnce)
+                            if (once && !asOnce) BulletinFactory.of(fragment).createSimpleBulletin(R.raw.info, LocaleController.getString(R.string.InuVoiceOnceNotHere)).show()
+                        }
+                        1 -> pickChats(fragment, result, once)
                         else -> share(context, result.file)
                     }
                 }

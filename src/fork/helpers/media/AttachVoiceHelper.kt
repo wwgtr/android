@@ -4,7 +4,6 @@ import desu.inugram.InuConfig
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.R
-import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ChatActivity
 import java.io.File
@@ -31,7 +30,7 @@ object AttachVoiceHelper {
         val context = chat.parentActivity ?: return false
         val dialogId = chat.dialogId
         val account = chat.currentAccount
-        val canOnce = dialogId > 0 && dialogId != UserConfig.getInstance(account).clientUserId
+        val canOnce = VoiceNoteHelper.canSendOnce(account, dialogId)
         val labels = ArrayList<CharSequence>()
         val codes = ArrayList<Int>()
         fun add(code: Int, text: Int) { codes.add(code); labels.add(LocaleController.getString(text)) }
