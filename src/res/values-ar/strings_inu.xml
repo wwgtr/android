@@ -3927,4 +3927,23 @@
     <string name="InuProxyRelatedHeader">إعدادات ذات صلة</string>
     <string name="InuChatsAndMessages">المحادثات والرسائل</string>
     <string name="InuDownloadsAndNetwork">التنزيلات والشبكة</string>
+    <string name="InuRangeSpan">كل ما بين الأولى والأخيرة</string>
+    <string name="InuRangePairs">بين كل اثنين (1–2، 3–4…)</string>
+    <string name="InuRangeInvert">عكس التحديد داخل النطاق</string>
+    <string name="InuRangeClear">إلغاء التحديد داخل النطاق</string>
+    <string name="InuRangeAll">كل الرسائل</string>
+    <string name="InuRangeMine">رسائلي فقط</string>
+    <string name="InuRangeOthers">رسائل الآخرين فقط</string>
+    <string name="InuRangeSender">نفس مرسل الرسالة الأولى</string>
+    <string name="InuRangeMedia">الوسائط والملفات فقط</string>
+    <string name="InuRangeText">النصوص فقط</string>
+    <string name="InuRangeAnchors">%1$d محددة · من #%2$d إلى #%3$d</string>
+    <string name="InuRangeHow">الطريقة</string>
+    <string name="InuRangeWhich">أي الرسائل</string>
+    <string name="InuRangeApply">تطبيق</string>
+    <string name="InuRangeNothing">لا يوجد ما يتغير في هذا النطاق</string>
+    <string name="InuRangeDone">تغيّرت %1$d · المحدد %2$d</string>
+    <string name="InuRangeTruncated">توقف عند %1$d رسالة</string>
+    <string name="InuRangeSpanPeople">تحديد ما بين الأول والأخير (+%1$d)</string>
+    <string name="InuRangeInvertAll">عكس التحديد</string>
 </resources>

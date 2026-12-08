@@ -3926,4 +3926,23 @@
     <string name="InuProxyRelatedHeader">Связанные настройки</string>
     <string name="InuChatsAndMessages">Чаты и сообщения</string>
     <string name="InuDownloadsAndNetwork">Загрузки и сеть</string>
+    <string name="InuRangeSpan">Everything from the first to the last</string>
+    <string name="InuRangePairs">Between each pair (1–2, 3–4…)</string>
+    <string name="InuRangeInvert">Invert inside the range</string>
+    <string name="InuRangeClear">Unselect inside the range</string>
+    <string name="InuRangeAll">All messages</string>
+    <string name="InuRangeMine">Only mine</string>
+    <string name="InuRangeOthers">Only others</string>
+    <string name="InuRangeSender">Same sender as the first</string>
+    <string name="InuRangeMedia">Only media and files</string>
+    <string name="InuRangeText">Only text</string>
+    <string name="InuRangeAnchors">%1$d selected · from #%2$d to #%3$d</string>
+    <string name="InuRangeHow">How</string>
+    <string name="InuRangeWhich">Which messages</string>
+    <string name="InuRangeApply">Apply</string>
+    <string name="InuRangeNothing">Nothing to change in this range</string>
+    <string name="InuRangeDone">%1$d changed · %2$d selected</string>
+    <string name="InuRangeTruncated">Stopped at %1$d messages</string>
+    <string name="InuRangeSpanPeople">Select between first and last (+%1$d)</string>
+    <string name="InuRangeInvertAll">Invert selection</string>
 </resources>

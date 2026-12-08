@@ -398,6 +398,8 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE174 | **hide channel share button** | active | **hide channel share button** |
 | FE175 | **hide recent and frequent chats** from the app icon… | active | **hide recent and frequent chats** from the app icon long-press menu |
 | FE176 | hide story avatars | active | tapping an avatar opens the profile instead of stories |
+| FE297 | message range selection | active | the selected messages are anchors: one tap fills everything between the first and last even when it is not loaded (fetched from the server up to 10000), long press for between each pair, invert or unselect inside the range, filtered by mine, others, same sender, media or text (2026-12-08) |
+| FE298 | people range selection | active | members and blocked managers fill between the first and last selected, between each pair, or invert the selection (2026-12-08) |
 
 ## inugram base
 

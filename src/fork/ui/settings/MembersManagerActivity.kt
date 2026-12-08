@@ -103,6 +103,11 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
         items.add(UItem.asButton(B_SELECT_ALL, R.drawable.msg_select, LocaleController.getString(R.string.InuMembersSelectAll)))
         items.add(UItem.asButton(B_RANGE, R.drawable.msg_select, if (rangeMode) LocaleController.getString(R.string.InuMembersRangeOn) else LocaleController.getString(R.string.InuMembersRange)))
         items.add(UItem.asButton(B_CLEAR, R.drawable.msg_cancel, LocaleController.getString(R.string.InuMembersClear)))
+        val ids = list.map { it.user.id }
+        val gap = desu.inugram.helpers.chat.PeopleRange.spanGap(ids, selected)
+        if (gap > 0) items.add(UItem.asButton(B_SPAN, R.drawable.msg_select_between_solar, LocaleController.formatString(R.string.InuRangeSpanPeople, gap)))
+        if (desu.inugram.helpers.chat.PeopleRange.canPairs(ids, selected)) items.add(UItem.asButton(B_PAIRS, R.drawable.msg_select_between_solar, LocaleController.getString(R.string.InuRangePairs)))
+        if (list.isNotEmpty()) items.add(UItem.asButton(B_INVERT, R.drawable.msg_select, LocaleController.getString(R.string.InuRangeInvertAll)))
         if (selected.isNotEmpty()) {
             items.add(UItem.asButton(B_COPY, R.drawable.msg_copy, LocaleController.formatString(R.string.InuMembersCopyIds, selected.size)))
             items.add(UItem.asButton(B_ADD_TO, R.drawable.msg_add, LocaleController.formatString(R.string.InuMembersAddTo, selected.size)))
@@ -128,6 +133,9 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
             B_SELECT_ALL -> { list.forEach { selected.add(it.user.id) }; listView.adapter.update(true) }
             B_CLEAR -> { selected.clear(); rangeStart = -1; listView.adapter.update(true) }
             B_RANGE -> { rangeMode = !rangeMode; rangeStart = -1; listView.adapter.update(true) }
+            B_SPAN -> { desu.inugram.helpers.chat.PeopleRange.span(list.map { it.user.id }, selected); listView.adapter.update(true) }
+            B_PAIRS -> { desu.inugram.helpers.chat.PeopleRange.pairs(list.map { it.user.id }, selected); listView.adapter.update(true) }
+            B_INVERT -> { desu.inugram.helpers.chat.PeopleRange.invert(list.map { it.user.id }, selected); rangeStart = -1; listView.adapter.update(true) }
             B_COPY -> {
                 AndroidUtilities.addToClipboard(selected.joinToString("\n"))
                 BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.InuWarpCopied)).show()
@@ -227,6 +235,9 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
         private val B_FILTER = InuUtils.generateId()
         private val B_SELECT_ALL = InuUtils.generateId()
         private val B_RANGE = InuUtils.generateId()
+        private val B_SPAN = InuUtils.generateId()
+        private val B_PAIRS = InuUtils.generateId()
+        private val B_INVERT = InuUtils.generateId()
         private val B_CLEAR = InuUtils.generateId()
         private val B_COPY = InuUtils.generateId()
         private val B_ADD_TO = InuUtils.generateId()

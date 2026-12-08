@@ -673,7 +673,7 @@ object ChatActionsHelper {
                 GhostHelper.applyChatTitleGhost(activity, activity.avatarContainer?.titleTextView)
             }
 
-            ACTION_SELECT_RANGE -> fillSelectionGaps(activity)
+            ACTION_SELECT_RANGE -> RangeSelectHelper.onClick(activity)
             ACTION_NO_QUOTE_FORWARD -> forwardSelectionNoQuote(activity)
             ACTION_SEL_SELECT_ALL -> selectAllLoaded(activity)
             ACTION_SEL_SAVE, ACTION_SEL_FORWARD_NO_QUOTE, ACTION_SEL_GALLERY, ACTION_SEL_DOWNLOADS, ACTION_SEL_SHOT ->
@@ -870,6 +870,7 @@ object ChatActionsHelper {
             actionMode.removeView(item)
             actionMode.addView(item, targetIndex)
         }
+        item.setOnLongClickListener { RangeSelectHelper.showOptions(activity) }
         activity.actionModeViews.add(item)
 
         val forward = actionMode.getItem(ChatActivity.forward)
@@ -1071,7 +1072,7 @@ object ChatActionsHelper {
         val actionMode = activity.actionBar?.createActionMode() ?: return
         actionMode.setItemVisibility(
             ACTION_SELECT_RANGE,
-            if (hasUnselectedGap(activity)) View.VISIBLE else View.GONE,
+            if (RangeSelectHelper.canShow(activity)) View.VISIBLE else View.GONE,
         )
         syncNoQuoteForwardItem(activity, actionMode)
         selectionMenus[activity]?.let(::updateSelectionMenu)
@@ -1510,56 +1511,6 @@ object ChatActionsHelper {
         }
     }
 
-    private data class GapInfo(val targetIndex: Int, val from: Int, val to: Int)
-
-    private fun gapInfo(activity: ChatActivity): GapInfo? {
-        val a = activity.selectedMessagesIds[0].size()
-        val b = activity.selectedMessagesIds[1].size()
-        val targetIndex = when {
-            a >= 2 && b == 0 -> 0
-            b >= 2 && a == 0 -> 1
-            else -> return null
-        }
-        val arr = activity.selectedMessagesIds[targetIndex]
-        var from = -1
-        var to = -1
-        activity.messages.forEachIndexed { i, msg ->
-            if ((if (msg.dialogId == activity.dialogId) 0 else 1) == targetIndex && arr.indexOfKey(msg.id) >= 0) {
-                if (from < 0) from = i
-                to = i
-            }
-        }
-        if (from < 0 || from == to) return null
-        return GapInfo(targetIndex, from, to)
-    }
-
-    private inline fun forEachGapMessage(
-        activity: ChatActivity,
-        info: GapInfo,
-        action: (MessageObject) -> Boolean,
-    ) {
-        val arr = activity.selectedMessagesIds[info.targetIndex]
-        for (i in info.from + 1 until info.to) {
-            val msg = activity.messages[i]
-            if ((if (msg.dialogId == activity.dialogId) 0 else 1) != info.targetIndex) continue
-            val id = msg.id
-            if (id == 0 || id < 0 && !msg.isSendError) continue
-            if (arr.indexOfKey(id) >= 0) continue
-            if (BlockedMessagesHelper.shouldHide(msg)) continue
-            if (!action(msg)) return
-        }
-    }
-
-    private fun hasUnselectedGap(activity: ChatActivity): Boolean {
-        val info = gapInfo(activity) ?: return false
-        var found = false
-        forEachGapMessage(activity, info) {
-            found = true
-            false
-        }
-        return found
-    }
-
     private fun selectAllLoaded(activity: ChatActivity) {
         val dialogId = activity.dialogId
         val picked = ArrayList<MessageObject>()
@@ -1575,21 +1526,6 @@ object ChatActionsHelper {
         if (picked.isEmpty()) return
         for (i in picked.indices) {
             activity.addToSelectedMessages(picked[i], false, i == picked.size - 1)
-        }
-        activity.updateActionModeTitle()
-        activity.updateVisibleRows()
-    }
-
-    private fun fillSelectionGaps(activity: ChatActivity) {
-        val info = gapInfo(activity) ?: return
-        val candidates = ArrayList<MessageObject>()
-        forEachGapMessage(activity, info) {
-            candidates.add(it)
-            true
-        }
-        if (candidates.isEmpty()) return
-        for (i in candidates.indices) {
-            activity.addToSelectedMessages(candidates[i], false, i == candidates.size - 1)
         }
         activity.updateActionModeTitle()
         activity.updateVisibleRows()
