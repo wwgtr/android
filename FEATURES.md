@@ -400,6 +400,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE176 | hide story avatars | active | tapping an avatar opens the profile instead of stories |
 | FE297 | message range selection | active | the selected messages are anchors: one tap fills everything between the first and last even when it is not loaded (fetched from the server up to 10000), long press for between each pair, invert or unselect inside the range, filtered by mine, others, same sender, media or text (2026-12-08) |
 | FE298 | people range selection | active | members and blocked managers fill between the first and last selected, between each pair, or invert the selection (2026-12-08) |
+| FE299 | warp keeps the connection | active | network switches rebind the tunnel instead of rescanning, restarts keep the same local port so telegram is not flipped to direct, a dead tunnel is found by pings while telegram is stuck, a lower first mtu inside another vpn, keepalive every 15 s (2026-12-08) |
 
 ## inugram base
 

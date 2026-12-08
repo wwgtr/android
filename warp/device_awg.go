@@ -41,19 +41,19 @@ func (t *awgTun) Events() <-chan awgtun.Event                  { return t.events
 func (t *awgTun) Close() error                                 { return t.inner.Close() }
 func (t *awgTun) BatchSize() int                               { return t.inner.BatchSize() }
 
-func startDevice(addrs []netip.Addr, mtu int, uapi string) (dialFunc, func(), func() (string, error), error) {
+func startDevice(addrs []netip.Addr, mtu int, uapi string) (dialFunc, func(), func() (string, error), func(), error) {
 	tunDev, tnet, err := netstack.CreateNetTUN(addrs, []netip.Addr{netip.MustParseAddr("1.1.1.1"), netip.MustParseAddr("1.0.0.1")}, mtu)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	dev := awgdevice.NewDevice(newAwgTun(tunDev), awgconn.NewDefaultBind(), awgdevice.NewLogger(awgdevice.LogLevelError, "warp: "))
 	if err := dev.IpcSet(uapi); err != nil {
 		dev.Close()
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
 	if err := dev.Up(); err != nil {
 		dev.Close()
-		return nil, nil, nil, err
+		return nil, nil, nil, nil, err
 	}
-	return tnet.DialContext, dev.Close, dev.IpcGet, nil
+	return tnet.DialContext, dev.Close, dev.IpcGet, func() { _ = dev.BindUpdate() }, nil
 }

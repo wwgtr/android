@@ -30,6 +30,7 @@ type tunnel struct {
 	listener net.Listener
 	close    func()
 	ipcGet   func() (string, error)
+	rebind   func()
 	dial     dialFunc
 	started  time.Time
 	endpoint string
@@ -143,9 +144,9 @@ func StartEx(privateKey, peerKey, addressV4, addressV6, endpoint string, port in
 	var b strings.Builder
 	fmt.Fprintf(&b, "private_key=%s\n", priv)
 	b.WriteString(obfLines(obf))
-	fmt.Fprintf(&b, "public_key=%s\nendpoint=%s\npersistent_keepalive_interval=20\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\n", peer, endpoint)
+	fmt.Fprintf(&b, "public_key=%s\nendpoint=%s\npersistent_keepalive_interval=15\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\n", peer, endpoint)
 
-	dial, closeDevice, ipcGet, err := startDevice(addrs, clampMtu(mtu), b.String())
+	dial, closeDevice, ipcGet, rebind, err := startDevice(addrs, clampMtu(mtu), b.String())
 	if err != nil {
 		return 0, err
 	}
@@ -157,7 +158,7 @@ func StartEx(privateKey, peerKey, addressV4, addressV6, endpoint string, port in
 			return 0, err
 		}
 	}
-	t := &tunnel{listener: ln, close: closeDevice, ipcGet: ipcGet, dial: dial, started: time.Now(), endpoint: endpoint}
+	t := &tunnel{listener: ln, close: closeDevice, ipcGet: ipcGet, rebind: rebind, dial: dial, started: time.Now(), endpoint: endpoint}
 	mu.Lock()
 	current = t
 	mu.Unlock()
@@ -176,6 +177,16 @@ func Stop() {
 	}
 	_ = t.listener.Close()
 	t.close()
+}
+
+// Rebind moves the running tunnel onto the current network: wireguard reopens its udp socket, masque drops its quic connection and dials again on next use.
+func Rebind() {
+	mu.Lock()
+	t := current
+	mu.Unlock()
+	if t != nil && t.rebind != nil {
+		t.rebind()
+	}
 }
 
 // Running reports whether a tunnel is up.
@@ -514,7 +525,7 @@ func ProbeEx(privateKey, peerKey, addressV4, addressV6, endpoints string, timeou
 			b.WriteString(obfLines(obf))
 			fmt.Fprintf(&b, "public_key=%s\nendpoint=%s\npersistent_keepalive_interval=1\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\n", peer, ep)
 			begin := time.Now()
-			_, closeDevice, ipcGet, err := startDevice(addrs, clampMtu(mtu), b.String())
+			_, closeDevice, ipcGet, _, err := startDevice(addrs, clampMtu(mtu), b.String())
 			if err != nil {
 				return
 			}

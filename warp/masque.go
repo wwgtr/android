@@ -182,6 +182,15 @@ func (p *masqueProxy) drop(c *masqueClient) {
 	c.close()
 }
 
+func (p *masqueProxy) reset() {
+	p.mu.Lock()
+	c := p.client
+	p.mu.Unlock()
+	if c != nil {
+		p.drop(c)
+	}
+}
+
 func (p *masqueProxy) Close() {
 	p.mu.Lock()
 	p.closed = true
@@ -333,7 +342,7 @@ func StartMasque(privateKey, endpointPub, endpoint string, port int, user, pass,
 			return 0, err
 		}
 	}
-	t := &tunnel{listener: ln, close: proxy.Close, ipcGet: proxy.state, dial: proxy.DialContext, started: time.Now(), endpoint: endpoint}
+	t := &tunnel{listener: ln, close: proxy.Close, ipcGet: proxy.state, rebind: proxy.reset, dial: proxy.DialContext, started: time.Now(), endpoint: endpoint}
 	mu.Lock()
 	current = t
 	mu.Unlock()

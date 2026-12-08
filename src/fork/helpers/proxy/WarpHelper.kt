@@ -2,6 +2,8 @@ package desu.inugram.helpers.proxy
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Build
 import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.HandlerThread
@@ -34,7 +36,8 @@ object WarpHelper {
     private const val REG_URL = "https://api.cloudflareclient.com/v0a2158/reg"
     private const val HANDSHAKE_WAIT_MS = 3_000L
     private const val PROBE_TIMEOUT_MS = 2_500L
-    private const val STALE_HANDSHAKE_SEC = 200L
+    private const val STALE_HANDSHAKE_SEC = 150L
+    private const val STUCK_CHECK_MS = 8_000L
     private const val MASQUE_REG_URL = "https://api.cloudflareclient.com/v0a4471/reg"
     private const val CLIENT_VERSION = "a-6.10-2158"
     private const val MASQUE_CLIENT_VERSION = "a-6.35-4471"
@@ -104,6 +107,10 @@ object WarpHelper {
     @Volatile var currentMtu = 1280
         private set
     @Volatile private var failedScans = 0
+    @Volatile private var keepProxy = false
+    @Volatile private var tgStuckSince = 0L
+    @Volatile private var deadPings = 0
+    @Volatile private var lastNetwork: Network? = null
     private var watching = false
 
     // ---- library access
@@ -477,7 +484,9 @@ object WarpHelper {
             else -> if (awg) listOf(PROFILE_PLAIN, PROFILE_QUIC, PROFILE_JUNK, PROFILE_DNS) else listOf(PROFILE_PLAIN)
         }
         val list = ArrayList<WarpMethod>()
-        wg.forEach { list.add(WarpMethod(false, it, MTUS[0])) }
+        // entiny: inside another vpn the packets carry its headers too, so the tunnel starts one mtu step lower
+        val firstMtu = if (externalVpn()) MTUS[1] else MTUS[0]
+        wg.forEach { list.add(WarpMethod(false, it, firstMtu)) }
         if (mode == 0 || mode == 3) list.add(WarpMethod(true, PROFILE_PLAIN, 0))
         return list
     }
@@ -655,6 +664,10 @@ object WarpHelper {
     }
 
     private fun applyProxy() {
+        if (keepProxy) {
+            notifyUi()
+            return
+        }
         AndroidUtilities.runOnUIThread {
             CensorshipHelper.reapplyProxy()
             notifyUi()
@@ -669,6 +682,54 @@ object WarpHelper {
 
     // ---- control
 
+    // entiny: a restart that keeps telegram pointed at the same local port, so its sockets just reconnect instead of the proxy settings flipping to direct and back
+    private fun softRestart() {
+        if (!active) return
+        val smart = startedBySmart
+        val oldPort = port
+        keepProxy = true
+        active = false
+        val ok = try {
+            startNow(smart)
+        } finally {
+            keepProxy = false
+        }
+        deadPings = 0
+        tgStuckSince = 0L
+        if (ok && port == oldPort) notifyUi() else applyProxy()
+    }
+
+    // entiny: a switch between wifi, mobile data or a vpn leaves the tunnel's udp socket on the old network; rebinding moves it without a new handshake scan
+    private fun onNetworkChanged() {
+        if (!active) return
+        runCatching { call("rebind") }
+        handler.postDelayed({
+            if (active && !tunnelAlive()) softRestart()
+        }, 2_500L)
+    }
+
+    private fun tunnelAlive(): Boolean = try {
+        (call("ping", PROBE_TARGET, 4_000L) as Number).toLong() >= 0
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun watchNetwork() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        try {
+            val cm = ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    val previous = lastNetwork
+                    lastNetwork = network
+                    if (previous != null && previous != network) handler.post { onNetworkChanged() }
+                }
+            })
+        } catch (e: Throwable) {
+            FileLog.e(e)
+        }
+    }
+
     private fun shouldRun(): Boolean = InuConfig.WARP_ENABLED.value || startedBySmart
 
     @JvmStatic
@@ -676,6 +737,7 @@ object WarpHelper {
         if (InuConfig.WARP_ENABLED.value) handler.post { startNow(false) }
         if (!watching) {
             watching = true
+            watchNetwork()
             handler.postDelayed(watchdog, 5_000)
         }
     }
@@ -749,9 +811,23 @@ object WarpHelper {
             val last = (runCatching { call("lastHandshake") }.getOrNull() as? Number)?.toLong() ?: 0L
             val now = System.currentTimeMillis() / 1000
             if (last > 0 && now - last > STALE_HANDSHAKE_SEC) {
-                val smart = startedBySmart
-                stopNow()
-                startNow(smart)
+                softRestart()
+                return
+            }
+            // entiny: telegram stuck connecting while the phone is online means the tunnel may be dead before the handshake goes stale; two failed pings through it restart it
+            if (connected() || !online()) {
+                tgStuckSince = 0L
+                deadPings = 0
+                return
+            }
+            val t = System.currentTimeMillis()
+            if (tgStuckSince == 0L) tgStuckSince = t
+            if (t - tgStuckSince < STUCK_CHECK_MS) return
+            if (tunnelAlive()) {
+                deadPings = 0
+                tgStuckSince = t
+            } else if (++deadPings >= 2) {
+                softRestart()
             }
             return
         }
@@ -850,9 +926,11 @@ object WarpHelper {
 
     fun reconnect() {
         handler.post {
-            val smart = startedBySmart
-            stopNow()
-            startNow(smart || !InuConfig.WARP_ENABLED.value)
+            if (active) {
+                softRestart()
+                return@post
+            }
+            startNow(startedBySmart || !InuConfig.WARP_ENABLED.value)
         }
     }
 
