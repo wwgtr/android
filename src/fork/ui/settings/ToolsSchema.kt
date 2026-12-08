@@ -172,6 +172,7 @@ object ToolsSchema {
             choice(InuConfig.CLIPBOARD_CLEAR_SECONDS, R.string.InuClipboardClearAfter, listOf(R.string.InuSeconds15, R.string.InuSeconds30, R.string.InuSeconds60, R.string.InuSeconds120), intArrayOf(15, 30, 60, 120), visible = { InuConfig.CLIPBOARD_AUTO_CLEAR.value })
             toggle(InuConfig.INCOGNITO_KEYBOARD, R.string.InuIncognitoKeyboard, R.string.InuIncognitoKeyboardInfo)
             toggle(InuConfig.STRIP_FILE_METADATA, R.string.InuStripMetadata, R.string.InuStripMetadataInfo)
+            link(R.string.InuMetaTitle, R.drawable.msg_clear, slug = "metadata-clean-open") { MetadataCleanActivity() }
             toggle(InuConfig.CACHE_WIPE_ON_EXIT, R.string.InuCacheWipe, R.string.InuCacheWipeInfo, onChange = { page, _ -> page.refresh() })
             link(R.string.InuCacheWipeChats, R.drawable.msg_clear, value = { count(InuConfig.CACHE_WIPE_CHATS) }, visible = { InuConfig.CACHE_WIPE_ON_EXIT.value }, slug = "cache-wipe-chats-open") {
                 ConfigChatsActivity(InuConfig.CACHE_WIPE_CHATS, R.string.InuCacheWipeChats, R.string.InuCacheWipeInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)

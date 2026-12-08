@@ -14,7 +14,6 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import androidx.exifinterface.media.ExifInterface
 import desu.inugram.InuConfig
 import desu.inugram.helpers.security.DuressHelper
 import org.telegram.messenger.AndroidUtilities
@@ -274,32 +273,20 @@ object PrivacyPlusHelper {
 
     // ---- metadata
 
-    private val IMAGE_EXT = setOf("jpg", "jpeg", "png", "webp")
-    private val TAGS = arrayOf(
-        ExifInterface.TAG_GPS_LATITUDE, ExifInterface.TAG_GPS_LATITUDE_REF, ExifInterface.TAG_GPS_LONGITUDE, ExifInterface.TAG_GPS_LONGITUDE_REF,
-        ExifInterface.TAG_GPS_ALTITUDE, ExifInterface.TAG_GPS_ALTITUDE_REF, ExifInterface.TAG_GPS_TIMESTAMP, ExifInterface.TAG_GPS_DATESTAMP,
-        ExifInterface.TAG_GPS_PROCESSING_METHOD, ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL, ExifInterface.TAG_SOFTWARE,
-        ExifInterface.TAG_ARTIST, ExifInterface.TAG_COPYRIGHT, ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL,
-        ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_IMAGE_UNIQUE_ID, "CameraOwnerName",
-        "BodySerialNumber", "LensSerialNumber", ExifInterface.TAG_USER_COMMENT,
-    )
-
-    // entiny: works on a copy in the cache, the user's original file is never touched
+    // entiny: every file sent gets the same per-format cleaning as the manual button; the copy keeps the original name and anything unsure leaves the file as it was
     @JvmStatic
     fun stripMetadata(path: String?): String? {
         if (path == null || !InuConfig.STRIP_FILE_METADATA.value) return path
         val source = File(path)
-        val ext = source.extension.lowercase()
-        if (ext !in IMAGE_EXT || !source.exists()) return path
+        if (!source.exists() || source.length() > 512L * 1024 * 1024) return path
         return try {
-            val dir = File(File(ApplicationLoader.applicationContext.cacheDir, "inu_clean"), System.nanoTime().toString()).apply { mkdirs() }
-            val copy = File(dir, source.name)
-            source.copyTo(copy, overwrite = true)
-            val exif = ExifInterface(copy.absolutePath)
-            for (tag in TAGS) exif.setAttribute(tag, null)
-            exif.saveAttributes()
-            FileDressHelper.rekey(path, copy.absolutePath)
-            copy.absolutePath
+            val result = MetadataCleaner.clean(source)
+            if (!result.cleaned) {
+                result.file.delete()
+                return path
+            }
+            FileDressHelper.rekey(path, result.file.absolutePath)
+            result.file.absolutePath
         } catch (e: Throwable) {
             FileLog.e(e)
             path
