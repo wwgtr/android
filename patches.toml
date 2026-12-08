@@ -3719,3 +3719,13 @@ message = "Open markdown and plain text files in the in-app viewer."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-08T18:30:00+03:00"
 message = "Offer voice and view once voice when one audio file is sent from the attach menu."
+
+[patches."entiny/people-filter.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-08T20:10:00+03:00"
+message = "Add sort and filter to member, admin and restricted lists."
+
+[patches."entiny/system-folders-plus.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-08T20:20:00+03:00"
+message = "Add more local folder types and let system folders be renamed and given icons."

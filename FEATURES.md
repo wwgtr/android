@@ -158,7 +158,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE268 | svg to tgs | active | an svg sent to the stickers bot becomes a 512 px lottie .tgs under 64 kb, other svg files get a convert option (2026-12-06) |
 | FE269 | find member by id | active | group menu entry that finds a member by numeric account id (2026-12-06) |
 | FE270 | video to round message | active | message option that cuts a video to its centre square and first minute and sends it as a round video (2026-12-06) |
-| FE271 | view once converted voice | active | converted voice notes can be sent as view once in private chats (2026-12-06) |
+| FE271 | view once converted voice | active | converted voice notes can be sent as view once in private chats (2026-12-06); normal or view once is now picked in the convert dialog and applies to chosen chats too (2026-12-08) |
 | FE272 | font preview card | active | the font page preview is a card with headline, bubbles, weights, digits and code (2026-12-06) |
 | FE273 | premium unlocked by default | active | local premium, custom emoji, reactions and unlimited pins, favourites and folder chats are switched on once (2026-12-06) |
 | FE274 | liquid glass page | active | one switch turns on the native liquid glass everywhere (lite mode glass and blur, islands, glare) with lens controls for refraction height and strength, angle, chromatic aberration, vibrancy, tint, blur and smoother corners (2026-12-06) |
@@ -175,11 +175,15 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE285 | hd calls | active | calls skip data saving, use the engine's own echo and noise cancelling, a higher voice bitrate ceiling for the legacy engine and 1080p camera capture; on by default (2026-12-06) |
 | FE286 | call screen recording | active | records the screen of a video call or live stream with the mixed call sound into the gallery, at 720p, 1080p or full resolution at 60 fps; group call menu or long press on the caller name, stops by itself when the call ends (2026-12-06) |
 | FE287 | quick protection | active | passcode page section with lock on leave, fingerprint unlock, the delete code and intruder photos; lock on leave switches on once when a passcode exists, and the fingerprint now works with any enrolled biometric (2026-12-06) |
-| FE288 | text and markdown viewer | active | markdown opens formatted at any size, rendered block by block as it scrolls; text and code files open in the app, files over 3 MB show their first 256 KB; utf-8 with an arabic windows-1256 fallback (2026-12-07) |
+| FE288 | text and markdown viewer | active | markdown opens formatted at any size, rendered block by block as it scrolls; text and code files open in the app, files over 3 MB show their first 256 KB; utf-8 with an arabic windows-1256 fallback (2026-12-07); search with jumps, contents list, real tables, images, coloured code, pinch zoom, remembered position, long press to select, export to pdf, send as formatted telegram messages and an editor that saves a copy; plain files get system text selection with share, send to chat and find, line numbers, wrap toggle, go to line, csv and tsv as tables, formatted json, coloured logs, encoding choice, statistics and read aloud (2026-12-08) |
 | FE289 | crash-proof texts and stickers | active | stacks of combining marks, joiners and direction controls are trimmed before layout so a crafted message cannot freeze the app; lottie stickers declaring up to 1000 fps play by skipping frames and cache at most a minute (2026-12-07) |
 | FE290 | channel gate for settings | active | the build's settings open for members of the owner's channel, with join and check buttons; membership is rechecked every six hours with a week offline grace, and the channel name is stored scrambled with a hash check so an edited name locks settings (2026-12-07); hardened 2026-12-07: the settings also require the app to carry its original signing certificate, a repacked copy signed by another key is locked out, and the cached membership is signed with a key tied to that certificate so it cannot be carried into a modified build |
 | FE291 | audio as voice from attach | active | one audio file picked in the music or files tab can go out as a file, a voice message or a view once voice message, or open trim, speed and effects first (2026-12-08) |
 | FE292 | warp masque and stronger obfuscation | active | masque mode over http/3 on udp 443, quic and dns shaped signature packets before the handshake, wider entry ranges with ipv6, mtu picked by a test download, the working method remembered per network, api reached through fixed addresses or socks proxies, a fresh account when cloudflare drops the old one, wireguard config import and copy (2026-12-08) |
+| FE293 | quick link upload sheet | active | a link from the chat menu or the clipboard opens a small sheet: the link card, auto, video, audio, voice and file chips and one send button; name, icon, playlist and subtitles moved behind more options (2026-12-08) |
+| FE294 | clean metadata | active | a message option and a tools page clean any supported file (jpeg, png, webp, gif, mp4, mov, m4a, mp3, flac, opus, ogg, pdf, office, odf, epub) on a copy, check it still opens, then send, save or share it; the send-time switch now uses the same cleaner for every file (2026-12-08) |
+| FE295 | save sticker as | active | one entry that saves a sticker as its original file (tgs, webm, webp), lottie json, transparent gif or 512 px png; replaces the separate gif option (2026-12-08) |
+| FE296 | sort and filter people | active | member, admin, restricted and removed lists, the members manager and the blocked list sort by join date, last seen, name or account age and filter by contacts, blocked, premium, bots, admins, admin bots, online, joined via link, added by me and more; group profiles open it from the menu (2026-12-08) |
 
 ### unlocks & restrictions
 
@@ -233,7 +237,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE061 | bottom tabs | active | dedicated editor with an interactive bar preview, Telegram, Material 3, iOS and floating pill styles, draggable tabs including Plugins, Saved Messages and Archive shortcuts, optional separate search, a start tab, and controls for width, lift, labels, badges, profile avatar, fade and scrolling |
 | FE062 | profile swipe | active | disable swipe-up on profile to open the account menu, long press still works |
 | FE063 | floating pill bottom bar | active | the active tab stretches into a pill with icon and label in one row, the rest show icons only; replaces the material 3, ios and compact bar looks, off by default |
-| FE064 | system folders | active | administrator, bots, unread, groups and channels tabs in the folder bar, each switchable on this device |
+| FE064 | system folders | active | administrator, bots, unread, groups and channels tabs in the folder bar, each switchable on this device; channel admin, group admin, secret, users and all added, each with a description, its own name and icon and kept in the order you drag them (2026-12-08) |
 | FE065 | pill stack | active | interactive status pills in the chats search bar |
 | FE066 | recent chats | active | popup, side panel or full page with tabs, search and a history limit |
 | FE067 | material 3 music player | active | full-screen player with cover-based colors, wavy seek bar, queue, synced lyrics and mini player |
@@ -1145,6 +1149,8 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E484 | text-file-viewer | active | send markdown and text files from the stock opener to the in-app viewer |  |
 | E485 | youtube-on-phone | removed 2026-12-07 | on-phone yt-dlp dropped to keep the app size down; youtube handled by the github worker instead |  |
 | E486 | attach-voice | active | offer voice and view once voice when one audio file is sent from the music tab |  |
+| E487 | people-filter | active | add sort and filter to member, admin and restricted lists |  |
+| E488 | system-folders-plus | active | add more local folder types and let system folders be renamed and given icons |  |
 
 ### patches: inugram (549)
 
