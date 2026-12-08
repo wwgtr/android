@@ -3880,4 +3880,18 @@
     <string name="InuHideBotWebViewDialogs">チャット一覧のボットWebアプリを非表示</string>
     <string name="InuHideBotWebViewInput">入力欄のボットWebアプリを非表示</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">廃止された機能</string>
+    <string name="InuIosStyle">iOS スタイル</string>
+    <string name="InuHomeAndChatList">チャット一覧とホーム画面</string>
+    <string name="InuAnnoyances">煩わしい要素</string>
+    <string name="InuHideBotWebView">ボットのウェブアプリを非表示</string>
+    <string name="InuIosSettingsInfo">タイトルの中央揃え、下部バー、入力欄、チャットヘッダー、liquid glass。</string>
+    <string name="InuPrivacyAndFreedom">プライバシーと自由</string>
+    <string name="InuProfileAndAccounts">プロフィールとアカウント</string>
+    <string name="InuAnnoyancesInterface">チャットとインターフェース</string>
+    <string name="InuIosSettings">iOS 設定</string>
+    <string name="InuSlopFeaturesInfo">entinyGram の方針に合わなくなった機能です。一部は個別に利用できます。</string>
+    <string name="InuProxyRelatedHeader">関連する設定</string>
+    <string name="InuChatsAndMessages">チャットとメッセージ</string>
+    <string name="InuDownloadsAndNetwork">ダウンロードとネットワーク</string>
 </resources>

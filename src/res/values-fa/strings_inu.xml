@@ -3895,4 +3895,18 @@
     <string name="InuHideBotWebViewDialogs">پنهان کردن وب‌اپ ربات در فهرست گفتگوها</string>
     <string name="InuHideBotWebViewInput">پنهان کردن وب‌اپ ربات در نوار ورودی</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">قابلیت‌های کنارگذاشته‌شده</string>
+    <string name="InuIosStyle">سبک iOS</string>
+    <string name="InuHomeAndChatList">فهرست گفتگوها و صفحه اصلی</string>
+    <string name="InuAnnoyances">مزاحمت‌ها</string>
+    <string name="InuHideBotWebView">پنهان کردن وب‌اپ ربات</string>
+    <string name="InuIosSettingsInfo">وسط‌چین کردن عنوان‌ها، نوار پایین، فیلد ورودی، سربرگ گفتگو و liquid glass.</string>
+    <string name="InuPrivacyAndFreedom">حریم خصوصی و آزادی</string>
+    <string name="InuProfileAndAccounts">نمایه و حساب‌ها</string>
+    <string name="InuAnnoyancesInterface">گفتگوها و رابط کاربری</string>
+    <string name="InuIosSettings">تنظیمات iOS</string>
+    <string name="InuSlopFeaturesInfo">قابلیت‌هایی که دیگر با entinyGram سازگار نیستند. برخی جداگانه در دسترس‌اند.</string>
+    <string name="InuProxyRelatedHeader">تنظیمات مرتبط</string>
+    <string name="InuChatsAndMessages">گفتگوها و پیام‌ها</string>
+    <string name="InuDownloadsAndNetwork">دانلودها و شبکه</string>
 </resources>

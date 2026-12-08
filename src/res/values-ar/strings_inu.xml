@@ -3913,4 +3913,18 @@
     <string name="InuHideBotWebViewDialogs">إخفاء تطبيقات البوت في قائمة المحادثات</string>
     <string name="InuHideBotWebViewInput">إخفاء تطبيقات البوت في شريط الإدخال</string>
     <string name="InuNewFromUpstream">جديد في هذه النسخة</string>
+    <string name="InuSlopFeatures">الميزات المستبعدة</string>
+    <string name="InuIosStyle">نمط iOS</string>
+    <string name="InuHomeAndChatList">قائمة المحادثات والشاشة الرئيسية</string>
+    <string name="InuAnnoyances">المزعجات</string>
+    <string name="InuHideBotWebView">إخفاء تطبيق الويب للبوت</string>
+    <string name="InuIosSettingsInfo">توسيط العناوين، الشريط السفلي، حقل الإدخال، ترويسة المحادثة وliquid glass.</string>
+    <string name="InuPrivacyAndFreedom">الخصوصية والحرية</string>
+    <string name="InuProfileAndAccounts">الملف الشخصي والحسابات</string>
+    <string name="InuAnnoyancesInterface">المحادثات &amp; الواجهة</string>
+    <string name="InuIosSettings">إعدادات iOS</string>
+    <string name="InuSlopFeaturesInfo">ميزات لم تعد تناسب entinyGram. لا يزال بعضها متاحًا بشكل منفصل.</string>
+    <string name="InuProxyRelatedHeader">إعدادات ذات صلة</string>
+    <string name="InuChatsAndMessages">المحادثات والرسائل</string>
+    <string name="InuDownloadsAndNetwork">التنزيلات والشبكة</string>
 </resources>

@@ -64,6 +64,7 @@ object SearchRegistry {
         val entries: List<Entry> = emptyList(),
         val aliases: List<String> = emptyList(),
         val autoCollect: Boolean = true,
+        val parentTitleRes: Int = 0,
     )
 
     private val pages: List<Page> by lazy {

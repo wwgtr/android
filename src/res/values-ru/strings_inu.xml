@@ -3912,4 +3912,18 @@
     <string name="InuHideBotWebViewDialogs">Скрыть Web App ботов в списке чатов</string>
     <string name="InuHideBotWebViewInput">Скрыть Web App ботов в поле ввода</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">Слоп-функции</string>
+    <string name="InuIosStyle">Стиль iOS</string>
+    <string name="InuHomeAndChatList">Список чатов и главный экран</string>
+    <string name="InuAnnoyances">Раздражители</string>
+    <string name="InuHideBotWebView">Веб-приложения ботов</string>
+    <string name="InuIosSettingsInfo">Центрирование заголовков, нижняя панель, поле ввода, заголовок чата и liquid glass.</string>
+    <string name="InuPrivacyAndFreedom">Приватность и свобода</string>
+    <string name="InuProfileAndAccounts">Профиль и аккаунты</string>
+    <string name="InuAnnoyancesInterface">Скрыть в интерфейсе</string>
+    <string name="InuIosSettings">Настройки iOS</string>
+    <string name="InuSlopFeaturesInfo">Функции, которые больше не вписываются в entinyGram. Некоторые из них доступны отдельно.</string>
+    <string name="InuProxyRelatedHeader">Связанные настройки</string>
+    <string name="InuChatsAndMessages">Чаты и сообщения</string>
+    <string name="InuDownloadsAndNetwork">Загрузки и сеть</string>
 </resources>

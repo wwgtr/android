@@ -456,7 +456,7 @@ class TextFileViewerActivity(private val file: File, private val name: String) :
             val label = n.toString()
             val w = p.measureText(label)
             val margin = getLeadingMargin(true)
-            val xPos = if (dir > 0) x + margin - AndroidUtilities.dp(10f) - w else x - margin + AndroidUtilities.dp(10f)
+            val xPos = if (dir > 0) x + margin - AndroidUtilities.dp(10f) - w else (x - margin + AndroidUtilities.dp(10f)).toFloat()
             c.drawText(label, xPos, baseline.toFloat(), p)
             p.color = old
             p.textSize = oldSize

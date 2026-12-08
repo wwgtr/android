@@ -3889,4 +3889,18 @@
     <string name="InuHideBotWebViewDialogs">Sohbet listesinde bot Web App\'i gizle</string>
     <string name="InuHideBotWebViewInput">Giriş çubuğunda bot Web App\'i gizle</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">Kaldırılan özellikler</string>
+    <string name="InuIosStyle">iOS stili</string>
+    <string name="InuHomeAndChatList">Sohbet listesi ve ana ekran</string>
+    <string name="InuAnnoyances">Rahatsız Edici Ögeler</string>
+    <string name="InuHideBotWebView">Bot Web Uygulamasını gizle</string>
+    <string name="InuIosSettingsInfo">Başlıkları ortalama, alt çubuk, giriş alanı, sohbet başlığı ve liquid glass.</string>
+    <string name="InuPrivacyAndFreedom">Gizlilik ve özgürlük</string>
+    <string name="InuProfileAndAccounts">Profil ve hesaplar</string>
+    <string name="InuAnnoyancesInterface">Sohbetler ve Arayüz</string>
+    <string name="InuIosSettings">iOS ayarları</string>
+    <string name="InuSlopFeaturesInfo">Artık entinyGram ile uyumlu olmayan özellikler. Bazıları ayrı olarak kullanılabilir.</string>
+    <string name="InuProxyRelatedHeader">İlgili ayarlar</string>
+    <string name="InuChatsAndMessages">Sohbetler ve mesajlar</string>
+    <string name="InuDownloadsAndNetwork">İndirmeler ve ağ</string>
 </resources>

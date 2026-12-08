@@ -3917,4 +3917,18 @@ Anche concedendoli, un plugin può comunque:</string>
     <string name="InuHideBotWebViewDialogs">Nascondi Web App dei bot nella lista chat</string>
     <string name="InuHideBotWebViewInput">Nascondi Web App dei bot nella barra di inserimento</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">Funzioni accantonate</string>
+    <string name="InuIosStyle">Stile iOS</string>
+    <string name="InuHomeAndChatList">Elenco chat e schermata principale</string>
+    <string name="InuAnnoyances">Nascondi ciò che disturba</string>
+    <string name="InuHideBotWebView">Nascondi la Web App del bot</string>
+    <string name="InuIosSettingsInfo">Titolo centrato, barra inferiore, campo di input, intestazione della chat e liquid glass.</string>
+    <string name="InuPrivacyAndFreedom">Privacy e libertà</string>
+    <string name="InuProfileAndAccounts">Profilo e account</string>
+    <string name="InuAnnoyancesInterface">Chat e interfaccia</string>
+    <string name="InuIosSettings">Impostazioni stile iOS</string>
+    <string name="InuSlopFeaturesInfo">Funzioni che non rientrano più in entinyGram. Alcune sono ancora disponibili separatamente.</string>
+    <string name="InuProxyRelatedHeader">Impostazioni correlate</string>
+    <string name="InuChatsAndMessages">Chat e messaggi</string>
+    <string name="InuDownloadsAndNetwork">Download e rete</string>
 </resources>

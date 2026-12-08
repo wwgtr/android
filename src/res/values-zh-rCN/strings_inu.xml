@@ -3880,4 +3880,18 @@
     <string name="InuHideBotWebViewDialogs">在聊天列表中隐藏机器人 Web App</string>
     <string name="InuHideBotWebViewInput">在输入栏中隐藏机器人 Web App</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">已移除的功能</string>
+    <string name="InuIosStyle">iOS 风格</string>
+    <string name="InuHomeAndChatList">聊天列表与主屏幕</string>
+    <string name="InuAnnoyances">烦人项</string>
+    <string name="InuHideBotWebView">隐藏机器人小程序</string>
+    <string name="InuIosSettingsInfo">标题居中、底部栏、输入框、聊天标题栏和 liquid glass。</string>
+    <string name="InuPrivacyAndFreedom">隐私与自由</string>
+    <string name="InuProfileAndAccounts">个人资料与账号</string>
+    <string name="InuAnnoyancesInterface">聊天与界面</string>
+    <string name="InuIosSettings">iOS 设置</string>
+    <string name="InuSlopFeaturesInfo">不再符合 entinyGram 定位的功能。部分功能仍可单独使用。</string>
+    <string name="InuProxyRelatedHeader">相关设置</string>
+    <string name="InuChatsAndMessages">聊天和消息</string>
+    <string name="InuDownloadsAndNetwork">下载与网络</string>
 </resources>

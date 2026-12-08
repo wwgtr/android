@@ -3892,4 +3892,18 @@
     <string name="InuHideBotWebViewDialogs">Hide bot Web App in chat list</string>
     <string name="InuHideBotWebViewInput">Hide bot Web App in input bar</string>
     <string name="InuNewFromUpstream">New in this version</string>
+    <string name="InuSlopFeatures">Slop Features</string>
+    <string name="InuIosStyle">iOS style</string>
+    <string name="InuHomeAndChatList">Chat list and home screen</string>
+    <string name="InuAnnoyances">Hide clutter</string>
+    <string name="InuHideBotWebView">Bot Web App</string>
+    <string name="InuIosSettingsInfo">Title centering, bottom bar, input field, chat header and liquid glass.</string>
+    <string name="InuPrivacyAndFreedom">Privacy and freedom</string>
+    <string name="InuProfileAndAccounts">Profile and accounts</string>
+    <string name="InuAnnoyancesInterface">Hide in interface</string>
+    <string name="InuIosSettings">iOS settings</string>
+    <string name="InuSlopFeaturesInfo">Features that no longer fit entinyGram. Some are still available separately.</string>
+    <string name="InuProxyRelatedHeader">Related settings</string>
+    <string name="InuChatsAndMessages">Chats and messages</string>
+    <string name="InuDownloadsAndNetwork">Downloads and network</string>
 </resources>
