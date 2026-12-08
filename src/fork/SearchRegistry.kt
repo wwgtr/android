@@ -17,7 +17,6 @@ import desu.inugram.ui.settings.Schemas
 import desu.inugram.ui.settings.ChatHeaderSettingsActivity
 import desu.inugram.ui.settings.GhostModeSettingsActivity
 import desu.inugram.ui.settings.InuSettingsActivity
-import desu.inugram.ui.settings.IosProfileSettingsActivity
 import desu.inugram.ui.settings.IosStyleSettingsActivity
 import desu.inugram.ui.settings.Material3SettingsActivity
 import desu.inugram.ui.settings.MessageDesignSettingsActivity
@@ -76,7 +75,6 @@ object SearchRegistry {
             Schemas.APPEARANCE.page,
             ChatHeaderSettingsActivity.PAGE,
             IosStyleSettingsActivity.PAGE,
-            IosProfileSettingsActivity.PAGE,
             Material3SettingsActivity.PAGE,
             MessageDesignSettingsActivity.PAGE,
             DrawerMenuOrderActivity.PAGE,
@@ -86,6 +84,7 @@ object SearchRegistry {
             Schemas.BOTTOM_TABS.page,
             Schemas.CHATS.page,
             Schemas.CHATS_INPUT.page,
+            Schemas.FORWARD_PRO.page,
             Schemas.CHATS_NAV.page,
             Schemas.CHATS_LOOK.page,
             Schemas.CHATS_LINKS.page,

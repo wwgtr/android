@@ -44,7 +44,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE003 | keep removed chats | active | when a group or channel removes or bans you, the chat and its saved messages stay on the device to read. off by default - *inspired by HushTelegram* |
 | FE004 | self-destructing media | active | save view-once photos, videos, video notes and voice notes, keep secret-chat media and timed text playable; switched on once for this build together with show as normal media, so one-time photos, videos and voice notes look like ordinary messages on this side while the sender sees the usual opened state (2026-12-06); the forced switch was undone the same day at the owner's request, stock one-time viewing is back (2026-12-06) |
 | FE005 | save user info | active | phone country, registration date, change log of name, username, bio and photo |
-| FE006 | read time | active | when the other side read your private messages |
+| FE006 | read time | active | tap the time of your private message to see when the other side read it |
 | FE007 | presence logger | active | per-contact online and offline history with notifications |
 | FE008 | force relay calls | active | route calls through telegram servers to hide your ip |
 | FE009 | sign-up privacy | active | ask telegram not to tell contacts when you register a new number |
@@ -184,6 +184,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE294 | clean metadata | active | a message option and a tools page clean any supported file (jpeg, png, webp, gif, mp4, mov, m4a, mp3, flac, opus, ogg, pdf, office, odf, epub) on a copy, check it still opens, then send, save or share it; the send-time switch now uses the same cleaner for every file (2026-12-08) |
 | FE295 | save sticker as | active | one entry that saves a sticker as its original file (tgs, webm, webp), lottie json, transparent gif or 512 px png; replaces the separate gif option (2026-12-08) |
 | FE296 | sort and filter people | active | member, admin, restricted and removed lists, the members manager and the blocked list sort by join date, last seen, name or account age and filter by contacts, blocked, premium, bots, admins, admin bots, online, joined via link, added by me and more; group profiles open it from the menu (2026-12-08) |
+| FE185 | streamer mode | active | one switch that blocks screen capture of the app, its viewers, sheets and dialogs, hides notification senders and text, and hides phone numbers; it wins over screenshots anywhere. popup menus can still be captured. off by default - *idea from [tele](https://github.com/gettele/android)* |
 
 ### unlocks & restrictions
 
@@ -227,7 +228,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE051 | ios-style design | active | compact bottom bar, compact header pill with adjustable avatar placement, ios input bar, taller chat list rows, message menu as a card over a blurred chat, unread counter on the header back button - *inspired by iOs_pop_up (Gabiitha)* |
 | FE052 | liquid glass controls | active | live preview, separate ios bottom-bar transparency, and a reset for glass settings - *inspired by LiquidGram and Easygram* |
 | FE053 | ios glass details | active | a brief highlight on the selected tab, denser glass behind message actions, and a soft blur under the chat header |
-| FE054 | ios profile | active | header colored from the avatar when no profile color is set (auto, vivid, dark, muted palettes), tinted page and cards, round action buttons with labels underneath, equalizer in the music pill and an avatar pulse to the beat, gifts in draggable floating bubbles - *inspired by iOS Profile V2 (@nufxa)* |
+| FE054 | ios profile | replaced | Telegram 13.4.6's native redesign with entiny icons is available under Profile → New profile design (2026-12-08) |
 | FE055 | ios message menu gestures | active | open the ios-style message menu on long press, with selection moved to a Select item, and slide your finger to an action - *inspired by iOS Message Menu (@nufxa)* |
 | FE056 | themes & chrome | active | standalone amoled, Tele Material You colors for Monet themes, liquid-glass refraction, tint and blur strength, avatar corner radius, action button colors, chat input text size, optional font scaling for messages |
 | FE057 | adjustable backdrop blur behind message menus -… | active | adjustable backdrop blur behind message menus - *inspired by NagramXF* |
@@ -280,9 +281,9 @@ everything entinyGram has or had: features, then every patch. most things are to
 | --- | --- | --- | --- |
 | FE095 | prices in messages | active | tap highlighted prices to convert them to your currency, or open the message menu to see all prices. |
 | FE096 | no forward limit | active | "forward all messages" in the chat menu sends the whole chat or topic in batches of 100, oldest first, to any chats you pick. chats and shared media get "select all" in the selection menu for everything already loaded (up to 100 messages in a chat). idea and credit: [@zwylair](https://t.me/zwylair) and his NoForwardLimit plugin |
-| FE097 | round videos | active | send from the gallery, pinch zoom, up to 720p with 60 fps and video bitrate up to 2 Mbps or an auto mode that keeps a full minute under the round size limit. 512p stays round, 720p is sent as regular video |
+| FE097 | round videos | active | send from the gallery, pinch zoom, optional zoom arc with lens presets under the circle, output up to 640p with 60 fps and video bitrate up to 2 Mbps or an auto mode that keeps a full minute under the round size limit |
 | FE098 | send as sticker | active | long-press send on photos to send 512 px stickers |
-| FE099 | **confirm before sending** voice | active | **confirm before sending** voice, video messages, stickers and gifs, keep screen on while recording |
+| FE099 | **confirm before sending** voice | active | **confirm before sending** voice, video messages, stickers and gifs (voice and video messages open in the editor on release), keep screen on while recording |
 | FE100 | voice enhance | active | automatic gain on recorded voice messages, with platform noise suppression when rnnoise is off |
 | FE101 | typing status spoof | active | fake typing, recording or uploading in any chat |
 | FE102 | input actions | active | link preview toggle, find & replace and attachment picker in the input menu |
@@ -298,7 +299,8 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE112 | return after a pinned jump | active | the down button takes you back to where you were reading after jumping to a pinned message |
 | FE113 | no confirmation for links | active | external links open without the "Open link" dialog |
 | FE114 | zalgo filter | active | strips stacked combining marks (glitch text) from message text and captions, under chats and messages, formatting; the original message is not changed |
-| FE115 | forward pro | removed | full-screen forward editor; too hard to maintain (2026-11-29) |
+| FE182 | no-quote forward next to forward in the selection bar | active | optional top-bar No-Quote forward button beside Forward in message selection mode (off by default, hides the duplicate overflow entry) - *inspired by Novagram (azadevs), PR #121 (Graveyard9988)* |
+| FE115 | forward pro | active | optional forward sheet with chat categories and text, caption, sender, link and sound controls; returned 2026-12-08, inspired by fox77e's Forward Pro+ |
 | FE116 | custom edited and deleted marks | plugin | moved to a [plugin](https://github.com/entinyGram/plugins/tree/main/plugins/features/custom-marks) (2026-11-13) |
 | FE117 | emoji picker in name fields | removed | dropped in the 13.2.1 rebase (2026-11-08) |
 | FE118 | hijri and persian calendar | plugin | calendar systems moved to plugins (2026-10-07) |
@@ -306,6 +308,10 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE120 | live typing drafts | removed | disabled server side (2026-05-19) |
 | FE121 | yandex translate and yandex map preview | plugin | providers now come from plugins (2026-10-07) |
 | FE122 | lingo and transmart translate providers | removed | narrow language lists covered by other providers (2026-09-19) |
+| FE184 | calculator in messages | active | a message or caption like `=2+2*3` is sent as `2+2*3 = 8`, counted on the device; anything that is not a calculation goes as typed. off by default - *idea from [tele](https://github.com/gettele/android)* |
+| FE186 | merge my messages | active | text typed within 2 minutes of your own last message is added to it by editing, so others get one bubble; the send menu can send it separately. not in channels, bots, secret chats, replies or paid chats. off by default - *ported from [tele](https://github.com/gettele/android)* |
+| FE187 | save messages as a picture | active | select up to 50 messages and turn them into a picture over the chat wallpaper, then share it or save it to the gallery; album photos become separate bubbles. off by default - *idea from [tele](https://github.com/gettele/android)* |
+| FE189 | reply by swiping either way | active | swiping a message right replies too, instead of going back; off by default |
 
 ### media, camera & player
 
@@ -317,6 +323,11 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE126 | square camera tile | active | the attach gallery camera takes one cell |
 | FE127 | attach menu hiding | active | hide the camera preview tile, the record button or any attach tab (gallery, camera, files, poll, location and more) from the attach menu, chosen in camera and sound settings |
 | FE128 | camera, player & gestures | active | mirrored front camera, original-quality video playback, tap-to-fullscreen gifs, music sleep timer, halved swipe distances, no pull-down-to-stories |
+| FE178 | saved messages in the attach menu | active | the files tab of the attach menu lists your Saved Messages files, photos, videos and music, and sends the picked ones without the author |
+| FE179 | forced rotation in the media viewer | active | photos and videos follow the device rotation even when auto-rotate is off |
+| FE180 | 2k video sending | active | an extra 2K step in the video quality slider for videos larger than Full HD |
+| FE181 | private channel preview | active | an invite link opens the channel to read; Join keeps it, closing it leaves. admins see the join and the leave. idea from [HushTelegram](https://github.com/SysAdminDoc/HushTelegram) via [wbydc/TelegramPatches](https://github.com/wbydc/TelegramPatches), own implementation |
+| FE177 | external media share | active | share photos, not-yet-downloaded media and protected media to other apps via Share, and save not-yet-downloaded photos to the gallery |
 | FE129 | legacy round-video recorder | removed | old camera engine for video messages; removed by Telegram 13.4.0 (2026-12-01) |
 | FE130 | download queue | removed | large files one at a time; caused download problems (2026-11-15) |
 | FE131 | keep downloads in background | removed | caused download problems (2026-11-15) |
@@ -339,6 +350,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE143 | extra pinned chats slider | removed | local pins are unlimited now (2026-11-29) |
 | FE144 | offset for bottom bar | removed | had no effect (2026-11-26) |
 | FE145 | raise fab buttons | removed | had no effect (2026-11-17) |
+| FE183 | chat preview sheet | active | long-press a chat avatar to read the chat in a scrollable bottom sheet with older messages and live updates; nothing is marked as read, listened or watched. off by default - *ported from [Novagram](https://github.com/Novagramorg/android) (@azadevs)* |
 
 ### notifications & calls
 
@@ -374,6 +386,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE168 | per-category log capture | removed | dropped in the settings refactor (2026-10-01) |
 | FE169 | fast resend login code | removed | skipped the login code countdown; dropped in the settings refactor (2026-10-01) |
 | FE170 | delete failed proxies action | removed | dropped after the translator audit commit (2026-09-19) |
+| FE188 | android 7 support | active | the app installs and runs on Android 7.0 and 7.1; plugins still need Android 8 |
 
 ### debloat & premium noise
 
@@ -454,7 +467,7 @@ from inugram's `FEATURES.md` at the last common commit 65b25bd0b. presence in ou
 | FI053 | community display modes | inherited | 🐶 community display modes: regular / open on avatar long-tap / invisible |
 | FI054 | "select all" in the chat selection three-dot menu | inherited | "select all" in the chat selection three-dot menu (selects all loaded chats in the current folder tab) |
 | FI216 | news in the navigation drawer | inherited | 🐶 news item, opens the news feed as a standalone page |
-| FI217 | remembered news feed | inherited | 🐶 news tab remembers the last selected feed (for you / added) |
+| FI217 | remembered news feed | upstream | Telegram 13.4.6 remembers the last selected feed (For You / Added) in News settings (2026-12-08) |
 | FI218 | news reactions and comments | inherited | 🐶 news: interactive reactions bar and comments button under expanded posts |
 | FI219 | save not yet downloaded media | inherited | "Save to Gallery" / "Save to Downloads" for not yet downloaded media (downloads first, also in albums and selection mode) |
 | FI220 | disable telemetry | inherited | 🐶 disable telemetry (read metrics and feed events; likes/dislikes still go) |
@@ -551,7 +564,7 @@ from inugram's `FEATURES.md` at the last common commit 65b25bd0b. presence in ou
 | FI135 | edit text messages that are still sending | inherited | 🐶 edit text messages that are still sending: the queued request is rewritten in place (keeps order), or the edit is applied right after the send lands |
 | FI136 | hide "send as" picker | inherited | hide "send as" picker (long-tap stickers button to reveal) |
 | FI137 | round recorder: | inherited | round recorder:<br>· zoom slider below the video feed<br>· keep zoom on pinch release<br>· gentler exponential zoom curve (like in normal camera apps)<br>· toggle to disable dual-camera mode<br>· 640p output and up to 4 Mbps bitrate in recorder settings |
-| FI138 | stock experimental voice/round recorder settings visible… | inherited | stock experimental voice/round recorder settings visible in release builds |
+| FI138 | stock experimental voice/round recorder settings visible… | upstream | available through the stock debug menu in release builds since Telegram 13.4.6 (2026-12-08) |
 
 ### photo viewer
 
@@ -660,6 +673,7 @@ from inugram's `FEATURES.md` at the last common commit 65b25bd0b. presence in ou
 every patch that ever existed on `main`, built from git history. `E` lived in the `entiny` group, `I` lived in an inugram group. patches with neither go by the first author.
 
 ### patches: entinyGram (478)
+### patches: entinyGram (498)
 
 | id | patch | status | what | why / when |
 | --- | --- | --- | --- | --- |
@@ -1119,7 +1133,7 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E454 | settings-title-lifecycle | active | cancel the settings title animation when its views are cleared |  |
 | E455 | cast-button-crash | active | fix a crash when opening a video on devices where AppCompat fails its vector drawable check |  |
 | E456 | attach-menu-hide | active | hides the camera preview, record button and attach tabs from the attach menu |  |
-| E457 | ios-profile | active | add an iOS-style profile with an avatar backdrop, tinted page, round actions, music equalizer… |  |
+| E457 | ios-profile | replaced | add an iOS-style profile with an avatar backdrop, tinted page, round actions, music equalizer… | replaced with Telegram 13.4.6's native profile redesign (2026-12-08) |
 | E458 | ios-message-menu-gestures | merged | open the iOS-style message menu on long press and pick its actions by sliding | squashed into a bigger patch (2026-12-01, 0f2c59ac8) |
 | E459 | null-entities-guard | active | guard against messages without a formatting list |  |
 | E460 | profile-name-marquee | merged | stop the profile name marquee once the name fits again, and fade the scrolling name next to a… | squashed into `entiny/auto-marquee` (2026-12-05) |
@@ -1151,6 +1165,27 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E486 | attach-voice | active | offer voice and view once voice when one audio file is sent from the music tab |  |
 | E487 | people-filter | active | add sort and filter to member, admin and restricted lists |  |
 | E488 | system-folders-plus | active | add more local folder types and let system folders be renamed and given icons |  |
+| E479 | external-media-share | active | share photos, uncached and protected media externally and save uncached photos to gallery |  |
+| E480 | selection-top-no-quote | active | expose selection Forward id and reset hide-sender flags inside openForward | inspired by Novagram (azadevs), PR #121 (Graveyard9988) |
+| E481 | message-menu-fit | active | fit the classic message menu inside the visible area and keep it scrollable |  |
+| E482 | light-navigation-bar-flag | active | keep dark system navigation buttons on light backgrounds: keep the legacy flag at startup and also request it through the window insets controller |  |
+| E483 | hidden-tabs-chats-position | active | open the Chats page when the bottom tabs are hidden even if another tab is first |  |
+| E484 | attach-saved-messages | active | pick Saved Messages items from the files tab of the attach menu |  |
+| E485 | viewer-force-rotation | active | follow the device rotation while the media viewer is open |  |
+| E486 | skip-unsent-date-scan | active | skip the date lookup over chat history when the chat has no unsent messages |  |
+| E487 | folder-tabs-bottom-fab | active | raise the floating buttons above bottom folder tabs that size themselves |  |
+| E488 | send-video-2k | active | add a 2K step with a higher bitrate to the video quality slider |  |
+| E489 | private-channel-preview | active | open a private channel from its invite link for reading and leave it on close |  |
+| E490 | chat-preview-sheet | active | optional bottom sheet chat preview on avatar long-press that sends no read, listened or watched receipts |  |
+| E491 | calculator | active | compute messages that start with = on the device before sending |  |
+| E492 | streamer-mode | active | streamer mode: secure windows, hidden notification content and phone numbers |  |
+| E493 | merge-messages | active | append typed text to your own last message by editing it, with a send as new message entry |  |
+| E494 | skip-kept-history-rows | active | do not delete already kept messages again when channel history is refreshed |  |
+| E495 | min-sdk-24 | active | lower the minimum Android version to 7 and bring desugaring back |  |
+| E496 | reply-swipe-both-ways | active | let a message be swiped either way to reply |  |
+| E497 | ghost-content-reads | active | apply ghost mode chat exceptions to listened and viewed marks in private chats and small groups |  |
+| E498 | forward-pro-sheet | active | use the share sheet for configurable Forward Pro entry points and send options | restores FE115 with a new implementation (2026-12-08) |
+| E499 | native-profile-icons | active | use entiny icons for the redesigned profile actions and music pill |  |
 
 ### patches: inugram (549)
 
@@ -1586,7 +1621,7 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | I428 | settings-camera-button-clip | active | fix settings camera button clipping on fractional density |  |
 | I429 | settings-header-avatar | active | fix settings avatar resolution |  |
 | I430 | animated-avatars | active | add animated avatar controls to power saving |  |
-| I431 | experimental-settings-in-release | active | show stock "experimental" settings in release builds |  |
+| I431 | experimental-settings-in-release | upstream | show stock "experimental" settings in release builds | Telegram 13.4.6 moved these settings to its debug menu and removed the flag (2026-12-08) |
 | I432 | attach-sheet-ime-insets | dropped | fix chat dropping keyboard insets while attach sheet dismissal is deferred | gone after a rebase or sync (2026-10-26, 631eb5f80) |
 | I433 | round-recorder-ae-lock-toggle | removed | round recorder: AE lock button ignored the setting it was toggling | telegram removed the old camera engine (2026-12-01, 2548327e2) |
 | I434 | article-sheet-observers-leak | active | fix instant view sheets never unregistering observers |  |
@@ -1700,7 +1735,7 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | I542 | news-feed-offthread-messages | active | build news feed messages off the main thread |  |
 | I543 | news-post-text-redraw | active | stop animated emoji redrawing whole news posts every frame |  |
 | I544 | disable-telemetry | active | toggle to disable news read metrics and feed events |  |
-| I545 | news-remember-feed | active | remember the selected news feed |  |
+| I545 | news-remember-feed | upstream | remember the selected news feed | Telegram 13.4.6 saves the tab in News settings (2026-12-08) |
 | I546 | news-hide-tabs-on-scroll | active | hide bottom tabs while scrolling the news feed |  |
 | I547 | news-post-bottom-gap | active | fix the empty space under the newest post opened from news |  |
 | I548 | news-post-footer | active | reactions bar and comments button under expanded news posts |  |

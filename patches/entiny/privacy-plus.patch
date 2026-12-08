@@ -1,13 +1,13 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 59ee154..b0d025a 100644
+index 35c98e6..ab3f9a8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 @@ -1962,7 +1962,7 @@ public class NotificationsController extends BaseController implements Notificat
      }
  
      public String getShortStringForMessage(MessageObject messageObject, String[] userName, boolean[] preview) {
--        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter) {
-+        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.helpers.tools.PrivacyPlusHelper.hideText(messageObject)) {
+-        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue()) {
++        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue() || desu.inugram.helpers.tools.PrivacyPlusHelper.hideText(messageObject)) {
              return LocaleController.getString(R.string.NotificationHiddenMessage);
          }
          long dialogId = messageObject.messageOwner.dialog_id;
@@ -15,8 +15,8 @@ index 59ee154..b0d025a 100644
      }
  
      private String getStringForMessage(MessageObject messageObject, boolean shortMessage, boolean[] text, boolean[] preview) {
--        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter) {
-+        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.helpers.tools.PrivacyPlusHelper.hideText(messageObject)) {
+-        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue()) {
++        if (AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue() || desu.inugram.helpers.tools.PrivacyPlusHelper.hideText(messageObject)) {
              return LocaleController.getString(R.string.YouHaveNewMessage);
          }
          if (messageObject.isStoryPush || messageObject.isStoryMentionPush) {
@@ -24,8 +24,8 @@ index 59ee154..b0d025a 100644
              } else {
                  chatName = UserObject.getUserName(user);
              }
--            boolean passcode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter;
-+            boolean passcode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.helpers.tools.PrivacyPlusHelper.genericNotifications();
+-            boolean passcode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue();
++            boolean passcode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue() || desu.inugram.helpers.tools.PrivacyPlusHelper.genericNotifications();
              final boolean allowSummary = !"samsung".equalsIgnoreCase(Build.MANUFACTURER);
              if (DialogObject.isEncryptedDialog(dialog_id) || allowSummary && pushDialogs.size() > 1 || passcode) {
                  if (passcode) {
@@ -33,16 +33,16 @@ index 59ee154..b0d025a 100644
          }
  
          long selfUserId = getUserConfig().getClientUserId();
--        boolean waitingForPasscode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter;
-+        boolean waitingForPasscode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.helpers.tools.PrivacyPlusHelper.genericNotifications();
+-        boolean waitingForPasscode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue();
++        boolean waitingForPasscode = AndroidUtilities.needShowPasscode() || SharedConfig.isWaitingForPasscodeEnter || desu.inugram.InuConfig.STREAMER_MODE.getValue() || desu.inugram.helpers.tools.PrivacyPlusHelper.genericNotifications();
          boolean passcode = SharedConfig.passcodeHash.length() > 0;
          FileLog.d("showExtraNotifications: passcode="+passcode+" waitingForPasscode=" + waitingForPasscode + " selfUserId=" + selfUserId + " useSummaryNotification=" + useSummaryNotification);
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 87303f2..12b61cd 100644
+index d1fa8b5..a0aee46 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -9588,6 +9588,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9597,6 +9597,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                  extension = null;
              }
          }
@@ -63,10 +63,10 @@ index 829d726..325aa39 100644
          AndroidUtilities.hideKeyboard(passwordEditText);
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index e621832..f521f10 100644
+index 22a1792..80475d1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -14127,10 +14127,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -14734,10 +14734,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          TLRPC.User user = getMessagesController().getUser(userId);
                          String phoneNumber;
                          if (user != null && !TextUtils.isEmpty(vcardPhone)) {
@@ -79,10 +79,10 @@ index e621832..f521f10 100644
                              phoneNumber = user.phone;
                          } else {
                              text = LocaleController.getString(R.string.PhoneHidden);
-@@ -14229,7 +14229,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
-                         TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
-                         String value;
-                         if (user != null && user.phone != null && user.phone.length() != 0) {
+@@ -14842,7 +14842,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                         if (desu.inugram.InuConfig.STREAMER_MODE.getValue()) {
+                             value = LocaleController.getString(R.string.PhoneHidden);
+                         } else if (user != null && user.phone != null && user.phone.length() != 0) {
 -                            value = PhoneFormat.getInstance().format("+" + user.phone);
 +                            value = desu.inugram.helpers.tools.PrivacyPlusHelper.maskPhone(PhoneFormat.getInstance().format("+" + user.phone));
                          } else {

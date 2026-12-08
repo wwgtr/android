@@ -127,6 +127,30 @@ object Schemas {
 
     private val DOWNLOAD_DIRECTORIES = listOf("entinyGram", "Telegram")
 
+    val FORWARD_PRO = schema("forward-pro", R.string.InuForwardPro, R.drawable.msg_forward) {
+        section {
+            toggle(InuConfig.FORWARD_PRO_ENABLED, R.string.InuForwardProEnabled)
+        }
+        section(R.string.InuForwardProEntryPoints) {
+            toggle(InuConfig.FORWARD_PRO_MENU, R.string.InuForwardProMenu)
+            toggle(InuConfig.FORWARD_PRO_SELECTION_BOTTOM, R.string.InuForwardProSelectionBottom)
+            toggle(InuConfig.FORWARD_PRO_SELECTION_TOP, R.string.InuForwardProSelectionTop)
+            toggle(InuConfig.FORWARD_PRO_PROFILE, R.string.InuForwardProProfile)
+            toggle(InuConfig.FORWARD_PRO_SEARCH, R.string.InuForwardProSearch)
+        }
+        section(R.string.InuForwardProControls) {
+            toggle(InuConfig.FORWARD_PRO_EDIT, R.string.InuForwardProEdit)
+            toggle(InuConfig.FORWARD_PRO_SENDER, R.string.InuForwardProSender)
+            toggle(InuConfig.FORWARD_PRO_CAPTION, R.string.InuForwardProCaption)
+            toggle(InuConfig.FORWARD_PRO_LINKS, R.string.InuForwardProLinks)
+            toggle(InuConfig.FORWARD_PRO_SILENT, R.string.InuForwardProSilent)
+        }
+        section {
+            toggle(InuConfig.FORWARD_PRO_HAPTICS, R.string.InuForwardProHaptics)
+            toggle(InuConfig.FORWARD_PRO_NOTICE, R.string.InuForwardProNotice)
+        }
+    }
+
     val CHATS_INPUT = schema("chats-input", R.string.InuGroupInput, R.drawable.msg_edit) {
         section(R.string.InuMessageInput) {
             custom(
@@ -184,6 +208,12 @@ object Schemas {
                 InuConfig.ZALGO_FILTER, R.string.InuZalgoFilter, R.string.InuZalgoFilterInfo,
                 onChange = { _, _ -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) },
             )
+        }
+        section(R.string.InuNewFromUpstream) {
+            toggle(InuConfig.CALCULATOR, R.string.InuCalculator, R.string.InuCalculatorInfo)
+            toggle(InuConfig.MERGE_MESSAGES, R.string.InuMergeMessages, R.string.InuMergeMessagesInfo)
+            toggle(InuConfig.CONFIRM_SEND_VOICE, R.string.InuConfirmSendVoice, R.string.InuConfirmSendVoiceInfo)
+            toggle(InuConfig.KEEP_SCREEN_ON_RECORDING, R.string.InuKeepScreenOnRecording, R.string.InuKeepScreenOnRecordingInfo)
         }
     }
 
@@ -292,6 +322,12 @@ object Schemas {
                 },
             )
         }
+        section(R.string.InuNewFromUpstream) {
+            link(R.string.InuForwardPro, R.drawable.msg_forward, slug = "forward-pro-open") { SchemaPageActivity(FORWARD_PRO) }
+            toggle(InuConfig.REPLY_SWIPE_BOTH_WAYS, R.string.InuReplySwipeBothWays, R.string.InuReplySwipeBothWaysInfo)
+            toggle(InuConfig.MESSAGE_SHOT, R.string.InuMessageShot, R.string.InuMessageShotInfo)
+            toggle(InuConfig.PREVIEW_PRIVATE_CHANNELS, R.string.InuPreviewPrivateChannels, R.string.InuPreviewPrivateChannelsInfo)
+        }
     }
 
     val CHATS_LOOK = schema("chats-look", R.string.InuGroupLook, R.drawable.msg_theme) {
@@ -365,6 +401,9 @@ object Schemas {
                 InuConfig.LINK_PREVIEW_SPOILER, R.string.InuLinkPreviewSpoiler, R.string.InuLinkPreviewSpoilerInfo,
                 visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
             )
+        }
+        section(R.string.InuNewFromUpstream) {
+            toggle(InuConfig.REACTION_BAR_BELOW, R.string.InuReactionBarBelow, R.string.InuReactionBarBelowInfo)
         }
     }
 
@@ -541,6 +580,11 @@ object Schemas {
             toggle(InuConfig.HD_BLUETOOTH_CALL_AUDIO, R.string.InuHdBluetoothCallAudio, R.string.InuHdBluetoothCallAudioInfo)
             toggle(InuConfig.CALL_ROTATION, R.string.InuCallRotation, R.string.InuCallRotationInfo)
             toggle(InuConfig.DISABLE_CALL_PROXIMITY, R.string.InuDisableCallProximity, R.string.InuDisableCallProximityInfo)
+        }
+        section(R.string.InuNewFromUpstream) {
+            toggle(InuConfig.SEND_VIDEO_2K, R.string.InuSendVideo2k, R.string.InuSendVideo2kInfo)
+            toggle(InuConfig.VIEWER_FORCE_ROTATION, R.string.InuViewerForceRotation, R.string.InuViewerForceRotationInfo)
+            toggle(InuConfig.ATTACH_SAVED_MESSAGES, R.string.InuAttachSavedMessages, R.string.InuAttachSavedMessagesInfo)
         }
     }
 
@@ -910,6 +954,9 @@ object Schemas {
             )
             toggle(InuConfig.DIALOGS_FAB_HIDE_ON_SCROLL, R.string.InuDialogsFabHideOnScroll)
             toggle(InuConfig.DIALOGS_FAB_LEFT_SIDE, R.string.InuDialogsFabLeftSide, onChange = { page, _ -> page.rebuildAll() })
+        }
+        section(R.string.InuNewFromUpstream) {
+            toggle(InuConfig.CHAT_PREVIEW_SHEET, R.string.InuChatPreviewSheet, R.string.InuChatPreviewSheetInfo)
         }
     }
 

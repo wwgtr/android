@@ -9,10 +9,17 @@ object NewFeatureBadges {
         "voice-enhance",
         "bottom-tabs-open",
         "settings-web-links",
-        "ios-profile-open",
+        "profile-new-design",
         "ios-message-menu-trigger",
         "ios-message-menu-swipe",
         "ghost-live-anonymous",
+        "chat-preview-sheet",
+        "calculator",
+        "streamer-mode",
+        "merge-messages",
+        "message-shot",
+        "reply-swipe-both-ways",
+        "forward-pro-open",
     )
 
     val active: Boolean get() = SLUGS.isNotEmpty()

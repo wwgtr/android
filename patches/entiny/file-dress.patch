@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 3338b90..87303f2 100644
+index a4b63a5..d1fa8b5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -9673,7 +9673,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9682,7 +9682,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                  attributeAudio.voice = true;
              }
          }
@@ -11,7 +11,7 @@ index 3338b90..87303f2 100644
          if (originalPath != null) {
              if (originalPath.endsWith("attheme")) {
                  sendNew = true;
-@@ -9803,6 +9803,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9812,6 +9812,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                  }
              }
          }
@@ -20,13 +20,13 @@ index 3338b90..87303f2 100644
          final String captionFinal = caption != null ? caption.toString() : "";
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index d07e4f1..795a04d 100644
+index b99e259..4b6288b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -15252,8 +15252,12 @@ public class ChatActivity extends BaseFragment implements
-                 caption = null;
+@@ -15328,8 +15328,12 @@ public class ChatActivity extends BaseFragment implements
+                 getSendMessagesHelper().sendMessage(inu_savedMessages, dialog_id, true, false, notify, scheduleDate, scheduleRepeatPeriod, inu_topic, -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
              }
-             getSendMessagesHelper().sendMessage(fmessages, dialog_id, false, false, true, 0, 0, null, -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+             getSendMessagesHelper().sendMessage(fmessages, dialog_id, false, false, !inu_saved || notify, inu_saved ? scheduleDate : 0, inu_saved ? scheduleRepeatPeriod : 0, inu_topic, -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
 -            SendMessagesHelper.prepareSendingDocuments(getAccountInstance(), files, files, null, caption, captionEntities, null, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, editingMessageObject, notify, scheduleDate, scheduleRepeatPeriod, null, getMessageChatSendParams(), effectId, invertMedia, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
 -            afterMessageSend();
 +            final String inu_caption = caption;
@@ -38,7 +38,7 @@ index d07e4f1..795a04d 100644
          }
      }
  
-@@ -22283,8 +22287,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -22365,8 +22369,16 @@ public class ChatActivity extends BaseFragment implements
          }
          fillEditingMediaWithFieldText();
          // send all picked files in one call, so that they are grouped into a single album

@@ -28,12 +28,12 @@ index 33e6fc4..a280722 100644
          String installer = "";
          try {
 diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
-index d3eb236..2f1ec33 100644
+index 6488871..4d770b8 100644
 --- a/TMessagesProj_App/build.gradle
 +++ b/TMessagesProj_App/build.gradle
-@@ -22,6 +22,8 @@ configurations {
- dependencies {
+@@ -23,6 +23,8 @@ dependencies {
      implementation project(':TMessagesProj')
+     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
      implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 +    // entiny: the in-app warp tunnel, built from warp/ by CI; the build works without it and the feature reports itself missing
 +    implementation fileTree(dir: 'libs', include: ['inuwarp*.aar'])

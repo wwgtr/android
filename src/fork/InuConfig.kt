@@ -420,6 +420,9 @@ object InuConfig {
     val SHORTER_SWIPE_GESTURES = BoolItem("shorter_swipe_gestures", false)
 
     @JvmField
+    val REPLY_SWIPE_BOTH_WAYS = BoolItem("reply_swipe_both_ways", false)
+
+    @JvmField
     val DISABLE_VIDEO_MESSAGE_AUTOPLAY = BoolItem("disable_video_message_autoplay", false)
 
     @JvmField
@@ -439,6 +442,12 @@ object InuConfig {
 
     @JvmField
     val ATTACH_CAMERA_MIRROR_FRONT = BoolItem("attach_camera_mirror_front", false)
+
+    @JvmField
+    val ATTACH_SAVED_MESSAGES = BoolItem("attach_saved_messages", false)
+
+    @JvmField
+    val VIEWER_FORCE_ROTATION = BoolItem("viewer_force_rotation", false)
 
     @JvmField
     val ATTACH_CAMERA_RESOLUTION = IntItem("attach_camera_resolution", 0)
@@ -624,9 +633,6 @@ object InuConfig {
     @JvmField
     val HIDE_DIALOG_PREVIEW = BoolItem("hide_dialog_preview", false)
     @JvmField
-    val NEWS_FEED_PAGE = IntItem("news_feed_page", 0, exportable = false)
-
-    @JvmField
     val DIALOGS_FAB_LEFT_SIDE = BoolItem("dialogs_fab_left_side", false)
 
     @JvmField
@@ -683,6 +689,20 @@ object InuConfig {
 
     @JvmField
     val CHAT_REMEMBER_ALL_REPLIES = BoolItem("chat_remember_all_replies", true)
+
+    val FORWARD_PRO_ENABLED = BoolItem("forward_pro_enabled", false)
+    val FORWARD_PRO_MENU = BoolItem("forward_pro_menu", true)
+    val FORWARD_PRO_SELECTION_BOTTOM = BoolItem("forward_pro_selection_bottom", true)
+    val FORWARD_PRO_SELECTION_TOP = BoolItem("forward_pro_selection_top", true)
+    val FORWARD_PRO_PROFILE = BoolItem("forward_pro_profile", true)
+    val FORWARD_PRO_SEARCH = BoolItem("forward_pro_search", true)
+    val FORWARD_PRO_EDIT = BoolItem("forward_pro_edit", true)
+    val FORWARD_PRO_SILENT = BoolItem("forward_pro_silent", true)
+    val FORWARD_PRO_LINKS = BoolItem("forward_pro_links", true)
+    val FORWARD_PRO_CAPTION = BoolItem("forward_pro_caption", true)
+    val FORWARD_PRO_SENDER = BoolItem("forward_pro_sender", true)
+    val FORWARD_PRO_HAPTICS = BoolItem("forward_pro_haptics", true)
+    val FORWARD_PRO_NOTICE = BoolItem("forward_pro_notice", true)
 
     @JvmField
     val INSTANT_MARK_REACTIONS_READ = BoolItem("instant_mark_reactions_read", false)
@@ -1359,6 +1379,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val ROUND_RECORDER_MIRROR_FRONT = BoolItem("round_recorder_mirror_front", false)
 
     @JvmField
+    val ROUND_RECORDER_ZOOM_SLIDER = BoolItem("round_recorder_zoom_slider", false)
+
+    @JvmField
     val ROUND_RECORDER_DUAL_CAMERA = BoolItem("round_recorder_dual_camera", true)
 
     @JvmField
@@ -1438,30 +1461,6 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val PROFILE_PHOTO_GRADIENT_FADE = BoolItem("profile_photo_gradient_fade", false)
 
     @JvmField
-    val IOS_PROFILE_AVATAR_BACKDROP = BoolItem("ios_profile_avatar_backdrop", false)
-
-    @JvmField
-    val IOS_PROFILE_PALETTE = IntItem("ios_profile_palette", 0)
-
-    @JvmField
-    val IOS_PROFILE_ROUND_ACTIONS = BoolItem("ios_profile_round_actions", false)
-
-    @JvmField
-    val IOS_PROFILE_LOWERCASE_LABELS = BoolItem("ios_profile_lowercase_labels", false)
-
-    @JvmField
-    val IOS_PROFILE_TINTED_CARDS = BoolItem("ios_profile_tinted_cards", false)
-
-    @JvmField
-    val IOS_PROFILE_MUSIC_REACT = BoolItem("ios_profile_music_react", false)
-
-    @JvmField
-    val IOS_PROFILE_AVATAR_PULSE = BoolItem("ios_profile_avatar_pulse", false)
-
-    @JvmField
-    val IOS_PROFILE_GIFT_BUBBLES = BoolItem("ios_profile_gift_bubbles", false)
-
-    @JvmField
     val SIMPLE_ATTACH_POPUP_ANIMATION = BoolItem("simple_attach_popup_animation", false)
 
     @JvmField
@@ -1490,6 +1489,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val CHAT_PREVIEW_BUTTONS = BoolItem("chat_preview_buttons", false)
+
+    @JvmField
+    val CHAT_PREVIEW_SHEET = BoolItem("chat_preview_sheet", false)
 
     @JvmField
     val VOICE_SKIP_IN_SESSION = BoolItem("voice_skip_in_session", false)
@@ -2216,6 +2218,24 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val UPLOADER = BoolItem("uploader", true)
+
+    @JvmField
+    val SEND_VIDEO_2K = BoolItem("send_video_2k", false)
+
+    @JvmField
+    val PREVIEW_PRIVATE_CHANNELS = BoolItem("preview_private_channels", false)
+
+    @JvmField
+    val CALCULATOR = BoolItem("calculator", false)
+
+    @JvmField
+    val STREAMER_MODE = BoolItem("streamer_mode", false)
+
+    @JvmField
+    val MERGE_MESSAGES = BoolItem("merge_messages", false)
+
+    @JvmField
+    val MESSAGE_SHOT = BoolItem("message_shot", false)
 
     @JvmField
     val FASTER_UPLOADS = BoolItem("faster_uploads", false)

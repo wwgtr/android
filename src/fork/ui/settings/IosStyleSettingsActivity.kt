@@ -54,7 +54,6 @@ class IosStyleSettingsActivity : SettingsPageActivity() {
                 )
             )
         }
-        items.add(UItem.asButton(BUTTON_IOS_PROFILE, R.drawable.menu_profile_colors, LocaleController.getString(R.string.InuIosProfile)))
         items.add(UItem.asShadow(null))
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMessageInput)))
@@ -175,7 +174,6 @@ class IosStyleSettingsActivity : SettingsPageActivity() {
             return
         }
         when (item.id) {
-            BUTTON_IOS_PROFILE -> presentFragment(IosProfileSettingsActivity())
 
             TOGGLE_COMPACT_INPUT_SIZE -> {
                 val new = InuConfig.COMPACT_INPUT_SIZE.toggle()
@@ -305,7 +303,6 @@ class IosStyleSettingsActivity : SettingsPageActivity() {
             iconRes = R.drawable.msg_newphone,
             factory = ::IosStyleSettingsActivity,
             entries = listOf(
-                SearchRegistry.Entry("ios-profile-open", R.string.InuIosProfile, BUTTON_IOS_PROFILE),
                 SearchRegistry.Entry("liquid-glass-angle", R.string.InuLiquidGlassAngle, SLIDER_GLASS_ANGLE),
                 SearchRegistry.Entry("liquid-glass-intensity", R.string.InuLiquidGlassIntensity, SLIDER_GLASS_INTENSITY),
                 SearchRegistry.Entry("liquid-glass-tint", R.string.InuLiquidGlassTint, SLIDER_GLASS_TINT),

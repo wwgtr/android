@@ -34,6 +34,23 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 object PhotoViewerHelper {
+    private var orientationBeforeViewer: Int? = null
+
+    @JvmStatic
+    fun forceRotation(activity: android.app.Activity?) {
+        if (activity == null || !InuConfig.VIEWER_FORCE_ROTATION.value || orientationBeforeViewer != null) return
+        orientationBeforeViewer = activity.requestedOrientation
+        activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
+
+    @JvmStatic
+    fun restoreRotation(activity: android.app.Activity?): Boolean {
+        val previous = orientationBeforeViewer ?: return false
+        orientationBeforeViewer = null
+        activity?.requestedOrientation = previous
+        return activity != null
+    }
+
     private const val MENU_COPY_PHOTO = 100
     private const val MENU_COPY_FRAME = 101
     private const val MENU_FOOTER = 102
@@ -101,6 +118,7 @@ object PhotoViewerHelper {
     }
 
     private fun setHdrMode(viewer: PhotoViewer, enabled: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val params = viewer.windowLayoutParams ?: return
         if (enabled) {
             if (params.colorMode == ActivityInfo.COLOR_MODE_HDR) return

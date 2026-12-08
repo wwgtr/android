@@ -114,7 +114,6 @@ class Material3SettingsActivity : SettingsPageActivity() {
             when (changed?.id) {
                 TOGGLE_MATERIAL3_SWITCHES -> invalidateVisibleRows()
                 TOGGLE_M3_SECTIONS_STYLE -> rebuildAll()
-                TOGGLE_MATERIAL_PROFILE_ACTIONS -> if (InuConfig.MATERIAL_PROFILE_ACTIONS.value) InuConfig.IOS_PROFILE_ROUND_ACTIONS.value = false
             }
             if (changed?.id in setOf(TOGGLE_MATERIAL3_SWITCHES, TOGGLE_MATERIAL3_FABS, TOGGLE_M3_SECTIONS_STYLE, TOGGLE_MATERIAL_PROFILE_ACTIONS)) {
                 softRebuild()
@@ -237,6 +236,7 @@ class Material3SettingsActivity : SettingsPageActivity() {
             titleRes = R.string.InuMaterial3,
             iconRes = R.drawable.entiny_grid,
             factory = ::Material3SettingsActivity,
+            parentTitleRes = R.string.InuRootInterface,
             entries = listOf(
                 SearchRegistry.Entry("dialogs-m3-margin", R.string.InuDialogsSectionsMargin, BUTTON_DIALOGS_MARGIN,
                     visible = { InuConfig.DIALOGS_M3_SECTIONS.value },

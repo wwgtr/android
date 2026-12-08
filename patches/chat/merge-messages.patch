@@ -1,0 +1,49 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 23a276e9cb..30b3fc7c89 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -4503,6 +4503,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
+                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
+         desu.inugram.helpers.chat.CalculatorHelper.apply(sendMessageParams);
++        if (desu.inugram.helpers.chat.MergeMessagesHelper.intercept(currentAccount, sendMessageParams)) return;
+         String message = sendMessageParams.message;
+         sendMessageParams.scheduleDate = desu.inugram.helpers.security.GhostScheduleHelper.paramsDate(currentAccount, sendMessageParams);
+         String caption = sendMessageParams.caption;
+@@ -12570,6 +12571,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+         public ChatActivity.ReplyQuote replyQuote;
+         public SendMessageChatArguments sendMessageChatArguments;
+         public boolean invert_media;
++        public boolean inu_mergeTyped;
++        public long inu_mergeTopic;
+         @Deprecated // use SendMessageChatArguments
+         public String quick_reply_shortcut;
+         @Deprecated // use SendMessageChatArguments
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index 7b7dcf10cb..62d975daa9 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8056,6 +8056,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 }
+             });
+         }
++        if (containsSendMessage && audioToSend == null && desu.inugram.helpers.chat.MergeMessagesHelper.canSendAsNew(currentAccount, dialog_id, parentFragment != null ? parentFragment.getTopicId() : 0)) {
++            options.add(R.drawable.msg_send, getString(R.string.InuSendAsNewMessage), () -> {
++                sentFromPreview = System.currentTimeMillis();
++                desu.inugram.helpers.chat.MergeMessagesHelper.sendAsNew(() -> dismissSendPreviewSent = !sendMessageInternal(true, 0, 0, 0, true));
++                AndroidUtilities.cancelRunOnUIThread(dismissSendPreview);
++                AndroidUtilities.runOnUIThread(dismissSendPreview, 500);
++            });
++        }
+         desu.inugram.helpers.chat.ChatInputMenuHelper.addPreviewTranslateItem(this, options);
+         options.setupSelectors();
+         if (sendWhenOnlineButton != null) {
+@@ -12819,6 +12827,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+                     setWebPage(null, true);
+                     parentFragment.fallbackFieldPanel();
+                 }
++                params.inu_mergeTyped = true;
++                params.inu_mergeTopic = parentFragment != null ? parentFragment.getTopicId() : 0;
+                 SendMessagesHelper.getInstance(currentAccount).sendMessage(params);
+                 start = end + 1;
+             } while (end != text.length());

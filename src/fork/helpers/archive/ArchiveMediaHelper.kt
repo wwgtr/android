@@ -1,12 +1,13 @@
 package desu.inugram.helpers.archive
 
+import android.system.Os
+import android.system.OsConstants
 import desu.inugram.InuHooks
 import desu.inugram.InuConfig
 import desu.inugram.helpers.exec
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.nio.file.Files
 import org.telegram.SQLite.SQLiteDatabase
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
@@ -309,6 +310,10 @@ object ArchiveMediaHelper {
         null
     }
 
+    // entiny: java.nio.file is missing below android 8 and desugaring does not bring it
+    private fun isSymbolicLink(file: File): Boolean =
+        runCatching { OsConstants.S_ISLNK(Os.lstat(file.path).st_mode) }.getOrDefault(false)
+
     internal fun scanSavedCopies(userId: Long): SavedCopies {
         val files = ArrayList<File>()
         var inaccessible = false
@@ -316,7 +321,7 @@ object ArchiveMediaHelper {
             val dir = File(root, "account_$userId")
             val canonical = runCatching { dir.canonicalFile }.getOrNull()
             val parent = runCatching { root.canonicalFile }.getOrNull()
-            if (canonical == null || parent == null || Files.isSymbolicLink(dir.toPath()) || canonical != File(parent, dir.name)) {
+            if (canonical == null || parent == null || isSymbolicLink(dir) || canonical != File(parent, dir.name)) {
                 inaccessible = true
                 continue
             }
@@ -326,7 +331,7 @@ object ArchiveMediaHelper {
                 continue
             }
             for (file in children) {
-                if (!file.isFile || file.name == ".nomedia" || Files.isSymbolicLink(file.toPath())) continue
+                if (!file.isFile || file.name == ".nomedia" || isSymbolicLink(file)) continue
                 if (runCatching { file.canonicalFile == file }.getOrDefault(false)) files.add(file)
             }
         }
@@ -372,7 +377,7 @@ object ArchiveMediaHelper {
     }
 
     internal fun isOwnedCopy(userId: Long, file: File): Boolean {
-        if (userId <= 0 || file.name == ".nomedia" || Files.isSymbolicLink(file.toPath())) return false
+        if (userId <= 0 || file.name == ".nomedia" || isSymbolicLink(file)) return false
         val path = runCatching { file.canonicalFile }.getOrNull() ?: return false
         val parentPath = runCatching { file.parentFile?.canonicalFile }.getOrNull() ?: return false
         if (path != File(parentPath, file.name)) return false
@@ -680,23 +685,24 @@ object ArchiveMediaHelper {
     private fun restoreToStockPath(owner: Owner, archived: File, stock: File): File {
         if (!owner.isCurrent()) return stock
         if (stock.path.isEmpty() || archived.length() > RESTORE_MAX_BYTES) return archived
-        if (Thread.currentThread() === android.os.Looper.getMainLooper().thread) {
-            mediaQueue.postRunnable { if (owner.isCurrent() && !stock.exists()) restoreToStockPath(owner, archived, stock) }
-            return archived
-        }
+        // entiny: history loading waits on this path, copy in the background
+        mediaQueue.postRunnable { if (owner.isCurrent() && !stock.exists()) copyToStockPath(owner, archived, stock) }
+        return archived
+    }
+
+    private fun copyToStockPath(owner: Owner, archived: File, stock: File) {
         val temporary = File(stock.parentFile, "${stock.name}.${java.util.UUID.randomUUID()}.partial")
-        return try {
+        try {
             stock.parentFile?.mkdirs()
             val copied = archived.inputStream().use { input ->
                 temporary.outputStream().use { copyWhileCurrent(owner, input, it) }
             }
-            if (!copied) return stock
+            if (!copied) return
             check(temporary.length() == archived.length() && temporary.length() > 0)
-            if (!owner.isCurrent() || stock.exists()) return stock
+            if (!owner.isCurrent() || stock.exists()) return
             check(temporary.renameTo(stock))
-            stock
         } catch (e: Throwable) {
-            archived
+            android.util.Log.e(TAG, "restore to stock path failed", e)
         } finally {
             temporary.delete()
         }

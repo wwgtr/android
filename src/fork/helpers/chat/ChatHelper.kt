@@ -249,7 +249,6 @@ object ChatHelper {
             BlockedMessagesHelper.shouldSpoil(msg),
             DeletedMessagesHelper.isKept(msg),
             getForwardsCount(msg),
-            ReadTimeHelper.readAt(msg),
             isBookmarked(msg),
         )
         if (InuConfig.COMPACT_EDITED.value && (msg.isEdited || msg.isEditing)) hash = hash * 31 + 7
@@ -266,7 +265,6 @@ object ChatHelper {
         spoiled: Boolean,
         deleted: Boolean,
         forwards: Int,
-        readAt: Int?,
         bookmarked: Boolean,
     ): Int {
         var hash = 0
@@ -284,10 +282,6 @@ object ChatHelper {
         if (forwards > 0) {
             hash = hash * 31 + 4
             hash = hash * 31 + forwards
-        }
-        if (readAt != null) {
-            hash = hash * 31 + 5
-            hash = hash * 31 + readAt
         }
         if (bookmarked) hash = hash * 31 + 6
         return hash
@@ -331,12 +325,11 @@ object ChatHelper {
         val deleted = DeletedMessagesHelper.isKept(msg)
         val showDeleted = deleted && InuConfig.DELETED_MARK_STYLE.value != InuConfig.DeletedMarkStyleItem.NOTHING
         val compactEdited = !deleted && edited && InuConfig.COMPACT_EDITED.value
-        val readAt = ReadTimeHelper.readAt(msg)
         val bookmarked = isBookmarked(msg)
-        if (translationHash == null && !spoiled && !showDeleted && !compactEdited && readAt == null && !bookmarked) {
+        if (translationHash == null && !spoiled && !showDeleted && !compactEdited && !bookmarked) {
             return time
         }
-        val additionsHash = timeAdditionsHash(translationHash, spoiled, deleted, getForwardsCount(msg), readAt, bookmarked)
+        val additionsHash = timeAdditionsHash(translationHash, spoiled, deleted, getForwardsCount(msg), bookmarked)
         val key = 31 * (31 * time.hashCode() + additionsHash) + (if (compactEdited) 1 else 0)
         timePrefixCache[msg]?.let { if (it.key == key) return it.text }
         val sb = SpannableStringBuilder()
@@ -363,10 +356,6 @@ object ChatHelper {
         }
         if (bookmarked) {
             appendTimeIcon(sb, R.drawable.msg_fave, sizeDp = 11f)
-            sb.append(" ")
-        }
-        if (readAt != null) {
-            sb.append(LocaleController.formatString(R.string.InuReadAt, LocaleController.formatDateTime(readAt.toLong(), true)))
             sb.append(" ")
         }
         val result = if (sb.isEmpty()) time else sb.append(time)
@@ -416,6 +405,7 @@ object ChatHelper {
         val msgId = msg.id
         val isDeleted = DeletedMessagesHelper.isKept(msg.currentAccount, dialogId, msgId)
         if (isDeleted) return true
+        if (ReadTimeHelper.readAt(msg) != null) return true
         if (!InuConfig.SAVE_EDITED_MESSAGES.value) return false
         return EditHistoryHelper.isEdited(msg) || EditHistoryHelper.hasEditHistory(msg.currentAccount, dialogId, msgId)
     }
@@ -440,7 +430,12 @@ object ChatHelper {
                 return true
             }
         }
-        return false
+
+        val readAt = ReadTimeHelper.readAt(msg) ?: return false
+        val bulletins = if (parentFragment != null) BulletinFactory.of(parentFragment) else BulletinFactory.global()
+        val text = LocaleController.formatString(R.string.InuReadAt, LocaleController.formatDateTime(readAt.toLong(), true))
+        bulletins?.createSimpleBulletin(R.raw.info, text.replaceFirstChar { it.uppercase() })?.show()
+        return true
     }
 
     @JvmStatic
@@ -1804,6 +1799,7 @@ object ChatHelper {
         localFile: File?,
         requireLocalMedia: Boolean = false,
         allowRich: Boolean = false,
+        preserveMediaSpoilers: Boolean = false,
     ): Runnable? {
         if (target.isAnyKindOfSticker) {
             // entiny: stickers in public sets can be referenced by ID even in protected chats without re-upload
@@ -1822,6 +1818,7 @@ object ChatHelper {
         params.monoForumPeer = mono
         params.suggestionParams = suggest
         params.payStars = payStars
+        if (preserveMediaSpoilers) params.hasMediaSpoilers = target.messageOwner.media?.spoiler == true
         return Runnable { helper.sendMessage(params) }
     }
 
@@ -2053,7 +2050,7 @@ object ChatHelper {
     @JvmStatic
     fun shouldForceHideBottomBar(activity: ChatActivity?): Boolean {
         if (activity == null) return false
-        if (activity.isReport) return false
+        if (activity.isReport || ChannelPreviewHelper.isPreview(activity)) return false
         val chatMode = activity.chatMode
         if (chatMode == ChatActivity.MODE_PINNED) return InuConfig.HIDE_BOTTOM_BAR_PINNED.value
         if (chatMode == ChatActivity.inu_MODE_ARCHIVE) return ArchiveChatHistory.buttonText(activity) == null
