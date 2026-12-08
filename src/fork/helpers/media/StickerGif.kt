@@ -1,17 +1,6 @@
 package desu.inugram.helpers.media
 
 import android.graphics.Bitmap
-import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.FileLoader
-import org.telegram.messenger.FileLog
-import org.telegram.messenger.LocaleController
-import org.telegram.messenger.MediaController
-import org.telegram.messenger.MessageObject
-import org.telegram.messenger.R
-import org.telegram.ui.ActionBar.AlertDialog
-import org.telegram.ui.ActionBar.BaseFragment
-import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.RLottieNative
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -22,43 +11,6 @@ import java.io.OutputStream
 object StickerGif {
     private const val SIZE = 320
     private const val TRANSPARENT = 255
-
-    fun canSave(message: MessageObject?): Boolean = message != null && message.isAnimatedSticker && message.document != null
-
-    fun save(fragment: BaseFragment, message: MessageObject) {
-        MediaFetch.ensure(fragment, message) { path ->
-            val context = fragment.parentActivity ?: return@ensure
-            val progress = AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER)
-            progress.setCanCancel(false)
-            progress.show()
-            Thread {
-                val ok = try {
-                    val out = File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "sticker_" + System.currentTimeMillis() + ".gif")
-                    encode(path, out) && publish(out)
-                } catch (e: Throwable) {
-                    FileLog.e(e)
-                    false
-                }
-                AndroidUtilities.runOnUIThread {
-                    runCatching { progress.dismiss() }
-                    val b = BulletinFactory.of(fragment)
-                    (if (ok) b.createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.InuStickerGifSaved)) else b.createErrorBulletin(LocaleController.getString(R.string.InuStickerGifFailed))).show()
-                }
-            }.start()
-        }
-    }
-
-    private fun publish(file: File): Boolean {
-        return if (android.os.Build.VERSION.SDK_INT >= 29) {
-            MediaController.saveFileInternal(0, file, file.name) != null
-        } else {
-            val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES), desu.inugram.InuConfig.DOWNLOAD_DIRECTORY.value).apply { mkdirs() }
-            val dest = File(dir, file.name)
-            file.copyTo(dest, overwrite = true)
-            android.media.MediaScannerConnection.scanFile(ApplicationLoader.applicationContext, arrayOf(dest.absolutePath), arrayOf("image/gif"), null)
-            true
-        }
-    }
 
     fun encode(path: String, out: File): Boolean {
         val lottie = RLottieNative.createFromFile(path) ?: return false
@@ -77,36 +29,43 @@ object StickerGif {
                 frames.add(px)
                 f += step
             }
-            if (frames.isEmpty()) return false
-            val palette = palette(frames)
-            FileOutputStream(out).use { os ->
-                header(os, palette)
-                val lut = IntArray(32768) { -1 }
-                for (px in frames) {
-                    val indices = ByteArray(px.size)
-                    for (i in px.indices) {
-                        val c = px[i]
-                        if ((c ushr 24) < 128) {
-                            indices[i] = TRANSPARENT.toByte()
-                        } else {
-                            val key = ((c shr 9) and 0x7C00) or ((c shr 6) and 0x3E0) or ((c shr 3) and 0x1F)
-                            var idx = lut[key]
-                            if (idx < 0) {
-                                idx = nearest(palette, key)
-                                lut[key] = idx
-                            }
-                            indices[i] = idx.toByte()
-                        }
-                    }
-                    frame(os, indices, delayCs)
-                }
-                os.write(0x3B)
-            }
-            return out.length() > 0
+            return writeGif(frames, delayCs, out)
         } finally {
             bitmap.recycle()
             runCatching { lottie.recycle() }
         }
+    }
+
+    const val GIF_SIZE = SIZE
+
+    // entiny: frames are SIZE x SIZE argb pixels; alpha under half becomes the transparent index
+    fun writeGif(frames: List<IntArray>, delayCs: Int, out: File): Boolean {
+        if (frames.isEmpty()) return false
+        val palette = palette(frames)
+        FileOutputStream(out).use { os ->
+            header(os, palette)
+            val lut = IntArray(32768) { -1 }
+            for (px in frames) {
+                val indices = ByteArray(px.size)
+                for (i in px.indices) {
+                    val c = px[i]
+                    if ((c ushr 24) < 128) {
+                        indices[i] = TRANSPARENT.toByte()
+                    } else {
+                        val key = ((c shr 9) and 0x7C00) or ((c shr 6) and 0x3E0) or ((c shr 3) and 0x1F)
+                        var idx = lut[key]
+                        if (idx < 0) {
+                            idx = nearest(palette, key)
+                            lut[key] = idx
+                        }
+                        indices[i] = idx.toByte()
+                    }
+                }
+                frame(os, indices, delayCs)
+            }
+            os.write(0x3B)
+        }
+        return out.length() > 0
     }
 
     // entiny: the 255 most used colours at 5 bits per channel, index 255 stays transparent

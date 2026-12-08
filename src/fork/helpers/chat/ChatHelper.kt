@@ -204,8 +204,8 @@ object ChatHelper {
     const val OPTION_LINKS = 548
     const val OPTION_COPY_FILENAME = 549
     const val OPTION_LANGUAGE = 550
-    const val OPTION_STICKER_GIF = 551
     const val OPTION_UPLOAD_LINK = 552
+    const val OPTION_CLEAN_METADATA = 553
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -652,15 +652,15 @@ object ChatHelper {
                 options.add(OPTION_COPY_FILENAME)
                 icons.add(R.drawable.msg_copy)
             }
+            if (!noforwards && desu.inugram.helpers.tools.MetadataCleanHelper.canClean(selectedObject)) {
+                items.add(LocaleController.getString(R.string.InuMetaTitle))
+                options.add(OPTION_CLEAN_METADATA)
+                icons.add(R.drawable.msg_clear)
+            }
             if (InuConfig.UPLOADER.value && desu.inugram.helpers.uploader.UploaderPrompt.firstLink(selectedObject) != null) {
                 items.add(LocaleController.getString(R.string.InuUploaderViaGithub))
                 options.add(OPTION_UPLOAD_LINK)
                 icons.add(R.drawable.msg_download)
-            }
-            if (desu.inugram.helpers.media.StickerGif.canSave(selectedObject)) {
-                items.add(LocaleController.getString(R.string.InuStickerGif))
-                options.add(OPTION_STICKER_GIF)
-                icons.add(R.drawable.msg_gif)
             }
             if (selectedObject.id != 0) {
                 items.add(LocaleController.getString(R.string.InuMessageDetailsFull))
@@ -797,14 +797,14 @@ object ChatHelper {
         }
 
         if (!noforwards &&
-            (selectedObject.isSticker || selectedObject.isAnimatedSticker) &&
+            (selectedObject.isSticker || selectedObject.isAnimatedSticker || selectedObject.isVideoSticker) &&
             selectedObject.messageOwner?.media is TLRPC.TL_messageMediaDocument
         ) {
             val index = options.indexOf(ChatActivity.OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC)
             if (index >= 0) {
                 options[index] = OPTION_SAVE_STICKER_TO_DOWNLOADS
             } else {
-                items.add(LocaleController.getString(R.string.SaveToDownloads))
+                items.add(LocaleController.getString(R.string.InuStickerSaveTitle))
                 options.add(OPTION_SAVE_STICKER_TO_DOWNLOADS)
                 icons.add(R.drawable.msg_download)
             }
@@ -1290,8 +1290,8 @@ object ChatHelper {
 
             OPTION_LANGUAGE -> desu.inugram.helpers.chat.MessageDetails.show(activity, selectedObject)
 
-            OPTION_STICKER_GIF -> desu.inugram.helpers.media.StickerGif.save(activity, selectedObject)
 
+            OPTION_CLEAN_METADATA -> desu.inugram.helpers.tools.MetadataCleanHelper.fromMessage(activity, selectedObject)
             OPTION_UPLOAD_LINK -> desu.inugram.helpers.uploader.UploaderPrompt.ask(activity, activity.dialogId, activity.currentUser?.first_name ?: activity.currentChat?.title ?: "", desu.inugram.helpers.uploader.UploaderPrompt.firstLink(selectedObject))
 
             OPTION_VOICE_VIDEO -> desu.inugram.helpers.media.MediaFetch.ensure(activity, selectedObject) {
@@ -1546,13 +1546,7 @@ object ChatHelper {
             OPTION_SAVE_STICKER_TO_DOWNLOADS -> {
                 val parent = activity.parentActivity ?: return true
                 val document = selectedObject.document ?: return true
-                StickerDownloadHelper.saveStickerToDownloads(
-                    parent,
-                    activity.currentAccount,
-                    document,
-                    selectedObject,
-                    activity.resourceProvider,
-                )
+                desu.inugram.helpers.media.StickerSaveHelper.show(parent, activity.currentAccount, document, selectedObject, activity.resourceProvider)
             }
 
             else -> return false

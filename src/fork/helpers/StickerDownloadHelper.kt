@@ -35,7 +35,7 @@ object StickerDownloadHelper {
     ) {
         if (document == null) return
         val index = actions.indexOfFirst { it in REMOVAL_ACTIONS }.takeIf { it >= 0 } ?: items.size
-        items.add(index, LocaleController.getString(R.string.SaveToDownloads))
+        items.add(index, LocaleController.getString(R.string.InuStickerSaveTitle))
         icons.add(index, R.drawable.msg_download)
         actions.add(index, MENU_OPTION_SAVE_TO_DOWNLOADS)
     }
@@ -50,7 +50,7 @@ object StickerDownloadHelper {
     ): Boolean {
         if (action != MENU_OPTION_SAVE_TO_DOWNLOADS) return false
         if (activity != null && document != null) {
-            saveStickerToDownloads(activity, accountId, document, null, resourcesProvider)
+            desu.inugram.helpers.media.StickerSaveHelper.show(activity, accountId, document, null, resourcesProvider)
         }
         return true
     }
