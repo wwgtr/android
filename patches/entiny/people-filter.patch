@@ -1,0 +1,52 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java
+index 0972a96..03aa2bd 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatUsersActivity.java
+@@ -693,6 +693,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
+         if (selectType != SELECT_TYPE_MEMBERS || type == TYPE_USERS || type == TYPE_BANNED || type == TYPE_KICKED) {
+             searchListViewAdapter = new SearchAdapter(context);
+             SimpleActionBarMenu menu = simpleActionBar.createMenu();
++            if (type == TYPE_USERS || type == TYPE_ADMIN || type == TYPE_BANNED || type == TYPE_KICKED) desu.inugram.helpers.chat.PeopleFilter.addMenu(this, menu, this::inu_refreshPeople);
+             searchItem = menu.addItem(search_button, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+                 @Override
+                 public void onSearchExpand() {
+@@ -2489,6 +2490,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
+                 }
+             }
+ 
++            desu.inugram.helpers.chat.PeopleFilter.onLoaded(this, participants, contacts, bots);
+             updateRows();
+             if (listViewAdapter != null) {
+                 listViewAdapter.notifyDataSetChanged();
+@@ -2548,6 +2550,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
+                     }
+                 }
+             }
++            desu.inugram.helpers.chat.PeopleFilter.onLoaded(this, participants, contacts, bots);
+             if (listViewAdapter != null) {
+                 listViewAdapter.notifyDataSetChanged();
+             }
+@@ -2653,6 +2656,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
+                         FileLog.e(e);
+                     }
+                 }
++                desu.inugram.helpers.chat.PeopleFilter.onLoaded(this, participants, contacts, bots);
+                 if (type != TYPE_USERS || delayResults <= 0) {
+                     showItemsAnimated(listViewAdapter != null ? listViewAdapter.getItemCount() : 0);
+                     loadingUsers = false;
+@@ -2689,6 +2693,15 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
+         }
+     }
+ 
++    @SuppressWarnings("unchecked")
++    public void inu_refreshPeople() {
++        desu.inugram.helpers.chat.PeopleFilter.reapply(this, new ArrayList[]{participants, contacts, bots}, new LongSparseArray[]{participantsMap, contactsMap, botsMap});
++        updateRows();
++        if (listViewAdapter != null) {
++            listViewAdapter.notifyDataSetChanged();
++        }
++    }
++
+     private void sortUsers(ArrayList<TLObject> objects) {
+         int currentTime = getConnectionsManager().getCurrentTime();
+         Collections.sort(objects, (lhs, rhs) -> {

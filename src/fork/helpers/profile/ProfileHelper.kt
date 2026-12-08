@@ -76,6 +76,7 @@ object ProfileHelper {
     const val ACTION_EXPORT_CHAT = 513
     const val ACTION_EDIT_LOCAL_NAME = 514
     const val ACTION_SHOW_CONTACT_CHANGES = 515
+    const val ACTION_SORT_MEMBERS = 516
     const val ACTION_DEBUG_CLEAR_CACHE = 599
 
     private const val GRADIENT_FADE_DARK = 0x80000000.toInt()
@@ -206,6 +207,27 @@ object ProfileHelper {
         }
     }
 
+    // entiny: subscriber lists of channels are open to admins only, groups list members to everyone unless hidden
+    private fun canListMembers(account: Int, chatId: Long): Boolean {
+        val chat = MessagesController.getInstance(account).getChat(chatId) ?: return false
+        if (!org.telegram.messenger.ChatObject.isChannel(chat)) return true
+        if (org.telegram.messenger.ChatObject.isChannelAndNotMegaGroup(chat)) return org.telegram.messenger.ChatObject.hasAdminRights(chat)
+        val full = MessagesController.getInstance(account).getChatFull(chatId)
+        return full?.participants_hidden != true || org.telegram.messenger.ChatObject.hasAdminRights(chat)
+    }
+
+    private fun openSortedMembers(fragment: org.telegram.ui.ActionBar.BaseFragment, account: Int, chatId: Long) {
+        val args = android.os.Bundle().apply {
+            putLong("chat_id", chatId)
+            putInt("type", org.telegram.ui.ChatUsersActivity.TYPE_USERS)
+        }
+        val list = org.telegram.ui.ChatUsersActivity(args)
+        list.setInfo(MessagesController.getInstance(account).getChatFull(chatId))
+        if (fragment.presentFragment(list)) {
+            AndroidUtilities.runOnUIThread({ desu.inugram.helpers.chat.PeopleFilter.showSheet(list) { list.inu_refreshPeople() } }, 450)
+        }
+    }
+
     @JvmStatic
     fun shouldShowIdRow(): Boolean {
         return InuConfig.PROFILE_ID_MODE.value != InuConfig.ProfileIdModeItem.OFF
@@ -304,6 +326,13 @@ object ProfileHelper {
                 ACTION_EXPORT_CHAT,
                 R.drawable.msg_share_solar,
                 LocaleController.getString(R.string.InuChatExport),
+            )
+        }
+        if (dialogId < 0 && canListMembers(currentAccount, -dialogId)) {
+            otherItem.addSubItem(
+                ACTION_SORT_MEMBERS,
+                R.drawable.menu_tag_filter,
+                LocaleController.getString(R.string.InuPeopleTitle),
             )
         }
         if (isSelf) {
@@ -457,6 +486,10 @@ object ProfileHelper {
             ACTION_DELETE_MY_MESSAGES -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
                 desu.inugram.helpers.chat.SelfMessageWipeHelper.confirmAndDelete(fragment, currentAccount, dialogId)
+            }
+            ACTION_SORT_MEMBERS -> {
+                val fragment = LaunchActivity.getLastFragment() ?: return true
+                openSortedMembers(fragment, currentAccount, -dialogId)
             }
             ACTION_EXPORT_CHAT -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true

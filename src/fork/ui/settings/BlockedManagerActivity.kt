@@ -21,11 +21,9 @@ import java.util.Locale
 
 // entiny: the blocked list loaded whole, searchable by name, username or id, filtered by kind, with one, all or range selection and a paced unblock
 class BlockedManagerActivity : SettingsPageActivity() {
-    private enum class Filter(val title: Int) { ALL(R.string.InuMembersAll), BOTS(R.string.InuMembersBots), DELETED(R.string.InuMembersDeleted), PREMIUM(R.string.InuMembersPremium), NO_USERNAME(R.string.InuMembersNoUsername) }
 
     private val users = ArrayList<TLRPC.User>()
     private val selected = LinkedHashSet<Long>()
-    private var filter = Filter.ALL
     private var query = ""
     private var loading = true
     private var rangeMode = false
@@ -74,15 +72,8 @@ class BlockedManagerActivity : SettingsPageActivity() {
 
     private fun visible(): List<TLRPC.User> {
         val q = query.trim().lowercase(Locale.getDefault()).removePrefix("@")
-        return users.filter { u ->
-            val kind = when (filter) {
-                Filter.ALL -> true
-                Filter.BOTS -> u.bot
-                Filter.DELETED -> u.deleted
-                Filter.PREMIUM -> u.premium
-                Filter.NO_USERNAME -> UserObject.getPublicUsername(u).isNullOrEmpty()
-            }
-            kind && (q.isEmpty() || UserObject.getUserName(u).lowercase(Locale.getDefault()).contains(q) ||
+        return desu.inugram.helpers.chat.PeopleFilter.select(this, users).filter { u ->
+            (q.isEmpty() || UserObject.getUserName(u).lowercase(Locale.getDefault()).contains(q) ||
                 UserObject.getPublicUsername(u)?.lowercase(Locale.getDefault())?.contains(q) == true || u.id.toString().contains(q))
         }
     }
@@ -90,7 +81,7 @@ class BlockedManagerActivity : SettingsPageActivity() {
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val list = visible()
         items.add(UItem.asButton(B_SEARCH, R.drawable.msg_search, LocaleController.getString(R.string.InuBlockedSearch), query.ifEmpty { "—" }))
-        items.add(UItem.asButton(B_FILTER, R.drawable.msg_filled_menu_users, LocaleController.getString(R.string.InuMembersFilter), LocaleController.getString(filter.title)))
+        items.add(UItem.asButton(B_FILTER, R.drawable.msg_filled_menu_users, LocaleController.getString(R.string.InuMembersFilter), desu.inugram.helpers.chat.PeopleFilter.label(this) ?: LocaleController.getString(R.string.InuMembersAll)))
         items.add(UItem.asShadow(
             if (loading) LocaleController.formatString(R.string.InuMembersLoading, users.size)
             else LocaleController.formatString(R.string.InuMembersCount, list.size, users.size, selected.size),
@@ -116,16 +107,7 @@ class BlockedManagerActivity : SettingsPageActivity() {
                 listView.adapter.update(true)
                 true
             }
-            B_FILTER -> {
-                val context = parentActivity ?: return
-                AlertDialog.Builder(context)
-                    .setTitle(LocaleController.getString(R.string.InuMembersFilter))
-                    .setItems(Filter.values().map { LocaleController.getString(it.title) as CharSequence }.toTypedArray()) { _, which ->
-                        filter = Filter.values()[which]
-                        listView.adapter.update(true)
-                    }
-                    .show()
-            }
+            B_FILTER -> desu.inugram.helpers.chat.PeopleFilter.showSheet(this) { listView.adapter.update(true) }
             B_SELECT_ALL -> { list.forEach { selected.add(it.id) }; listView.adapter.update(true) }
             B_CLEAR -> { selected.clear(); rangeStart = -1; listView.adapter.update(true) }
             B_RANGE -> { rangeMode = !rangeMode; rangeStart = -1; listView.adapter.update(true) }

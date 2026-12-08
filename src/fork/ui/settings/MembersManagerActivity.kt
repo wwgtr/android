@@ -20,13 +20,10 @@ import org.telegram.ui.ProfileActivity
 
 // entiny: a member manager for groups: the whole list is paged in, filtered by kind, selected one by one, all at once or as a range, then removed, moved to another group or copied as ids
 class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() {
-    private enum class Filter(val title: Int) { ALL(R.string.InuMembersAll), ADMINS(R.string.InuMembersAdmins), BOTS(R.string.InuMembersBots), DELETED(R.string.InuMembersDeleted), MUTUAL(R.string.InuMembersMutual), PREMIUM(R.string.InuMembersPremium), NO_USERNAME(R.string.InuMembersNoUsername) }
-
-    private class Member(val user: TLRPC.User, val admin: Boolean)
+    private class Member(val user: TLRPC.User, val admin: Boolean, val participant: org.telegram.tgnet.TLObject)
 
     private val members = ArrayList<Member>()
     private val selected = LinkedHashSet<Long>()
-    private var filter = Filter.ALL
     private var loading = true
     private var rangeStart = -1
     private var rangeMode = false
@@ -47,7 +44,7 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
         if (!ChatObject.isChannel(chat)) {
             val full = controller.getChatFull(chatId)
             full?.participants?.participants?.forEach { p ->
-                controller.getUser(p.user_id)?.let { members.add(Member(it, p is TLRPC.TL_chatParticipantAdmin || p is TLRPC.TL_chatParticipantCreator)) }
+                controller.getUser(p.user_id)?.let { members.add(Member(it, p is TLRPC.TL_chatParticipantAdmin || p is TLRPC.TL_chatParticipantCreator, p)) }
             }
             loading = false
             return
@@ -74,7 +71,7 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
                         val uid = MessageObjectPeer.userId(p) ?: continue
                         val user = users[uid] ?: continue
                         if (members.none { it.user.id == uid }) {
-                            members.add(Member(user, p is TLRPC.TL_channelParticipantAdmin || p is TLRPC.TL_channelParticipantCreator))
+                            members.add(Member(user, p is TLRPC.TL_channelParticipantAdmin || p is TLRPC.TL_channelParticipantCreator, p))
                         }
                     }
                     if (res.participants.size < 200 || offset + 200 >= 10_000 || isFinished) {
@@ -90,22 +87,15 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
         page(0)
     }
 
-    private fun visible(): List<Member> = members.filter {
-        val u = it.user
-        when (filter) {
-            Filter.ALL -> true
-            Filter.ADMINS -> it.admin
-            Filter.BOTS -> u.bot
-            Filter.DELETED -> u.deleted
-            Filter.MUTUAL -> u.mutual_contact
-            Filter.PREMIUM -> u.premium
-            Filter.NO_USERNAME -> UserObject.getPublicUsername(u).isNullOrEmpty()
-        }
+    // entiny: the shared people sort and filter, the same choices as in the stock member lists
+    private fun visible(): List<Member> {
+        val byParticipant = members.associateBy { it.participant }
+        return desu.inugram.helpers.chat.PeopleFilter.select(this, members.map { it.participant }).mapNotNull { byParticipant[it] }
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
         val list = visible()
-        items.add(UItem.asButton(B_FILTER, R.drawable.msg_filled_menu_users, LocaleController.getString(R.string.InuMembersFilter), LocaleController.getString(filter.title)))
+        items.add(UItem.asButton(B_FILTER, R.drawable.msg_filled_menu_users, LocaleController.getString(R.string.InuMembersFilter), desu.inugram.helpers.chat.PeopleFilter.label(this) ?: LocaleController.getString(R.string.InuMembersAll)))
         items.add(UItem.asShadow(
             if (loading) LocaleController.formatString(R.string.InuMembersLoading, members.size)
             else LocaleController.formatString(R.string.InuMembersCount, list.size, members.size, selected.size),
@@ -131,16 +121,9 @@ class MembersManagerActivity(private val chatId: Long) : SettingsPageActivity() 
         if (busy) return
         val list = visible()
         when (item.id) {
-            B_FILTER -> {
-                val context = parentActivity ?: return
-                AlertDialog.Builder(context)
-                    .setTitle(LocaleController.getString(R.string.InuMembersFilter))
-                    .setItems(Filter.values().map { LocaleController.getString(it.title) as CharSequence }.toTypedArray()) { _, which ->
-                        filter = Filter.values()[which]
-                        rangeStart = -1
-                        listView.adapter.update(true)
-                    }
-                    .show()
+            B_FILTER -> desu.inugram.helpers.chat.PeopleFilter.showSheet(this) {
+                rangeStart = -1
+                listView.adapter.update(true)
             }
             B_SELECT_ALL -> { list.forEach { selected.add(it.user.id) }; listView.adapter.update(true) }
             B_CLEAR -> { selected.clear(); rangeStart = -1; listView.adapter.update(true) }
