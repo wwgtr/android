@@ -193,14 +193,6 @@ object Schemas {
             toggle(InuConfig.CHAT_EXPORT, R.string.InuChatExport, R.string.InuChatExportInfo, experimental = true)
         }
         section(R.string.InuFormatting) {
-            choice(
-                InuConfig.CLOCK_FORMAT, R.string.InuClockFormat,
-                listOf(R.string.InuClockFormatSystem, R.string.InuClockFormat12Hour, R.string.InuClockFormat24Hour),
-            ) { page ->
-                InuHooks.syncClockFormat()
-                page.refresh()
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface)
-            }
             toggle(
                 InuConfig.ZALGO_FILTER, R.string.InuZalgoFilter, R.string.InuZalgoFilterInfo,
                 onChange = { _, _ -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) },
@@ -353,18 +345,6 @@ object Schemas {
             toggle(InuConfig.HIDE_REACTIONS_SET, R.string.InuHideReactionsSet, R.string.InuHideReactionsSetInfo)
             toggle(InuConfig.HIDE_REACTIONS_BADGES, R.string.InuHideReactionsBadges, R.string.InuHideReactionsBadgesInfo)
             toggle(InuConfig.CONFIRM_REACTION_NON_MEMBER, R.string.InuConfirmReactionNonMember, R.string.InuConfirmReactionNonMemberInfo)
-        }
-        section(R.string.InuSpoilers) {
-            choice(
-                InuConfig.TEXT_SPOILER_MODE, R.string.InuTextSpoilerMode,
-                listOf(R.string.InuTextSpoilerModeDefault, R.string.InuTextSpoilerModeSimple, R.string.InuTextSpoilerModeEpstein),
-                visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
-            )
-            choice(
-                InuConfig.MEDIA_SPOILER_MODE, R.string.InuMediaSpoilerMode,
-                listOf(R.string.InuMediaSpoilerModeTelegram, R.string.InuMediaSpoilerModePill, R.string.InuMediaSpoilerModeCircle),
-                visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
-            )
         }
         section(R.string.InuNewFromUpstream) {
             toggle(InuConfig.REACTION_BAR_BELOW, R.string.InuReactionBarBelow, R.string.InuReactionBarBelowInfo)

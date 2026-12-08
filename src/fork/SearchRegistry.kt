@@ -141,8 +141,10 @@ object SearchRegistry {
         buildMap {
             for (page in pages) {
                 fun add(slug: String, target: Target) {
-                    require(slug.isNotBlank()) { "SearchRegistry: empty slug for '${page.slug}'" }
-                    require(put(slug, target) == null) { "SearchRegistry: duplicate slug '$slug'" }
+                    // entiny: a duplicate keeps the first page and is logged; throwing here took the whole settings screen down after merges
+                    if (slug.isBlank()) { org.telegram.messenger.FileLog.e("SearchRegistry: empty slug for '${page.slug}'"); return }
+                    if (containsKey(slug)) { org.telegram.messenger.FileLog.e("SearchRegistry: duplicate slug '$slug' in '${page.slug}'"); return }
+                    put(slug, target)
                 }
                 add(page.slug, Target(page, null))
                 for (alias in page.aliases) add(alias, Target(page, null))
