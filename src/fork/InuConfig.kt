@@ -1707,6 +1707,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val DIALOG_AVATAR_OPENS_PROFILE = BoolItem("dialog_avatar_opens_profile", false)
+    @JvmField
     val DIALOG_AVATAR_OPENS_PHOTO = BoolItem("dialog_avatar_opens_photo", true)
 
     @JvmField
