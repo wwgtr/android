@@ -275,7 +275,10 @@ type masqueConn struct {
 
 func (c *masqueConn) Read(b []byte) (int, error) {
 	n, err := c.stream.Read(b)
-	c.proxy.rx.Add(int64(n))
+	if n > 0 {
+		c.proxy.rx.Add(int64(n))
+		c.proxy.lastOk.Store(time.Now().Unix())
+	}
 	return n, err
 }
 

@@ -18,7 +18,7 @@ MOBILE=v0.0.0-20261202152028-1141fba19917
 WIREGUARD=v0.0.0-20260522210424-ecfc5a8d5446
 GVISOR=v0.0.0-20260616165937-8e4bc62602eb
 QUIC=v0.60.0
-CRYPTO=v0.53.0
+CRYPTO=v0.59.0
 AMNEZIA=v0.2.19
 
 fail() {
@@ -52,7 +52,7 @@ strip_gvisor_tests() {
   chmod -R u+w "$cache" && find "$cache" -name '*_test.go' -delete
 }
 
-# entiny: tidy drops x/mobile because no source imports it, so bind is recorded as a tool after every tidy
+# entiny: tidy drops x/mobile because no source imports it, so bind is recorded as a tool before tidy; tidy sees every build tag, so amneziawg is always required
 prepare() {
   rm -f go.sum
   printf 'module inuwarp\n\ngo %s\n' "$GO_MIN" > go.mod
@@ -61,28 +61,27 @@ prepare() {
     -require="golang.zx2c4.com/wireguard@${WIREGUARD}" \
     -require="gvisor.dev/gvisor@${GVISOR}" \
     -require="github.com/quic-go/quic-go@${QUIC}" \
-    -require="golang.org/x/crypto@${CRYPTO}" || return 1
-  if [ "$1" = awg ]; then
-    go mod edit -require="github.com/amnezia-vpn/amneziawg-go@${AMNEZIA}" || return 1
-  fi
+    -require="golang.org/x/crypto@${CRYPTO}" \
+    -require="github.com/amnezia-vpn/amneziawg-go@${AMNEZIA}" || return 1
+  go get -tool "golang.org/x/mobile/cmd/gobind@${MOBILE}" || return 1
   go mod download all || true
   strip_gvisor_tests
-  GOFLAGS="-tags=$1" go mod tidy -e || return 1
-  go get -tool "golang.org/x/mobile/cmd/gobind@${MOBILE}" || return 1
-  go mod download || return 1
+  go mod tidy || return 1
+  go mod download all || true
   strip_gvisor_tests
-  go list -m golang.zx2c4.com/wireguard gvisor.dev/gvisor github.com/quic-go/quic-go github.com/amnezia-vpn/amneziawg-go 2>/dev/null
+  go list -m golang.zx2c4.com/wireguard gvisor.dev/gvisor github.com/quic-go/quic-go github.com/amnezia-vpn/amneziawg-go golang.org/x/crypto golang.org/x/net
 }
 
+if ! prepare; then fail; fi
 gomobile init || fail
 built=0
-if prepare awg && GOFLAGS=-tags=awg go vet . && gomobile bind -tags awg -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
+if go vet -tags awg . && gomobile bind -tags awg -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
   built=1
   echo "warp: built with amneziawg"
 fi
 if [ "$built" = 0 ]; then
   echo "::warning::amneziawg build failed, trying plain wireguard (no obfuscation)"
-  if prepare plain && go vet . && gomobile bind -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
+  if go vet . && gomobile bind -target="$TARGET" -androidapi 21 -ldflags "-s -w" -o "$OUT/inuwarp.aar" .; then
     built=1
     echo "warp: built with plain wireguard"
   fi
