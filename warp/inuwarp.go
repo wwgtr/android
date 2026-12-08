@@ -72,6 +72,47 @@ func b64hex(value string) (string, error) {
 // jc above zero sends that many junk packets before each handshake, which hides the handshake from simple filters.
 // Returns the port the proxy listens on.
 func Start(privateKey, peerKey, addressV4, addressV6, endpoint string, port int, user, pass string, jc int) (int, error) {
+	return StartEx(privateKey, peerKey, addressV4, addressV6, endpoint, port, user, pass, junkSpec(jc), 1280)
+}
+
+func junkSpec(jc int) string {
+	if jc <= 0 {
+		return ""
+	}
+	return fmt.Sprintf("jc=%d\njmin=40\njmax=70\n", jc)
+}
+
+// obfLines keeps only the amneziawg keys that a stock wireguard server tolerates: junk before the handshake and the
+// i1..i5 signature packets. Anything else would change the handshake itself and cloudflare would drop it.
+func obfLines(spec string) string {
+	if !obfuscationSupported {
+		return ""
+	}
+	var b strings.Builder
+	for _, line := range strings.Split(spec, "\n") {
+		line = strings.TrimSpace(line)
+		k, _, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		switch k {
+		case "jc", "jmin", "jmax", "i1", "i2", "i3", "i4", "i5":
+			b.WriteString(line)
+			b.WriteByte('\n')
+		}
+	}
+	return b.String()
+}
+
+func clampMtu(mtu int) int {
+	if mtu < 1000 || mtu > 1420 {
+		return 1280
+	}
+	return mtu
+}
+
+// StartEx is Start with a raw obfuscation spec ("jc=4\njmin=..\ni1=<b 0x..>") and an mtu.
+func StartEx(privateKey, peerKey, addressV4, addressV6, endpoint string, port int, user, pass, obf string, mtu int) (int, error) {
 	Stop()
 	priv, err := b64hex(privateKey)
 	if err != nil {
@@ -101,12 +142,10 @@ func Start(privateKey, peerKey, addressV4, addressV6, endpoint string, port int,
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "private_key=%s\n", priv)
-	if jc > 0 && obfuscationSupported {
-		fmt.Fprintf(&b, "jc=%d\njmin=40\njmax=70\n", jc)
-	}
+	b.WriteString(obfLines(obf))
 	fmt.Fprintf(&b, "public_key=%s\nendpoint=%s\npersistent_keepalive_interval=20\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\n", peer, endpoint)
 
-	dial, closeDevice, ipcGet, err := startDevice(addrs, 1280, b.String())
+	dial, closeDevice, ipcGet, err := startDevice(addrs, clampMtu(mtu), b.String())
 	if err != nil {
 		return 0, err
 	}
@@ -424,6 +463,11 @@ func SpeedTest(size int, timeoutMs int) (string, error) {
 // Probe brings up a short-lived device per endpoint at the same time and returns "endpoint|ms" for those that
 // complete a handshake, fastest first, separated by ";". The running tunnel is not touched.
 func Probe(privateKey, peerKey, addressV4, addressV6, endpoints string, timeoutMs int, jc int) string {
+	return ProbeEx(privateKey, peerKey, addressV4, addressV6, endpoints, timeoutMs, junkSpec(jc), 1280)
+}
+
+// ProbeEx is Probe with a raw obfuscation spec and an mtu.
+func ProbeEx(privateKey, peerKey, addressV4, addressV6, endpoints string, timeoutMs int, obf string, mtu int) string {
 	priv, err := b64hex(privateKey)
 	if err != nil {
 		return ""
@@ -467,12 +511,10 @@ func Probe(privateKey, peerKey, addressV4, addressV6, endpoints string, timeoutM
 			defer func() { <-limit }()
 			var b strings.Builder
 			fmt.Fprintf(&b, "private_key=%s\n", priv)
-			if jc > 0 && obfuscationSupported {
-				fmt.Fprintf(&b, "jc=%d\njmin=40\njmax=70\n", jc)
-			}
+			b.WriteString(obfLines(obf))
 			fmt.Fprintf(&b, "public_key=%s\nendpoint=%s\npersistent_keepalive_interval=1\nallowed_ip=0.0.0.0/0\nallowed_ip=::/0\n", peer, ep)
 			begin := time.Now()
-			_, closeDevice, ipcGet, err := startDevice(addrs, 1280, b.String())
+			_, closeDevice, ipcGet, err := startDevice(addrs, clampMtu(mtu), b.String())
 			if err != nil {
 				return
 			}
