@@ -1,7 +1,6 @@
 package desu.inugram.helpers.uploader
 
 import desu.inugram.ui.settings.UploaderActivity
-import desu.inugram.ui.settings.UploaderComposeActivity
 import desu.inugram.ui.showInputDialog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
@@ -16,14 +15,16 @@ object UploaderPrompt {
             fragment.presentFragment(UploaderActivity())
             return
         }
-        if (!prefill.isNullOrBlank()) {
-            fragment.presentFragment(UploaderComposeActivity(prefill.trim(), target, targetTitle))
+        // entiny: a link handed in, or one sitting in the clipboard, goes straight to the quick sheet; only without either is it asked for
+        val link = prefill?.takeIf { it.isNotBlank() } ?: fragment.parentActivity?.let { UploaderQuickSheet.clipboardLink(it) }
+        if (link != null) {
+            UploaderQuickSheet.show(fragment, link.trim(), target, targetTitle)
             return
         }
         showInputDialog(fragment, LocaleController.getString(R.string.InuUploaderFromLink), "https://…") { text ->
             val url = text.trim()
             if (!url.startsWith("http://") && !url.startsWith("https://")) return@showInputDialog false
-            fragment.presentFragment(UploaderComposeActivity(url, target, targetTitle))
+            UploaderQuickSheet.show(fragment, url, target, targetTitle)
             true
         }
     }
