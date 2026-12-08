@@ -272,7 +272,11 @@ object WarpHelper {
     // entiny: a masque key replaces the wireguard key of its device, so masque gets a device of its own
     private fun hasMasque(): Boolean = prefs.getString("m_priv", null) != null && prefs.getString("m_peer", null) != null
 
+    @Volatile private var masqueRegFailedAt = 0L
+
     private fun registerMasque(): Boolean {
+        // entiny: the watchdog retries every few seconds; a failed masque sign-up waits ten minutes so the api is not hammered
+        if (System.currentTimeMillis() - masqueRegFailedAt < 10 * 60_000L) return false
         status = Status.REGISTERING
         notifyUi()
         return try {
@@ -296,6 +300,7 @@ object WarpHelper {
         } catch (e: Throwable) {
             FileLog.e(e)
             lastError = "masque " + (e.message?.take(40) ?: e.javaClass.simpleName)
+            masqueRegFailedAt = System.currentTimeMillis()
             false
         }
     }
@@ -467,7 +472,7 @@ object WarpHelper {
         val mode = InuConfig.WARP_MODE.value
         val wg = when (mode) {
             1 -> listOf(PROFILE_PLAIN)
-            2 -> if (awg) listOf(PROFILE_QUIC, PROFILE_JUNK, PROFILE_DNS) else emptyList()
+            2 -> if (awg) listOf(PROFILE_QUIC, PROFILE_JUNK, PROFILE_DNS) else listOf(PROFILE_PLAIN)
             3 -> emptyList()
             else -> if (awg) listOf(PROFILE_PLAIN, PROFILE_QUIC, PROFILE_JUNK, PROFILE_DNS) else listOf(PROFILE_PLAIN)
         }
