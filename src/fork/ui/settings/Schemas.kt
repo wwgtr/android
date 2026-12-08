@@ -139,6 +139,7 @@ object Schemas {
             toggle(InuConfig.FORWARD_PRO_SEARCH, R.string.InuForwardProSearch)
         }
         section(R.string.InuForwardProControls) {
+            toggle(InuConfig.FORWARD_PRO_SEND_BUTTONS, R.string.InuForwardProSendButtons)
             toggle(InuConfig.FORWARD_PRO_EDIT, R.string.InuForwardProEdit)
             toggle(InuConfig.FORWARD_PRO_SENDER, R.string.InuForwardProSender)
             toggle(InuConfig.FORWARD_PRO_CAPTION, R.string.InuForwardProCaption)
@@ -191,6 +192,11 @@ object Schemas {
                 )
             }
             toggle(InuConfig.CHAT_EXPORT, R.string.InuChatExport, R.string.InuChatExportInfo, experimental = true)
+        }
+        section(R.string.InuSpellSection) {
+            toggle(InuConfig.ARABIC_SPELL, R.string.InuSpellLive, R.string.InuSpellLiveInfo)
+            toggle(InuConfig.ARABIC_SPELL_SYSTEM, R.string.InuSpellSystem, R.string.InuSpellSystemInfo)
+            toggle(InuConfig.ARABIC_SPELL_AUTOFIX, R.string.InuSpellAutofix, R.string.InuSpellAutofixInfo)
         }
         section(R.string.InuFormatting) {
             toggle(
@@ -815,6 +821,7 @@ object Schemas {
                 click = { page, _ -> DialogsSettingsHelper.showCommunityDisplayMode(page) },
             )
             toggle(InuConfig.LINKED_CHATS, R.string.InuLinkedChats, R.string.InuLinkedChatsInfo, experimental = true, onChange = { page, _ -> page.rebuildAll() })
+            toggle(InuConfig.DIALOG_AVATAR_OPENS_PHOTO, R.string.InuDialogAvatarOpensPhoto, R.string.InuDialogAvatarOpensPhotoInfo)
             toggle(InuConfig.DIALOG_AVATAR_OPENS_PROFILE, R.string.InuDialogAvatarOpensProfile, R.string.InuDialogAvatarOpensProfileInfo)
             custom(
                 "always-show-downloads", R.string.InuAlwaysShowDownloads,

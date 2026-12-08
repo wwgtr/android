@@ -206,6 +206,7 @@ object ChatHelper {
     const val OPTION_LANGUAGE = 550
     const val OPTION_UPLOAD_LINK = 552
     const val OPTION_CLEAN_METADATA = 553
+    const val OPTION_TGS_PACK = 560
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -633,6 +634,12 @@ object ChatHelper {
         if (InuConfig.SVG_TO_TGS.value && !noforwards && desu.inugram.helpers.media.SvgToTgs.isSvgMessage(selectedObject)) {
             items.add(LocaleController.getString(R.string.InuSvgToTgs))
             options.add(OPTION_SVG_TGS)
+            icons.add(R.drawable.msg_sticker)
+        }
+
+        if (desu.inugram.helpers.media.TgsPackHelper.canAdd(selectedObject)) {
+            items.add(LocaleController.getString(R.string.InuTgsAddToPack))
+            options.add(OPTION_TGS_PACK)
             icons.add(R.drawable.msg_sticker)
         }
 
@@ -1278,6 +1285,8 @@ object ChatHelper {
             OPTION_ROUND_VIDEO -> desu.inugram.helpers.media.RoundVideoMaker.start(activity, selectedObject)
 
             OPTION_SVG_TGS -> desu.inugram.helpers.media.SvgToTgs.sendFromMessage(activity, selectedObject)
+
+            OPTION_TGS_PACK -> desu.inugram.helpers.media.TgsPackHelper.start(activity, selectedObject)
 
             OPTION_LINKS -> desu.inugram.helpers.chat.MessageTools.showLinks(activity, selectedObject)
 

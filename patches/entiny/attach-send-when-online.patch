@@ -1,0 +1,27 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+index ce0f6463..f7c7d666 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAttachAlert.java
+@@ -3959,6 +3959,22 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
+                     }, resourcesProvider));
+                 });
+             }
++            if (editingMessageObject == null && !self && user != null && !user.bot && dialogId > 0 && ((chatActivity != null && chatActivity.canScheduleMessage()) || currentAttachLayout.canScheduleMessages())) {
++                options.add(R.drawable.msg_online, getString(R.string.SendWhenOnline), () -> {
++                    final long effectId = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0;
++                    writeButton.setEffect(ChatAttachAlert.this.effectId = effectId);
++                    boolean shownDialog = false;
++                    if (currentAttachLayout == photoLayout || currentAttachLayout == photoPreviewLayout) {
++                        shownDialog = sendPressed(true, 0x7FFFFFFE, 0, effectId, isCaptionAbove());
++                    } else if (!currentAttachLayout.sendSelectedItems(true, 0x7FFFFFFE, 0, effectId, isCaptionAbove())) {
++                        dismiss();
++                    }
++                    if (messageSendPreview != null) {
++                        messageSendPreview.dismiss(!shownDialog);
++                        messageSendPreview = null;
++                    }
++                });
++            }
+             if ((currentAttachLayout == photoLayout || currentAttachLayout == photoPreviewLayout) && currentAttachLayout.getSelectedItemsCount() == 1 && chatActivity != null && ChatObject.isMonoForum(chatActivity.getCurrentChat())) {
+                 final ChatActivity finalChatActivity = chatActivity;
+                 final long finalDialogId1 = dialogId;

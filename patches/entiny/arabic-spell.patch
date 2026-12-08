@@ -1,0 +1,20 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index f5065958..d7dcc0c8 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -8422,6 +8422,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         @Override
+         protected void onSelectionChanged(int selStart, int selEnd) {
+             super.onSelectionChanged(selStart, selEnd);
++            desu.inugram.helpers.chat.ArabicSpellHelper.onSelection(this, selStart, selEnd);
+             if (delegate != null) {
+                 delegate.onTextSelectionChanged(selStart, selEnd);
+             }
+@@ -12193,6 +12194,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         CharSequence inu_field = getFieldText();
+         CharSequence inu_quick = desu.inugram.helpers.chat.QuickReplyHelper.expandShortcut(currentAccount, dialog_id, inu_field);
+         if (inu_quick != inu_field) setFieldText(inu_quick);
++        desu.inugram.helpers.chat.ArabicSpellHelper.beforeSend(messageEditText);
+         final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
+ 
+         final Runnable send = () -> {

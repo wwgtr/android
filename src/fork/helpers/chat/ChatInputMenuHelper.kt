@@ -140,6 +140,13 @@ object ChatInputMenuHelper {
 
     @JvmStatic
     fun addPreviewTranslateItem(enterView: ChatActivityEnterView, options: ItemOptions) {
+        val fragment = enterView.parentFragment
+        val edit = enterView.editField
+        if (fragment != null && edit != null && ArabicSpellHelper.canProofread(edit)) {
+            options.add(R.drawable.msg_edit, LocaleController.getString(R.string.InuSpellProofread)) {
+                ArabicSpellHelper.proofread(fragment, edit)
+            }
+        }
         if (!InuConfig.TRANSLATE_IN_SEND_PREVIEW.value) return
         if (TextUtils.isEmpty(enterView.fieldText)) return
         val toLang = TranslateHelper.outgoingTargetLanguage().ifEmpty {
@@ -176,6 +183,13 @@ object ChatInputMenuHelper {
             translateText(enterView, toLang)
         }
 
+        enterView.editField?.let { edit ->
+            if (ArabicSpellHelper.canProofread(edit)) {
+                options.add(R.drawable.msg_edit, LocaleController.getString(R.string.InuSpellProofread)) {
+                    ArabicSpellHelper.proofread(fragment, edit)
+                }
+            }
+        }
         options.add(R.drawable.msg_edit, LocaleController.getString(R.string.InuReplaceText)) {
             showReplaceDialog(enterView)
         }

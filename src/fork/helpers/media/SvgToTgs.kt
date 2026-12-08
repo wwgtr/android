@@ -48,6 +48,15 @@ object SvgToTgs {
     // entiny: an svg sent to the stickers bot is turned into a .tgs on its way out; elsewhere the message menu converts on request
     @JvmStatic
     fun onSend(path: String?, mime: String?, dialogId: Long): String? {
+        if (path != null && TgsFixer.isTgs(path, mime)) {
+            // entiny: a .tgs that telegram would mark as a bad sticker is repaired on its way out; if it cannot be repaired it goes as it is
+            return try {
+                TgsFixer.fix(File(path)).takeIf { it.changed }?.file?.absolutePath
+            } catch (e: Throwable) {
+                FileLog.e(e)
+                null
+            }
+        }
         if (path == null || !InuConfig.SVG_TO_TGS.value || dialogId != STICKERS_BOT) return null
         val isSvg = path.lowercase(Locale.US).endsWith(".svg") || mime?.contains("svg") == true
         if (!isSvg) return null

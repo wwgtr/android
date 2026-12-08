@@ -80,6 +80,7 @@ object ForwardProHelper {
     private enum class Category(val title: Int) {
         RECENT(R.string.InuForwardProRecent),
         PEOPLE(R.string.InuForwardProPeople),
+        CONTACTS(R.string.InuForwardProContacts),
         GROUPS(R.string.InuForwardProGroups),
         CHANNELS(R.string.InuForwardProChannels),
         BOTS(R.string.InuForwardProBots),
@@ -100,11 +101,12 @@ object ForwardProHelper {
         private var stripLinks = false
         private val controller get() = owner.messagesController
         private val canEdit = messages.any { editable(it) }
-        val headerHeight = if (
-            InuConfig.FORWARD_PRO_SENDER.value || InuConfig.FORWARD_PRO_CAPTION.value ||
+        private val showToggles = InuConfig.FORWARD_PRO_SENDER.value || InuConfig.FORWARD_PRO_CAPTION.value ||
             InuConfig.FORWARD_PRO_LINKS.value || InuConfig.FORWARD_PRO_SILENT.value ||
             InuConfig.FORWARD_PRO_EDIT.value && canEdit
-        ) 96 else 48
+        private val showSendRow = InuConfig.FORWARD_PRO_SEND_BUTTONS.value
+        val headerHeight = 48 + (if (showSendRow) SEND_ROW else 0) + (if (showToggles) 48 else 0)
+        private var refreshSender: (() -> Unit)? = null
 
         fun controls(alert: ShareAlert, refreshDialogs: Runnable): View {
             val context = alert.context
@@ -141,7 +143,8 @@ object ForwardProHelper {
                 tabViews[tab] = view
                 tabs.addView(view, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36))
             }
-            if (headerHeight == 48) return controls
+            if (showSendRow) controls.addView(sendRow(alert, accent, textColor, activeBackground), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, SEND_ROW))
+            if (!showToggles) return controls
             val buttons = row(context, controls)
             fun button(
                 visible: Boolean,
@@ -166,6 +169,11 @@ object ForwardProHelper {
                     imageTintList = ColorStateList.valueOf(if (isSelected) accent else textColor)
                     background = Theme.createCircleDrawable(dp(40f), if (isSelected) activeBackground else 0)
                 }
+                if (label == R.string.InuForwardProSender) refreshSender = {
+                    button.isSelected = active()
+                    button.imageTintList = ColorStateList.valueOf(if (button.isSelected) accent else textColor)
+                    button.background = Theme.createCircleDrawable(dp(40f), if (button.isSelected) activeBackground else 0)
+                }
                 buttons.addView(button, LayoutHelper.createLinear(48, 48))
             }
             button(InuConfig.FORWARD_PRO_SENDER.value, R.string.InuForwardProSender, R.drawable.msg_contact, { hideAuthor }) { hideAuthor = !hideAuthor }
@@ -174,6 +182,46 @@ object ForwardProHelper {
             button(InuConfig.FORWARD_PRO_LINKS.value, R.string.InuForwardProLinks, R.drawable.msg_link, { stripLinks }) { stripLinks = !stripLinks }
             button(InuConfig.FORWARD_PRO_SILENT.value, R.string.InuForwardProSilent, R.drawable.msg_mute, { silent }) { silent = !silent }
             return controls
+        }
+
+        // entiny: two ways to send in one tap: the content alone as if written here, or a normal forward that names where it came from
+        private fun sendRow(alert: ShareAlert, accent: Int, textColor: Int, activeBackground: Int): View {
+            val context = alert.context
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
+            }
+            fun pill(label: Int, icon: Int, hide: Boolean, filled: Boolean) = TextView(context).apply {
+                text = getString(label)
+                textSize = 14f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(if (filled) 0xffffffff.toInt() else accent)
+                typeface = AndroidUtilities.bold()
+                background = if (filled) Theme.createRoundRectDrawable(dp(20f), accent) else Theme.createRoundRectDrawable(dp(20f), activeBackground)
+                context.resources.getDrawable(icon, null)?.mutate()?.let { d ->
+                    d.setTint(if (filled) 0xffffffff.toInt() else accent)
+                    d.setBounds(0, 0, dp(18f), dp(18f))
+                    setCompoundDrawablesRelative(d, null, null, null)
+                    compoundDrawablePadding = dp(6f)
+                }
+                setPadding(dp(12f), 0, dp(12f), 0)
+                setOnClickListener {
+                    hideAuthor = hide
+                    refreshSender?.invoke()
+                    haptic(this)
+                    if (alert.inu_selectedCount() == 0) {
+                        Toast.makeText(context, getString(R.string.InuForwardProPickFirst), Toast.LENGTH_SHORT).show()
+                    } else {
+                        alert.inu_sendNow()
+                    }
+                }
+            }
+            row.addView(pill(R.string.InuForwardProAsText, R.drawable.msg_forward_noquote, true, false), LayoutHelper.createLinear(0, 40, 1f, 0, 0, 4, 0))
+            row.addView(pill(R.string.InuForwardProWithSource, R.drawable.msg_forward, false, true), LayoutHelper.createLinear(0, 40, 1f, 4, 0, 0, 0))
+            return row
         }
 
         private fun row(context: Context, controls: LinearLayout): LinearLayout {
@@ -193,6 +241,7 @@ object ForwardProHelper {
             when (category) {
                 Category.RECENT -> dialogs.sortByDescending { it.last_message_date }
                 Category.PEOPLE -> dialogs.retainAll { DialogObject.isUserDialog(it.id) && controller.getUser(it.id)?.bot == false }
+                Category.CONTACTS -> dialogs.retainAll { DialogObject.isUserDialog(it.id) && controller.getUser(it.id)?.let { u -> u.contact && !u.bot } == true }
                 Category.BOTS -> dialogs.retainAll { DialogObject.isUserDialog(it.id) && controller.getUser(it.id)?.bot == true }
                 Category.GROUPS -> dialogs.retainAll { DialogObject.isChatDialog(it.id) && controller.getChat(-it.id)?.let { chat -> !ChatObject.isChannel(chat) || chat.megagroup } == true }
                 Category.CHANNELS -> dialogs.retainAll { DialogObject.isChatDialog(it.id) && controller.getChat(-it.id)?.let { chat -> ChatObject.isChannel(chat) && !chat.megagroup } == true }
@@ -314,6 +363,8 @@ object ForwardProHelper {
             return null
         }
     }
+
+    private const val SEND_ROW = 52
 
     class Batch(val messages: ArrayList<MessageObject>, val copy: Boolean)
 

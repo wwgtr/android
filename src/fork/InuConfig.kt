@@ -690,7 +690,8 @@ object InuConfig {
     @JvmField
     val CHAT_REMEMBER_ALL_REPLIES = BoolItem("chat_remember_all_replies", true)
 
-    val FORWARD_PRO_ENABLED = BoolItem("forward_pro_enabled", false)
+    val FORWARD_PRO_ENABLED = BoolItem("forward_pro_enabled", true)
+    val FORWARD_PRO_SEND_BUTTONS = BoolItem("forward_pro_send_buttons", true)
     val FORWARD_PRO_MENU = BoolItem("forward_pro_menu", true)
     val FORWARD_PRO_SELECTION_BOTTOM = BoolItem("forward_pro_selection_bottom", true)
     val FORWARD_PRO_SELECTION_TOP = BoolItem("forward_pro_selection_top", true)
@@ -1706,6 +1707,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val DIALOG_AVATAR_OPENS_PROFILE = BoolItem("dialog_avatar_opens_profile", false)
+    val DIALOG_AVATAR_OPENS_PHOTO = BoolItem("dialog_avatar_opens_photo", true)
 
     @JvmField
     val ALWAYS_SHOW_DOWNLOADS = BoolItem("always_show_downloads", false)
@@ -2094,6 +2096,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val TRANSLATE_IN_SEND_PREVIEW = BoolItem("translate_in_send_preview", false)
+    val ARABIC_SPELL = BoolItem("arabic_spell", true)
+    val ARABIC_SPELL_SYSTEM = BoolItem("arabic_spell_system", true)
+    val ARABIC_SPELL_AUTOFIX = BoolItem("arabic_spell_autofix", false)
 
     @JvmField
     val TRANSLATE_PROVIDER = IntItem("translate_provider", 0)
@@ -2785,6 +2790,8 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val CALL_RECORDING_KEEP_DAYS = IntItem("call_recording_keep_days", 0)
+    val CALL_RECORDING_STEREO = BoolItem("call_recording_stereo", false)
+    val CALL_RECORDING_BITRATE = IntItem("call_recording_bitrate", 96_000)
 
     @JvmField
     val VOICE_VIDEO = BoolItem("voice_video", true)

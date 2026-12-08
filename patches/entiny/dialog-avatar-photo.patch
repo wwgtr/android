@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index d1e862f2..7f2a879f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -4622,6 +4622,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                             dialogCell.avatarImage.getImageX2(), dialogCell.avatarImage.getImageY2()
+                     );
+                     long dialogId = dialogCell.getDialogId();
++                    if (desu.inugram.InuConfig.DIALOG_AVATAR_OPENS_PHOTO.getValue() && AndroidUtilities.rectTmp.contains(x, y) && desu.inugram.helpers.dialogs.DialogAvatarPhoto.open(DialogsActivity.this, dialogCell)) {
++                        return;
++                    }
+                     if (desu.inugram.InuConfig.DIALOG_AVATAR_OPENS_PROFILE.getValue() && dialogId != 0 && !DialogObject.isEncryptedDialog(dialogId) && AndroidUtilities.rectTmp.contains(x, y)) {
+                         Bundle args = new Bundle();
+                         if (dialogId < 0) {

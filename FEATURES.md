@@ -402,6 +402,14 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE298 | people range selection | active | members and blocked managers fill between the first and last selected, between each pair, or invert the selection (2026-12-08) |
 | FE299 | warp keeps the connection | active | network switches rebind the tunnel instead of rescanning, restarts keep the same local port so telegram is not flipped to direct, a dead tunnel is found by pings while telegram is stuck, a lower first mtu inside another vpn, keepalive every 15 s (2026-12-08) |
 | FE300 | owner video header | active | the owner's profile plays a looping silent video behind the centred avatar, with a scrim that follows the title colour, and the subtitle reads @username · ID · status (2026-12-08) |
+| FE301 | more drawing shapes | active | the photo, video and story editors add triangle, pentagon, hexagon, octagon, heart, diamond, ellipse, plus, line and double arrow, all movable, resizable and rotatable with outline or fill; the shape menu is a grid (2026-12-09) |
+| FE302 | tgs sticker repair and own packs | active | a .tgs is repaired before sending (gzip, tgs marker, 60 fps, 3 s, 512 canvas, 64 kb, forbidden effects removed) so it is not sent as a bad sticker; message menu adds a .tgs or .svg straight into the user's own sticker pack or a new one through the sticker api, without the stickers bot dialog (2026-12-09) |
+| FE303 | name and thumbnail for gallery files | active | photos and videos sent as files from the gallery get the same optional name and thumbnail step as other files (2026-12-09) |
+| FE304 | forward pro send buttons | active | forward pro is on by default, adds a contacts tab and two send buttons: as text without the source, or a normal forward with the source (2026-12-09) |
+| FE305 | chat picture opens from the list | active | tapping a chat's avatar in the chat list opens its picture full screen (2026-12-09) |
+| FE306 | send when online for media | active | the attach menu's long press offers send when online for photos, videos and files in private chats, like the text send button (2026-12-09) |
+| FE307 | arabic spelling | active | offline rules underline arabic mistakes while typing (hamza, taa marbuta, alif maqsura, common misspellings, repeated letters, arabic punctuation and spacing), a tap shows fixes or ignores the word, the phone's spell checker adds dictionary suggestions when it has arabic, a proofread item in the input and send menus fixes sure mistakes or asks the ai editor provider and shows the changes, and sure fixes can be applied on send (2026-12-09) |
+| FE308 | call recording accuracy | active | both sides go through per-side sample fifos on a 48 khz wall clock so they stay in step and the file lasts as long as the call, any rate is resampled instead of dropped, no chunk is lost when the encoder is busy, automatic levelling per side, a soft limiter instead of clipping, the mic is turned down on the loudspeaker while the other side talks, optional mic left and peer right, 64/96/128 kbps (2026-12-09) |
 
 ## inugram base
 
@@ -1191,6 +1199,12 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E498 | forward-pro-sheet | active | use the share sheet for configurable Forward Pro entry points and send options | restores FE115 with a new implementation (2026-12-08) |
 | E499 | native-profile-icons | active | use entiny icons for the redesigned profile actions and music pill |  |
 | E500 | owner-header | active | draw the owner's header video in the profile top view |  |
+| E501 | paint-shapes | active | add the extra shape types to the paint shader, shape input and shape menus |  |
+| E502 | gallery-file-dress | active | defer gallery document sends behind the file dress prompt |  |
+| E503 | forward-send-buttons | active | expose share sheet selection count and send for fork code |  |
+| E504 | dialog-avatar-photo | active | open the photo viewer from a chat list avatar tap |  |
+| E505 | attach-send-when-online | active | add send when online to the attach menu send options |  |
+| E506 | arabic-spell | active | hook the message field selection and send for arabic spelling |  |
 
 ### patches: inugram (549)
 

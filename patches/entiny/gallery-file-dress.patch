@@ -1,0 +1,42 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 1580e100..063db93b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -13817,6 +13817,8 @@ public class ChatActivity extends BaseFragment implements
+                         final ArrayList<Object> selectedPhotosOrder = chatAttachAlert.getPhotoLayout().getSelectedPhotosOrder();
+                         if (!selectedPhotos.isEmpty()) {
+                             final int albumsCount = (int) Math.ceil(selectedPhotos.size() / 10f);
++                            final ArrayList<Runnable> inu_dress = (button == 4 || forceDocument) && editingMessageObject == null && desu.inugram.InuConfig.FILE_DRESS.getValue() ? new ArrayList<>() : null;
++                            final ArrayList<String> inu_dressPaths = new ArrayList<>();
+                             for (int i = 0; i < albumsCount; ++i) {
+                                 int count = Math.min(10, selectedPhotos.size() - (i * 10));
+                                 ArrayList<SendMessagesHelper.SendingMediaInfo> photos = new ArrayList<>();
+@@ -13872,10 +13874,28 @@ public class ChatActivity extends BaseFragment implements
+                                     MessageSuggestionParams params = messageSuggestionParams != null ?
+                                         messageSuggestionParams : MessageSuggestionParams.of(editingMessageObject.messageOwner.suggested_post);
+                                     SendMessagesHelper.prepareSendingMedia(getAccountInstance(), photos, dialog_id, editingMessageObject, getThreadMessage(), null, replyingQuote, button == 4 || forceDocument, arg, null, notify, scheduleDate, scheduleRepeatPeriod, chatMode, updateStickersOrder, null, getMessageChatSendParams(), effectId, invertMedia, payStars, getSendMonoForumPeerId(), params);
++                                } else if (inu_dress != null) {
++                                    for (SendMessagesHelper.SendingMediaInfo inu_info : photos) {
++                                        if (inu_info.path != null) inu_dressPaths.add(inu_info.path);
++                                    }
++                                    final ArrayList<SendMessagesHelper.SendingMediaInfo> inu_photos = photos;
++                                    final boolean inu_order = updateStickersOrder;
++                                    final MessageObject inu_reply = replyingMessageObject, inu_thread = getThreadMessage();
++                                    final ReplyQuote inu_quote = replyingQuote;
++                                    final SendMessageChatArguments inu_args = getMessageChatSendParams();
++                                    final MessageSuggestionParams inu_suggest = messageSuggestionParams;
++                                    final long inu_mono = getSendMonoForumPeerId();
++                                    inu_dress.add(() -> SendMessagesHelper.prepareSendingMedia(getAccountInstance(), inu_photos, dialog_id, inu_reply, inu_thread, null, inu_quote, true, arg, null, notify, scheduleDate, scheduleRepeatPeriod, chatMode, inu_order, null, inu_args, effectId, invertMedia, payStars, inu_mono, inu_suggest));
+                                 } else {
+                                     SendMessagesHelper.prepareSendingMedia(getAccountInstance(), photos, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, button == 4 || forceDocument, arg, editingMessageObject, notify, scheduleDate, scheduleRepeatPeriod, chatMode, updateStickersOrder, null, getMessageChatSendParams(), effectId, invertMedia, payStars, getSendMonoForumPeerId(), messageSuggestionParams);
+                                 }
+                             }
++                            if (inu_dress != null && !inu_dress.isEmpty()) {
++                                final Runnable inu_sendAll = () -> {
++                                    for (Runnable inu_r : inu_dress) inu_r.run();
++                                };
++                                if (inu_dressPaths.isEmpty() || !desu.inugram.helpers.tools.FileDressHelper.prompt(ChatActivity.this, inu_dressPaths, null, inu_sendAll)) inu_sendAll.run();
++                            }
+                             afterMessageSend();
+                             chatActivityEnterView.setFieldText("");
+                         }

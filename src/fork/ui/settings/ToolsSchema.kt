@@ -131,6 +131,8 @@ object ToolsSchema {
             link(R.string.InuCallRecordingUsers, R.drawable.msg_contacts, value = { count(InuConfig.CALL_RECORDING_USERS) }, visible = { InuConfig.CALL_RECORDING.value && InuConfig.CALL_RECORDING_ONLY_CHOSEN.value }, slug = "call-recording-users-open") {
                 ConfigChatsActivity(InuConfig.CALL_RECORDING_USERS, R.string.InuCallRecordingUsers, R.string.InuCallRecordingOnlyChosenInfo, R.string.InuToolsNoChats, R.string.InuToolsAddChat)
             }
+            choice(InuConfig.CALL_RECORDING_BITRATE, R.string.InuCallRecordingQuality, listOf(R.string.InuCallRecordingQ64, R.string.InuCallRecordingQ96, R.string.InuCallRecordingQ128), intArrayOf(64_000, 96_000, 128_000), visible = { InuConfig.CALL_RECORDING.value })
+            toggle(InuConfig.CALL_RECORDING_STEREO, R.string.InuCallRecordingStereo, R.string.InuCallRecordingStereoInfo, visible = { InuConfig.CALL_RECORDING.value })
             choice(InuConfig.CALL_RECORDING_KEEP_DAYS, R.string.InuCallRecordingKeep, listOf(R.string.InuKeepForever, R.string.InuKeep7, R.string.InuKeep30), intArrayOf(0, 7, 30), visible = { InuConfig.CALL_RECORDING.value })
             link(R.string.InuCallRecordings, R.drawable.msg_voicechat, value = { desu.inugram.helpers.calls.CallRecorder.recordings().size.takeIf { it > 0 }?.toString() }, visible = { InuConfig.CALL_RECORDING.value }, slug = "call-recordings-open") { desu.inugram.ui.tools.CallRecordingsActivity() }
             toggle(InuConfig.LINK_GUARD, R.string.InuLinkGuard, R.string.InuLinkGuardInfo)

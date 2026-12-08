@@ -3798,3 +3798,33 @@ message = "Add more local folder types and let system folders be renamed and giv
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-08T23:25:00+03:00"
 message = "Play the owner's video behind the profile header."
+
+[patches."entiny/paint-shapes.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T00:20:00+03:00"
+message = "Add geometric shapes, lines and double arrows to the photo, video and story editors."
+
+[patches."entiny/gallery-file-dress.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T01:00:00+03:00"
+message = "Offer a file name and thumbnail when gallery items are sent as files."
+
+[patches."entiny/forward-send-buttons.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T01:05:00+03:00"
+message = "Let fork code read the share sheet selection and send it."
+
+[patches."entiny/dialog-avatar-photo.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T01:10:00+03:00"
+message = "Open a chat's picture when its avatar is tapped in the chat list."
+
+[patches."entiny/attach-send-when-online.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T01:20:00+03:00"
+message = "Offer send when online for photos, videos and files in the attach menu."
+
+[patches."entiny/arabic-spell.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T01:40:00+03:00"
+message = "Check Arabic spelling in the message field and fix it on request or on send."

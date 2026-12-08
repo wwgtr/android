@@ -1,0 +1,319 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Brush.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Brush.java
+index f25bcbe6..1c0ba9da 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Brush.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Brush.java
+@@ -319,15 +319,89 @@ public abstract class Brush {
+         public static final int SHAPE_TYPE_STAR = 2;
+         public static final int SHAPE_TYPE_BUBBLE = 3;
+         public static final int SHAPE_TYPE_ARROW = 4;
++        public static final int inu_SHAPE_TYPE_TRIANGLE = 5;
++        public static final int inu_SHAPE_TYPE_PENTAGON = 6;
++        public static final int inu_SHAPE_TYPE_HEXAGON = 7;
++        public static final int inu_SHAPE_TYPE_OCTAGON = 8;
++        public static final int inu_SHAPE_TYPE_HEART = 9;
++        public static final int inu_SHAPE_TYPE_DIAMOND = 10;
++        public static final int inu_SHAPE_TYPE_ELLIPSE = 11;
++        public static final int inu_SHAPE_TYPE_CROSS = 12;
++        public static final int inu_SHAPE_TYPE_LINE = 13;
++        public static final int inu_SHAPE_TYPE_DOUBLE_ARROW = 14;
+ 
+         public static List<Shape> SHAPES_LIST = Arrays.asList(
+             new Circle(),
+             new Rectangle(),
+             new Star(),
+             new Bubble(),
+-            new Arrow()
++            new Arrow(),
++            new inu_Extra(inu_SHAPE_TYPE_TRIANGLE, R.string.InuPaintTriangle, R.drawable.inu_paint_triangle, R.drawable.inu_paint_triangle_fill),
++            new inu_Extra(inu_SHAPE_TYPE_PENTAGON, R.string.InuPaintPentagon, R.drawable.inu_paint_pentagon, R.drawable.inu_paint_pentagon_fill),
++            new inu_Extra(inu_SHAPE_TYPE_HEXAGON, R.string.InuPaintHexagon, R.drawable.inu_paint_hexagon, R.drawable.inu_paint_hexagon_fill),
++            new inu_Extra(inu_SHAPE_TYPE_OCTAGON, R.string.InuPaintOctagon, R.drawable.inu_paint_octagon, R.drawable.inu_paint_octagon_fill),
++            new inu_Extra(inu_SHAPE_TYPE_HEART, R.string.InuPaintHeart, R.drawable.inu_paint_heart, R.drawable.inu_paint_heart_fill),
++            new inu_Extra(inu_SHAPE_TYPE_DIAMOND, R.string.InuPaintDiamond, R.drawable.inu_paint_diamond, R.drawable.inu_paint_diamond_fill),
++            new inu_Extra(inu_SHAPE_TYPE_ELLIPSE, R.string.InuPaintEllipse, R.drawable.inu_paint_ellipse, R.drawable.inu_paint_ellipse_fill),
++            new inu_Extra(inu_SHAPE_TYPE_CROSS, R.string.InuPaintCross, R.drawable.inu_paint_cross, R.drawable.inu_paint_cross_fill),
++            new inu_Extra(inu_SHAPE_TYPE_LINE, R.string.InuPaintLine, R.drawable.inu_paint_line, R.drawable.inu_paint_line),
++            new inu_Extra(inu_SHAPE_TYPE_DOUBLE_ARROW, R.string.InuPaintDoubleArrow, R.drawable.inu_paint_double_arrow, R.drawable.inu_paint_double_arrow)
+         );
+ 
++        // inu_ shape families: a centre and one radius, a box with corners, or a path through three points
++        public static boolean inu_isPath(int type) {
++            return type == SHAPE_TYPE_ARROW || type == inu_SHAPE_TYPE_LINE || type == inu_SHAPE_TYPE_DOUBLE_ARROW;
++        }
++
++        public static boolean inu_isBox(int type) {
++            return type == SHAPE_TYPE_RECTANGLE || type == SHAPE_TYPE_BUBBLE || type == inu_SHAPE_TYPE_DIAMOND || type == inu_SHAPE_TYPE_ELLIPSE || type == inu_SHAPE_TYPE_CROSS;
++        }
++
++        public static boolean inu_isRadial(int type) {
++            return !inu_isPath(type) && !inu_isBox(type);
++        }
++
++        public static int inu_handleSides(int type) {
++            switch (type) {
++                case inu_SHAPE_TYPE_TRIANGLE: return 3;
++                case inu_SHAPE_TYPE_HEART: return 4;
++                case inu_SHAPE_TYPE_HEXAGON: return 6;
++                case inu_SHAPE_TYPE_OCTAGON: return 8;
++                default: return 5;
++            }
++        }
++
++        public static class inu_Extra extends Shape {
++            private final int type, nameRes, iconRes, filledIconRes;
++
++            public inu_Extra(int type, int nameRes, int iconRes, int filledIconRes) {
++                this.type = type;
++                this.nameRes = nameRes;
++                this.iconRes = iconRes;
++                this.filledIconRes = filledIconRes;
++            }
++
++            @Override
++            public int getShapeShaderType() {
++                return type;
++            }
++
++            @Override
++            public String getShapeName() {
++                return LocaleController.getString(nameRes);
++            }
++
++            @Override
++            public int getIconRes() {
++                return iconRes;
++            }
++
++            @Override
++            public int getFilledIconRes() {
++                return filledIconRes;
++            }
++        }
++
+         public static Brush.Shape make(int type) {
+             if (type < 0 || type > SHAPES_LIST.size()) {
+                 throw new IndexOutOfBoundsException("Shape type must be in range from 0 to " + (SHAPES_LIST.size() - 1) + ", but got " + type);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShaderSet.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShaderSet.java
+index 6b9f449b..97e8fca1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShaderSet.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShaderSet.java
+@@ -344,6 +344,46 @@ public class ShaderSet {
+         "    }" +
+         "}" +
+ 
++        // inu_ extra shapes, also after iq
++        "float inuNgon(vec2 p, float r, float n) {" +
++        "    float an = 3.141593 / n;" +
++        "    float bn = mod(atan(p.x, -p.y), 2.0 * an) - an;" +
++        "    p = length(p) * vec2(cos(bn), abs(sin(bn)));" +
++        "    float ap = r * cos(an), he = r * sin(an);" +
++        "    return length(p - vec2(ap, clamp(p.y, -he, he))) * sign(p.x - ap);" +
++        "}" +
++        "float inuDot2(vec2 v) { return dot(v, v); }" +
++        "float inuHeart(vec2 p) {" +
++        "    p.x = abs(p.x);" +
++        "    if (p.y + p.x > 1.0) return sqrt(inuDot2(p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;" +
++        "    return sqrt(min(inuDot2(p - vec2(0.0, 1.0)), inuDot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);" +
++        "}" +
++        "float inuRhombus(vec2 p, vec2 b) {" +
++        "    p = abs(p);" +
++        "    float h = clamp(((b.x - 2.0 * p.x) * b.x - (b.y - 2.0 * p.y) * b.y) / dot(b, b), -1.0, 1.0);" +
++        "    float d = length(p - 0.5 * b * vec2(1.0 - h, 1.0 + h));" +
++        "    return d * sign(p.x * b.y + p.y * b.x - b.x * b.y);" +
++        "}" +
++        "float inuEllipse(vec2 p, vec2 r) {" +
++        "    float k0 = length(p / r);" +
++        "    float k1 = max(length(p / (r * r)), 0.00001);" +
++        "    return k0 * (k0 - 1.0) / k1;" +
++        "}" +
++        "float inuCross(vec2 p, vec2 b) {" +
++        "    p = abs(p);" +
++        "    if (p.y > p.x) p = p.yx;" +
++        "    vec2 q = p - b;" +
++        "    float k = max(q.y, q.x);" +
++        "    vec2 w = (k > 0.0) ? q : vec2(b.y - p.x, -k);" +
++        "    return sign(k) * length(max(w, 0.0));" +
++        "}" +
++        "float inuHead(vec2 p, vec2 tip, vec2 from, float len) {" +
++        "    vec2 ba = tip - from;" +
++        "    float a = atan(ba.y, ba.x), g = 30. / 180. * 3.14, ar = sin(g) * len;" +
++        "    vec2 ac = tip + vec2(cos(a), sin(a)) * ar / 2.;" +
++        "    return max(0., sdTriangle(p, ac, ac + vec2(cos(a + 3.14 - g), sin(a + 3.14 - g)) * ar, ac + vec2(cos(a + 3.14 + g), sin(a + 3.14 + g)) * ar));" +
++        "}" +
++
+         "vec4 blendOver(vec4 a, vec4 b) {" +
+         "    float alpha = b.a + a.a * (1. - b.a);" +
+         "    if (alpha <= 0.) return vec4(0.);" +
+@@ -378,6 +418,27 @@ public class ShaderSet {
+         "       vec2 ac = center + vec2(cos(a),sin(a)) * ar / 2.;" +
+         "       sdf = min(sdf, max(0., sdTriangle(p, ac, ac+vec2(cos(a+3.14-g), sin(a+3.14-g))*ar, ac+vec2(cos(a+3.14+g), sin(a+3.14+g))*ar)));" +
+         "       sdf += thickness;" +
++        "   } else if (type >= 5 && type <= 8) {" +
++        "       float n = type == 5 ? 3. : (type == 6 ? 5. : (type == 7 ? 6. : 8.));" +
++        "       sdf = inuNgon(p, min(radius.x, radius.y), n);" +
++        "   } else if (type == 9) {" +
++        "       float s = max(min(radius.x, radius.y), 1.) * 2.;" +
++        "       sdf = inuHeart(vec2(p.x, -p.y) / s + vec2(0., .5)) * s;" +
++        "   } else if (type == 10) {" +
++        "       sdf = inuRhombus(p, max(abs(radius), vec2(1.)));" +
++        "   } else if (type == 11) {" +
++        "       sdf = inuEllipse(p, max(abs(radius), vec2(1.)));" +
++        "   } else if (type == 12) {" +
++        "       float m = min(abs(radius.x), abs(radius.y));" +
++        "       sdf = inuCross(p, vec2(m, m * .33));" +
++        "   } else if (type == 13 || type == 14) {" +
++        "       p += center;" +
++        "       sdf = sdBezier(center, middle, radius, p) - thickness;" +
++        "       if (type == 14) {" +
++        "           sdf = min(sdf, inuHead(p, center, middle, arrowTriangleLength));" +
++        "           sdf = min(sdf, inuHead(p, radius, middle, arrowTriangleLength));" +
++        "       }" +
++        "       sdf += thickness;" +
+         "   }" +
+         "   if (type == 3) {" + // BUBBLE
+         "       vec2 c = middle-center;" +
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Shape.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Shape.java
+index a4075af4..b77b2988 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Shape.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Shape.java
+@@ -30,10 +30,14 @@ public class Shape {
+     }
+ 
+     public void getBounds(RectF rect) {
+-        if (getType() == Brush.Shape.SHAPE_TYPE_ARROW) {
++        if (Brush.Shape.inu_isPath(getType())) {
+             rect.set(centerX - arrowTriangleLength, centerY - arrowTriangleLength, centerX + arrowTriangleLength, centerY + arrowTriangleLength);
+             rect.union(radiusX, radiusY);
+             rect.union(middleX, middleY);
++            if (getType() == Brush.Shape.inu_SHAPE_TYPE_DOUBLE_ARROW) {
++                rect.union(radiusX - arrowTriangleLength, radiusY - arrowTriangleLength);
++                rect.union(radiusX + arrowTriangleLength, radiusY + arrowTriangleLength);
++            }
+         } else {
+             float r = Math.max(Math.abs(radiusX), Math.abs(radiusY));
+             rect.set(
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShapeInput.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShapeInput.java
+index ef5b1951..d8b919a3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShapeInput.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/ShapeInput.java
+@@ -99,9 +99,9 @@ public class ShapeInput {
+             return false;
+         }
+ 
+-        if (shape.getType() == Brush.Shape.SHAPE_TYPE_CIRCLE || shape.getType() == Brush.Shape.SHAPE_TYPE_STAR) {
++        if (Brush.Shape.inu_isRadial(shape.getType())) {
+             return Math.sqrt(Math.pow(x - shape.centerX, 2) + Math.pow(y - shape.centerY, 2)) - Math.min(shape.radiusX, shape.radiusY) - shape.thickness / 2 < AndroidUtilities.dp(30);
+-        } else if (shape.getType() == Brush.Shape.SHAPE_TYPE_RECTANGLE || shape.getType() == Brush.Shape.SHAPE_TYPE_BUBBLE) {
++        } else if (Brush.Shape.inu_isBox(shape.getType())) {
+             float left = (shape.centerX - shape.radiusX - shape.thickness / 2),
+                   top = (shape.centerY - shape.radiusY - shape.thickness / 2),
+                   right = (shape.centerX + shape.radiusX + shape.thickness / 2),
+@@ -139,7 +139,7 @@ public class ShapeInput {
+                 dist = Math.min(dist, distToLine(x, y, shape.centerX, shape.centerY, shape.middleX, shape.middleY));
+             }
+             return dist < AndroidUtilities.dp(30);
+-        } else if (shape.getType() == Brush.Shape.SHAPE_TYPE_ARROW) {
++        } else if (Brush.Shape.inu_isPath(shape.getType())) {
+             Size size = renderView.getPainting().getSize();
+             return Math.min(
+                 distToLine(x, y, shape.centerX, shape.centerY, shape.middleX, shape.middleY),
+@@ -263,7 +263,7 @@ public class ShapeInput {
+         shape.rounding = AndroidUtilities.dp(32);
+         shape.fill = PersistColorPalette.getInstance(UserConfig.selectedAccount).getFillShapes();
+ 
+-        if (shape.getType() == Brush.Shape.SHAPE_TYPE_ARROW) {
++        if (Brush.Shape.inu_isPath(shape.getType())) {
+             // radius actually stands here for second (end) point
+             shape.centerX = shape.radiusX = shape.middleX = size.width / 2f;
+             shape.middleX++;
+@@ -313,6 +313,9 @@ public class ShapeInput {
+                 }
+             });
+             movingPoints.add(endControl);
++            if (shape.getType() == Brush.Shape.inu_SHAPE_TYPE_LINE) {
++                triangleLengthControl.draw = false;
++            }
+         }
+ 
+         if (shape.getType() == Brush.Shape.SHAPE_TYPE_CIRCLE) {
+@@ -330,9 +333,9 @@ public class ShapeInput {
+             });
+         }
+ 
+-        if (shape.getType() == Brush.Shape.SHAPE_TYPE_STAR) {
++        if (shape.getType() != Brush.Shape.SHAPE_TYPE_CIRCLE && Brush.Shape.inu_isRadial(shape.getType())) {
+             allPoints.add(new Point() {
+-                final int n = 5;
++                final int n = Brush.Shape.inu_handleSides(shape.getType());
+ 
+                 @Override
+                 void set() {
+@@ -350,7 +353,7 @@ public class ShapeInput {
+             });
+         }
+ 
+-        if (shape.getType() == Brush.Shape.SHAPE_TYPE_RECTANGLE || shape.getType() == Brush.Shape.SHAPE_TYPE_BUBBLE) {
++        if (Brush.Shape.inu_isBox(shape.getType())) {
+             allPoints.add(new CornerPoint(shape, false, false));
+             allPoints.add(new CornerPoint(shape, true, false));
+             allPoints.add(new CornerPoint(shape, false, true));
+@@ -438,7 +441,7 @@ public class ShapeInput {
+                 super.update(shape.centerX = x, shape.centerY = y);
+             }
+         };
+-        if (shape.getType() != Brush.Shape.SHAPE_TYPE_ARROW) {
++        if (!Brush.Shape.inu_isPath(shape.getType())) {
+             center.draw = false;
+         }
+         center.rotate = false;
+@@ -489,7 +492,7 @@ public class ShapeInput {
+             canvas.rotate((float) (-shape.rotation / Math.PI * 180f), shape.centerX / size.width * canvas.getWidth(), shape.centerY / size.height * canvas.getHeight());
+         }
+ 
+-        if (shape != null && shape.getType() == Brush.Shape.SHAPE_TYPE_ARROW) {
++        if (shape != null && Brush.Shape.inu_isPath(shape.getType())) {
+             canvas.drawLine(
+                 shape.centerX / size.width * canvas.getWidth(),
+                 shape.centerY / size.height * canvas.getHeight(),
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Views/LPhotoPaintView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Views/LPhotoPaintView.java
+index 3886084e..85b33709 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Views/LPhotoPaintView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/Paint/Views/LPhotoPaintView.java
+@@ -2818,6 +2818,16 @@ public class LPhotoPaintView extends SizeNotifierFrameLayoutPhoto implements IPh
+     @Override
+     public void onAddButtonPressed(View btn) {
+         showPopup(() -> {
++            if (desu.inugram.helpers.media.PaintShapesGrid.build(popupLayout, currentAccount, resourcesProvider, (shape, icon) -> {
++                if (renderView.getCurrentBrush() instanceof Brush.Shape) {
++                    ignoreToolChangeAnimationOnce = true;
++                }
++                onBrushSelected(shape);
++                paintToolsView.animatePlusToIcon(icon);
++                if (popupWindow != null && popupWindow.isShowing()) {
++                    popupWindow.dismiss();
++                }
++            })) return;
+             boolean fill = PersistColorPalette.getInstance(currentAccount).getFillShapes();
+             for (int a = 0; a < Brush.Shape.SHAPES_LIST.size(); a++) {
+                 final Brush.Shape shape = Brush.Shape.SHAPES_LIST.get(a);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/PaintView.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/PaintView.java
+index 0b83db35..08056522 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/PaintView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/recorder/PaintView.java
+@@ -4209,6 +4209,16 @@ public class PaintView extends SizeNotifierFrameLayoutPhoto implements IPhotoPai
+     @Override
+     public void onAddButtonPressed(View btn) {
+         showPopup(() -> {
++            if (desu.inugram.helpers.media.PaintShapesGrid.build(popupLayout, currentAccount, resourcesProvider, (shape, icon) -> {
++                if (renderView.getCurrentBrush() instanceof Brush.Shape) {
++                    ignoreToolChangeAnimationOnce = true;
++                }
++                onBrushSelected(shape);
++                paintToolsView.animatePlusToIcon(icon);
++                if (popupWindow != null && popupWindow.isShowing()) {
++                    popupWindow.dismiss();
++                }
++            })) return;
+             boolean fill = PersistColorPalette.getInstance(currentAccount).getFillShapes();
+             for (int a = 0; a < Brush.Shape.SHAPES_LIST.size(); a++) {
+                 final Brush.Shape shape = Brush.Shape.SHAPES_LIST.get(a);
