@@ -55,16 +55,14 @@ object ChannelGate {
         }
     }
 
-    // entiny: the settings open only on the signer this install was built with; a repacked copy signed by someone else is locked out
+    // entiny: only a pinned EXPECTED_CERT locks a resigned copy; pinning the first signer locked the owner out after a reinstall or a restored backup, and a repacked copy pinned its own key anyway
     private fun signatureOk(): Boolean {
-        val cert = certHash() ?: return false
-        if (EXPECTED_CERT.isNotEmpty()) return cert.equals(EXPECTED_CERT, ignoreCase = true)
-        val pinned = prefs.getString("cert", null)
-        if (pinned == null) {
-            prefs.edit().putString("cert", cert).apply()
+        if (EXPECTED_CERT.isEmpty()) {
+            if (prefs.contains("cert")) prefs.edit().remove("cert").apply()
             return true
         }
-        return pinned.equals(cert, ignoreCase = true)
+        val cert = certHash() ?: return false
+        return cert.equals(EXPECTED_CERT, ignoreCase = true)
     }
 
     // entiny: the cached membership is signed with a key tied to the cert, so a resigned build cannot carry a verified state across
