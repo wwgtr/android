@@ -1,0 +1,36 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index e14183c..42de7f7 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -1184,6 +1184,9 @@ public class MessagesController extends BaseController implements NotificationCe
+             if (desu.inugram.helpers.dialogs.FolderMembershipHelper.isLocallyIncluded(accountInstance.getCurrentAccount(), id, dialogId)) {
+                 return true;
+             }
++            if (desu.inugram.helpers.dialogs.SystemFoldersHelper.hasMatcher(id)) {
++                return desu.inugram.helpers.dialogs.SystemFoldersHelper.matches(accountInstance.getCurrentAccount(), id, dialogId);
++            }
+             if (desu.inugram.helpers.dialogs.SystemFoldersHelper.isAdministratorFolder(id)) {
+                 return desu.inugram.helpers.dialogs.SystemFoldersHelper.matchesAdministrator(accountInstance.getCurrentAccount(), dialogId);
+             }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java
+index e9cecb7..0ed6408 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/FiltersSetupActivity.java
+@@ -828,7 +828,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
+                 }
+                 if (filter.locked) {
+                     showDialog(new LimitReachedBottomSheet(this, context, LimitReachedBottomSheet.TYPE_FOLDERS, currentAccount, null));
+-                } else {
++                } else if (!desu.inugram.helpers.dialogs.SystemFoldersHelper.edit(this, filter, () -> updateRows(true))) {
+                     presentFragment(new FilterCreateActivity(filter));
+                 }
+             } else if (item.viewType == VIEW_TYPE_BUTTON) {
+@@ -1037,7 +1037,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
+                         options.add(R.drawable.msg_edit, LocaleController.getString(R.string.FilterEditItem), () -> {
+                             if (filter.locked) {
+                                 showDialog(new LimitReachedBottomSheet(FiltersSetupActivity.this, mContext, LimitReachedBottomSheet.TYPE_FOLDERS, currentAccount, null));
+-                            } else {
++                            } else if (!desu.inugram.helpers.dialogs.SystemFoldersHelper.edit(FiltersSetupActivity.this, filter, () -> updateRows(true))) {
+                                 presentFragment(new FilterCreateActivity(filter));
+                             }
+                         });

@@ -16,23 +16,54 @@ object SystemFoldersHelper {
     const val SYSTEM_FILTER_ID_BASE = 200000
     private const val EMPTY_MARK = "-"
 
-    enum class Type(val flags: Int, val titleRes: Int) {
-        ADMINISTRATOR(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS, R.string.InuSystemFolderAdministrator),
-        BOTS(MessagesController.DIALOG_FILTER_FLAG_BOTS, R.string.InuSystemFolderBots),
-        UNREAD(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS or MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_READ, R.string.InuSystemFolderUnread),
-        GROUPS(MessagesController.DIALOG_FILTER_FLAG_GROUPS, R.string.InuSystemFolderGroups),
-        CHANNELS(MessagesController.DIALOG_FILTER_FLAG_CHANNELS, R.string.InuSystemFolderChannels);
+    // entiny: new types go at the end only; the id is the base plus the position, and a moved type would land on another folder's id
+    enum class Type(val flags: Int, val titleRes: Int, val infoRes: Int, val icon: String) {
+        ADMINISTRATOR(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS, R.string.InuSystemFolderAdministrator, R.string.InuSystemFolderAdministratorInfo, "\uD83D\uDC51"),
+        BOTS(MessagesController.DIALOG_FILTER_FLAG_BOTS, R.string.InuSystemFolderBots, R.string.InuSystemFolderBotsInfo, "\uD83E\uDD16"),
+        UNREAD(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS or MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_READ, R.string.InuSystemFolderUnread, R.string.InuSystemFolderUnreadInfo, "\u2705"),
+        GROUPS(MessagesController.DIALOG_FILTER_FLAG_GROUPS, R.string.InuSystemFolderGroups, R.string.InuSystemFolderGroupsInfo, "\uD83D\uDC65"),
+        CHANNELS(MessagesController.DIALOG_FILTER_FLAG_CHANNELS, R.string.InuSystemFolderChannels, R.string.InuSystemFolderChannelsInfo, "\uD83D\uDCE2"),
+        CHANNEL_ADMIN(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS, R.string.InuSystemFolderChannelAdmin, R.string.InuSystemFolderChannelAdminInfo, "\uD83D\uDCC8"),
+        GROUP_ADMIN(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS, R.string.InuSystemFolderGroupAdmin, R.string.InuSystemFolderGroupAdminInfo, "\uD83D\uDCBC"),
+        SECRET(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS, R.string.InuSystemFolderSecret, R.string.InuSystemFolderSecretInfo, "\uD83C\uDFAD"),
+        USERS(MessagesController.DIALOG_FILTER_FLAG_CONTACTS or MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS, R.string.InuSystemFolderUsers, R.string.InuSystemFolderUsersInfo, "\uD83D\uDC64"),
+        ALL(MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS, R.string.InuSystemFolderAll, R.string.InuSystemFolderAllInfo, "\uD83D\uDCAC");
 
         val id: Int get() = SYSTEM_FILTER_ID_BASE + ordinal
     }
 
-    class Entry(val type: Type, var enabled: Boolean, var pos: Int)
+    class Entry(val type: Type, var enabled: Boolean, var pos: Int, var name: String? = null, var icon: String? = null) {
+        fun title(): String = name?.takeIf { it.isNotBlank() } ?: LocaleController.getString(type.titleRes)
+        fun emoticon(): String = icon ?: type.icon
+    }
 
     @JvmStatic
     fun isSystem(filterId: Int): Boolean = filterId >= SYSTEM_FILTER_ID_BASE && filterId < SYSTEM_FILTER_ID_BASE + Type.entries.size
 
     @JvmStatic
     fun isAdministratorFolder(filterId: Int): Boolean = filterId == Type.ADMINISTRATOR.id
+
+    // entiny: the types plain filter flags cannot express get their own test in includesDialog
+    @JvmStatic
+    fun hasMatcher(filterId: Int): Boolean = when (Type.entries.firstOrNull { it.id == filterId }) {
+        Type.ADMINISTRATOR, Type.CHANNEL_ADMIN, Type.GROUP_ADMIN, Type.SECRET -> true
+        else -> false
+    }
+
+    @JvmStatic
+    fun matches(account: Int, filterId: Int, dialogId: Long): Boolean {
+        val type = Type.entries.firstOrNull { it.id == filterId } ?: return false
+        if (type == Type.SECRET) return org.telegram.messenger.DialogObject.isEncryptedDialog(dialogId)
+        if (dialogId >= 0) return false
+        val chat = MessagesController.getInstance(account).getChat(-dialogId) ?: return false
+        val admin = chat.creator || ChatObject.hasAdminRights(chat)
+        return when (type) {
+            Type.ADMINISTRATOR -> admin
+            Type.CHANNEL_ADMIN -> admin && ChatObject.isChannelAndNotMegaGroup(chat)
+            Type.GROUP_ADMIN -> admin && !ChatObject.isChannelAndNotMegaGroup(chat)
+            else -> false
+        }
+    }
 
     @JvmStatic
     fun matchesAdministrator(account: Int, dialogId: Long): Boolean {
@@ -50,14 +81,67 @@ object SystemFoldersHelper {
             val fields = part.split(':')
             val type = Type.entries.firstOrNull { it.name == fields.getOrNull(0) } ?: continue
             if (result.any { it.type == type }) continue
-            result.add(Entry(type, fields.getOrNull(1) == "1", fields.getOrNull(2)?.toIntOrNull() ?: -1))
+            result.add(Entry(type, fields.getOrNull(1) == "1", fields.getOrNull(2)?.toIntOrNull() ?: -1, decode(fields.getOrNull(3)), decode(fields.getOrNull(4))))
         }
         return result
     }
 
     private fun save(list: List<Entry>) {
         InuConfig.SYSTEM_FOLDERS_STATE.value =
-            if (list.isEmpty()) EMPTY_MARK else list.joinToString(",") { "${it.type.name}:${if (it.enabled) 1 else 0}:${it.pos}" }
+            if (list.isEmpty()) EMPTY_MARK else list.joinToString(",") { "${it.type.name}:${if (it.enabled) 1 else 0}:${it.pos}:${encode(it.name)}:${encode(it.icon)}" }
+    }
+
+    // entiny: names may hold commas and colons, so the custom parts are stored as url-safe base64
+    private fun encode(v: String?): String = if (v.isNullOrEmpty()) "" else android.util.Base64.encodeToString(v.toByteArray(), android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING)
+
+    private fun decode(v: String?): String? = if (v.isNullOrEmpty()) null else runCatching { String(android.util.Base64.decode(v, android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING)) }.getOrNull()
+
+    private fun entryFor(filterId: Int): Entry? = entries().firstOrNull { it.type.id == filterId }
+
+    private fun update(filterId: Int, change: (Entry) -> Unit) {
+        val list = entries()
+        val entry = list.firstOrNull { it.type.id == filterId } ?: return
+        change(entry)
+        save(list)
+        syncAll()
+    }
+
+    // entiny: a system folder opens this small editor instead of the stock one, whose save would not survive the next sync
+    @JvmStatic
+    fun edit(fragment: org.telegram.ui.ActionBar.BaseFragment, filter: MessagesController.DialogFilter?, refresh: Runnable): Boolean {
+        if (filter == null || !isSystem(filter.id)) return false
+        val context = fragment.parentActivity ?: return true
+        val entry = entryFor(filter.id) ?: return true
+        val labels = arrayOf<CharSequence>(
+            LocaleController.getString(R.string.InuSystemFolderRename),
+            LocaleController.getString(R.string.InuFolderIcon),
+            LocaleController.getString(R.string.InuSystemFolderResetName),
+            LocaleController.getString(R.string.FilterDeleteItem),
+        )
+        org.telegram.ui.ActionBar.AlertDialog.Builder(context, fragment.resourceProvider)
+            .setTitle(entry.title())
+            .setMessage(LocaleController.getString(entry.type.infoRes) + "\n" + LocaleController.getString(R.string.InuSystemFolderLocal))
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> desu.inugram.ui.showInputDialog(fragment, LocaleController.getString(R.string.InuSystemFolderRename), LocaleController.getString(entry.type.titleRes), initialText = entry.title(), selectAll = true) { text ->
+                        val t = text.trim().take(24)
+                        if (t.isEmpty()) return@showInputDialog false
+                        update(filter.id) { it.name = t }
+                        refresh.run()
+                        true
+                    }
+                    1 -> FolderIconPicker.pick(fragment, filter) {
+                        val picked = filter.inu_emoticon
+                        update(filter.id) { it.icon = picked }
+                        refresh.run()
+                    }
+                    2 -> { update(filter.id) { it.name = null; it.icon = null }; refresh.run() }
+                    else -> { delete(entry.type); refresh.run() }
+                }
+            }
+            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+            .show()
+        return true
     }
 
     fun delete(type: Type) {
@@ -95,7 +179,7 @@ object SystemFoldersHelper {
             filter.title.text = LocaleController.getString(type.titleRes)
             filter.flags = type.flags
             suggested.filter = filter
-            suggested.description = ""
+            suggested.description = LocaleController.getString(type.infoRes)
             controller.suggestedFilters.add(suggested)
         }
     }
@@ -134,6 +218,14 @@ object SystemFoldersHelper {
         if (!controller.dialogFiltersLoaded) return
         val list = entries()
         var changed = false
+        for (entry in list.filter { it.enabled }) {
+            val existing = controller.dialogFiltersById.get(entry.type.id) ?: continue
+            if (existing.name != entry.title() || existing.inu_emoticon != entry.emoticon()) {
+                existing.name = entry.title()
+                existing.inu_emoticon = entry.emoticon()
+                changed = true
+            }
+        }
         for (type in Type.entries) {
             val existing = controller.dialogFiltersById.get(type.id) ?: continue
             if (list.any { it.type == type && it.enabled }) continue
@@ -145,7 +237,8 @@ object SystemFoldersHelper {
             if (controller.dialogFiltersById.get(entry.type.id) != null) continue
             val filter = MessagesController.DialogFilter()
             filter.id = entry.type.id
-            filter.name = LocaleController.getString(entry.type.titleRes)
+            filter.name = entry.title()
+            filter.inu_emoticon = entry.emoticon()
             filter.flags = entry.type.flags
             filter.pendingUnreadCount = -1
             filter.unreadCount = -1
