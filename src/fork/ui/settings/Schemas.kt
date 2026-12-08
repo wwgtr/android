@@ -88,7 +88,7 @@ object Schemas {
         "hide-archive-from-chat-list" to listOf("hide-archive"),
         "dialogs-title-text" to listOf("title-text"),
         "dialogs-title-text-override-archive" to listOf("title-text-override-archive"),
-        "chat-remember-all-replies" to listOf("forward-pro", "forward-pro-replace"),
+        "chat-remember-all-replies" to listOf("forward-pro-replace"),
         "force-no-vibration" to listOf("mask-server-app-name"),
         "memory-trim" to listOf("lock-max-refresh-rate"),
         "bottom-tabs-open" to listOf("dialogs-bottom-tabs-open"),
@@ -191,7 +191,6 @@ object Schemas {
                 )
             }
             toggle(InuConfig.CHAT_EXPORT, R.string.InuChatExport, R.string.InuChatExportInfo, experimental = true)
-            toggle(InuConfig.NOTIFY_BELL_IN_MENU, R.string.InuNotifyBellInMenu, R.string.InuNotifyBellInMenuInfo)
         }
         section(R.string.InuFormatting) {
             choice(
@@ -202,8 +201,6 @@ object Schemas {
                 page.refresh()
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface)
             }
-            toggle(InuConfig.SHOW_SECONDS, R.string.InuShowSeconds)
-            toggle(InuConfig.DISABLE_ROUNDING, R.string.InuDisableRounding, R.string.InuDisableRoundingInfo)
             toggle(
                 InuConfig.ZALGO_FILTER, R.string.InuZalgoFilter, R.string.InuZalgoFilterInfo,
                 onChange = { _, _ -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) },
@@ -349,24 +346,6 @@ object Schemas {
                 },
             )
         }
-        section(R.string.CompactMode) {
-            group("compact-mode-chat-types", R.string.CompactMode) { id ->
-                ExpandableBoolGroup(
-                    LocaleController.getString(R.string.CompactMode),
-                    listOf(
-                        ExpandableBoolGroup.Option(R.string.InuCompactModeChannels, InuConfig.COMPACT_MODE_CHANNELS),
-                        ExpandableBoolGroup.Option(R.string.InuCompactModeGroups, InuConfig.COMPACT_MODE_GROUPS),
-                        ExpandableBoolGroup.Option(R.string.InuCompactModeDms, InuConfig.COMPACT_MODE_DMS),
-                    ),
-                    sectionId = id,
-                ).apply { expanded = true }
-            }
-        }
-        section(R.string.InuChatBackgroundSection) {
-            toggle(InuConfig.DISABLE_CHAT_BACKGROUNDS, R.string.InuDisableChatBackgrounds)
-            toggle(InuConfig.DISABLE_CHAT_THEMES, R.string.InuDisableChatThemes)
-            toggle(InuConfig.DISABLE_BG_PARALLAX, R.string.InuDisableBgParallax)
-        }
         section(R.string.InuReactions) {
             link(R.string.InuPinnedReactions, R.drawable.entiny_smile, slug = "pinned-reactions") { PinnedReactionsActivity() }
             toggle(InuConfig.INSTANT_MARK_REACTIONS_READ, R.string.InuInstantMarkReactionsRead)
@@ -376,29 +355,14 @@ object Schemas {
             toggle(InuConfig.CONFIRM_REACTION_NON_MEMBER, R.string.InuConfirmReactionNonMember, R.string.InuConfirmReactionNonMemberInfo)
         }
         section(R.string.InuSpoilers) {
-            toggle(
-                InuConfig.SHOW_SPOILERS_DIRECTLY, R.string.InuShowSpoilersDirectly, R.string.InuShowSpoilersDirectlyInfo,
-                onChange = { page, _ ->
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface)
-                    page.refresh()
-                },
-            )
             choice(
                 InuConfig.TEXT_SPOILER_MODE, R.string.InuTextSpoilerMode,
                 listOf(R.string.InuTextSpoilerModeDefault, R.string.InuTextSpoilerModeSimple, R.string.InuTextSpoilerModeEpstein),
                 visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
             )
-            toggle(
-                InuConfig.SPOILER_EXTEND_TO_LINE_END, R.string.InuSpoilerExtendToLineEnd, R.string.InuSpoilerExtendToLineEndInfo,
-                visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
-            )
             choice(
                 InuConfig.MEDIA_SPOILER_MODE, R.string.InuMediaSpoilerMode,
                 listOf(R.string.InuMediaSpoilerModeTelegram, R.string.InuMediaSpoilerModePill, R.string.InuMediaSpoilerModeCircle),
-                visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
-            )
-            toggle(
-                InuConfig.LINK_PREVIEW_SPOILER, R.string.InuLinkPreviewSpoiler, R.string.InuLinkPreviewSpoilerInfo,
                 visible = { !InuConfig.SHOW_SPOILERS_DIRECTLY.value },
             )
         }
@@ -505,29 +469,6 @@ object Schemas {
     }
 
     val CHATS = schema("chats-messages", R.string.InuChatsAndMessages, R.drawable.entiny_message_menu) {
-        section {
-            toggle(InuConfig.CURRENCY_LENS, R.string.InuCurrencyLens, R.string.InuCurrencyLensInfo, experimental = true, onChange = { page, _ -> page.refresh() })
-            custom(
-                "currency-lens-target", R.string.InuCurrencyLensTarget,
-                visible = { InuConfig.CURRENCY_LENS.value },
-                build = { _, id ->
-                    UItem.asButton(
-                        id, LocaleController.getString(R.string.InuCurrencyLensTarget),
-                        PillCurrencies.getTargetCurrencyLabel(InuConfig.CURRENCY_LENS_TARGET.value),
-                    )
-                },
-                click = { page, _ ->
-                    fun pick() {
-                        CurrencyPickerActivity.present(page, CurrencyPickerActivity.MODE_TARGET, InuConfig.CURRENCY_LENS_TARGET.value, null) { code ->
-                            InuConfig.CURRENCY_LENS_TARGET.value = code
-                            page.refresh()
-                        }
-                    }
-                    if (ExchangeRates.getCached() != null) pick()
-                    else ExchangeRates.fetch { if (page.parentActivity != null) pick() }
-                },
-            )
-        }
         section(R.string.InuMoreSections) {
             link(R.string.InuGroupInput, R.drawable.msg_edit, slug = "chats-input-open") { SchemaPageActivity(CHATS_INPUT) }
             link(R.string.InuGroupNavigation, R.drawable.msg_search, slug = "chats-navigation-open") { SchemaPageActivity(CHATS_NAV) }
@@ -746,9 +687,6 @@ object Schemas {
             link(R.string.InuDeviceSpoof, R.drawable.entiny_device_spoof, slug = "device-spoof-open") { DeviceSpoofSettingsActivity() }
             link(R.string.InuTypingSpoof, R.drawable.entiny_typing_status, slug = "typing-spoof-open") { TypingSpoofQuickListSettingsActivity() }
         }
-        section {
-            toggle(InuConfig.ENABLE_LOCAL_SPEECH_TO_TEXT, R.string.SpeechToTextOnDevice2)
-        }
         section(R.string.InuContentProtectionBypass) {
             toggle(InuConfig.SAVE_ANY_STORY, R.string.InuSaveAnyStory, R.string.InuSaveAnyStoryInfo)
             toggle(InuConfig.AUTO_SAVE_STORIES, R.string.InuAutoSaveStories, R.string.InuAutoSaveStoriesInfo)
@@ -770,14 +708,6 @@ object Schemas {
             toggle(InuConfig.ALLOW_SCREENSHOTS, R.string.InuDisableFlagSecure, R.string.InuDisableFlagSecureInfo, onChange = { page, _ -> page.rebuildSoft() })
             toggle(InuConfig.SUPPRESS_SCREENSHOT_NOTIFICATION, R.string.InuSuppressScreenshotNotification, R.string.InuSuppressScreenshotNotificationInfo, visible = { InuConfig.ALLOW_SCREENSHOTS.value })
             toggle(InuConfig.BYPASS_GIF_RESTRICTIONS, R.string.InuBypassGifRestrictions, R.string.InuBypassGifRestrictionsInfo)
-        }
-        section(R.string.InuStalkerSaved) {
-            toggle(InuConfig.SAVE_USER_INFO, R.string.InuSaveUserInfo, R.string.InuSaveUserInfoInfo, experimental = true)
-            toggle(InuConfig.SAVE_READ_TIME, R.string.InuSaveReadTime, R.string.InuSaveReadTimeInfo, experimental = true)
-        }
-        section(R.string.InuStalkerPresence) {
-            link(R.string.InuPresenceWatchList, R.drawable.entiny_watch_list, slug = "presence-watch-list-open") { PresenceWatchListSettingsActivity() }
-            toggle(InuConfig.PRESENCE_LOGGER_NOTIFY, R.string.InuPresenceLoggerNotify, R.string.InuPresenceLoggerNotifyInfo)
         }
         section(R.string.InuPremiumUnlock) {
             toggle(
@@ -1506,21 +1436,6 @@ object Schemas {
             link(R.string.InuMaterial3, R.drawable.entiny_material_three, value = { LocaleController.getString(R.string.InuMaterial3SettingsInfo) }, slug = "material3-open") { Material3SettingsActivity() }
             link(R.string.InuChatHeaderSettings, R.drawable.entiny_chat_header, slug = "chat-header-settings") { ChatHeaderSettingsActivity() }
             link(R.string.InuMessageDesign, R.drawable.entiny_message_design, slug = "message-design-open") { MessageDesignSettingsActivity() }
-            group("center-titles", R.string.InuCenterTitles, onChange = { page, changed ->
-                if (InuConfig.CENTER_TITLE_CHATS in changed && !InuConfig.CENTER_TITLE_CHATS.value) InuConfig.IOS_CHAT_HEADER.value = false
-                if (InuConfig.CENTER_TITLE_PAGES in changed) page.rebuildAll()
-                else if (InuConfig.CENTER_TITLE_DIALOGS in changed) page.rebuildSoft()
-            }) { id ->
-                ExpandableBoolGroup(
-                    LocaleController.getString(R.string.InuCenterTitles),
-                    listOf(
-                        ExpandableBoolGroup.Option(R.string.InuCenterTitleDialogs, InuConfig.CENTER_TITLE_DIALOGS),
-                        ExpandableBoolGroup.Option(R.string.InuCenterTitleChats, InuConfig.CENTER_TITLE_CHATS),
-                        ExpandableBoolGroup.Option(R.string.InuCenterTitlePages, InuConfig.CENTER_TITLE_PAGES),
-                    ),
-                    sectionId = id,
-                )
-            }
             group("non-island-ui", R.string.InuNonIslandUI, infoRes = R.string.InuNonIslandHint, onChange = { page, changed ->
                 if (InuConfig.NON_ISLAND_HEADERS in changed) page.rebuildAll()
                 else if (InuConfig.NON_ISLAND_FOLDERS_BAR in changed || InuConfig.NON_ISLAND_GLOBAL_SEARCH in changed || InuConfig.HIDE_FADE_VIEW in changed) page.rebuildSoft()
@@ -1625,21 +1540,9 @@ object Schemas {
             }
             toggle(InuConfig.HIDE_BOT_WEBVIEW_INPUT, R.string.InuHideBotWebView)
             toggle(InuConfig.HIDE_SEND_AS_PICKER, R.string.InuHideSendAsPicker, R.string.InuHideSendAsPickerInfo)
-            toggle(InuConfig.HIDE_CALL_ACTION_BUTTON, R.string.InuHideCallActionButton)
             toggle(InuConfig.HIDE_REACTIONS_ENTRY, R.string.InuHideReactionEntry, R.string.InuHideReactionEntryInfo)
         }
         section {
-            group("customize-messages", R.string.InuCustomizeMessages) { id ->
-                ExpandableBoolGroup(
-                    LocaleController.getString(R.string.InuCustomizeMessages),
-                    listOf(
-                        ExpandableBoolGroup.Option(R.string.InuHideReplyBackground, InuConfig.HIDE_REPLY_BACKGROUND),
-                        ExpandableBoolGroup.Option(R.string.InuDisableReplyCustomColors, InuConfig.DISABLE_REPLY_CUSTOM_COLORS),
-                        ExpandableBoolGroup.Option(R.string.InuHideReplyBackgroundEmoji, InuConfig.HIDE_REPLY_BACKGROUND_EMOJI),
-                    ),
-                    sectionId = id,
-                )
-            }
             group("hide-stories", R.string.InuAnnoyancesStories, onChange = { page, _ -> page.notifyAllAccounts(NotificationCenter.storiesUpdated) }) { id ->
                 ExpandableBoolGroup(
                     LocaleController.getString(R.string.InuAnnoyancesStories),
