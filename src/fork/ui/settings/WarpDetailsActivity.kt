@@ -124,7 +124,7 @@ class WarpDetailsActivity : SettingsPageActivity(), NotificationCenter.Notificat
         row(items, R_ROUTE, s(R.string.InuActiveRoute), WarpHelper.routeText())
         row(items, R_UPTIME, s(R.string.InuWarpUptime), if (active && WarpHelper.connectedAt > 0) duration((System.currentTimeMillis() - WarpHelper.connectedAt) / 1000) else dash)
         row(items, R_ENGINE, s(R.string.InuWarpEngine), WarpHelper.engine())
-        row(items, R_MODE, s(R.string.InuWarpMode), if (WarpHelper.junk() > 0) s(R.string.InuWarpModeHidden) + " · jc " + WarpHelper.junk() else s(R.string.InuWarpModePlain))
+        row(items, R_MODE, s(R.string.InuWarpMode), WarpHelper.currentMethodText() ?: WarpHelper.rememberedText())
         row(items, R_SOCKS, s(R.string.InuWarpSocks), if (active) "127.0.0.1:" + WarpHelper.port() else dash)
         row(items, R_HANDSHAKE, s(R.string.InuWarpHandshake), stats?.handshakeSec?.takeIf { it > 0 }?.let { LocaleController.formatString(R.string.InuWarpSecondsAgo, (System.currentTimeMillis() / 1000 - it).coerceAtLeast(0)) })
         row(items, R_HANDSHAKE_TIME, s(R.string.InuWarpHandshakeSpeed), WarpHelper.probeMs.takeIf { it >= 0 }?.let { "$it ms" })

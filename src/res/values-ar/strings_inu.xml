@@ -3755,4 +3755,21 @@
     <string name="InuYtPhoneNote">يوتيوب ينزل على هذا الهاتف لأن يوتيوب يحظر خوادم GitHub. التقدم وزر الإلغاء يظهرون بالإشعار.</string>
     <string name="InuYtStarted">بدأ التنزيل، تابعه من الإشعار</string>
     <string name="InuYtLoading">جارٍ قراءة تفاصيل الفيديو…</string>
+    <string name="InuAttachVoiceTitle">إرسال الملف الصوتي</string>
+    <string name="InuAttachVoiceFile">إرسال كملف</string>
+    <string name="InuAttachVoiceNote">إرسال كبصمة</string>
+    <string name="InuAttachVoiceOnce">إرسال كبصمة ذاتية (تُسمع مرة واحدة)</string>
+    <string name="InuAttachVoiceEdit">قص وسرعة ومؤثرات…</string>
+    <string name="InuWarpModeMasque">MASQUE (HTTP/3)</string>
+    <string name="InuWarpProfileJunk">حزم عشوائية</string>
+    <string name="InuWarpProfileQuic">تمويه QUIC</string>
+    <string name="InuWarpProfileDns">تمويه DNS</string>
+    <string name="InuWarpImport">استيراد إعداد WireGuard</string>
+    <string name="InuWarpImportInfo">الصق إعداد WireGuard لـ WARP. يحل محل الحساب المسجّل، ومفيد عندما يكون التسجيل نفسه محجوباً.</string>
+    <string name="InuWarpImportApply">استيراد</string>
+    <string name="InuWarpImportDone">تم الاستيراد، جاري الاتصال</string>
+    <string name="InuWarpImportBad">هذا ليس إعداد WireGuard صالح</string>
+    <string name="InuWarpExport">نسخ إعداد WireGuard</string>
+    <string name="InuWarpExportDone">تم نسخ الإعداد</string>
+    <string name="InuWarpExportNone">لا يوجد حساب WARP بعد</string>
 </resources>

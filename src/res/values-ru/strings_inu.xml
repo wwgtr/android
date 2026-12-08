@@ -3754,4 +3754,21 @@
     <string name="InuYtPhoneNote">YouTube downloads on this phone, since YouTube blocks the GitHub servers. Progress and a cancel button show in the notification.</string>
     <string name="InuYtStarted">Download started, follow it in the notification</string>
     <string name="InuYtLoading">Reading the video details…</string>
+    <string name="InuAttachVoiceTitle">Send audio</string>
+    <string name="InuAttachVoiceFile">Send as file</string>
+    <string name="InuAttachVoiceNote">Send as voice message</string>
+    <string name="InuAttachVoiceOnce">Send as view once voice message</string>
+    <string name="InuAttachVoiceEdit">Trim, speed and effects…</string>
+    <string name="InuWarpModeMasque">MASQUE (HTTP/3)</string>
+    <string name="InuWarpProfileJunk">Junk packets</string>
+    <string name="InuWarpProfileQuic">Looks like QUIC</string>
+    <string name="InuWarpProfileDns">Looks like DNS</string>
+    <string name="InuWarpImport">Import WireGuard config</string>
+    <string name="InuWarpImportInfo">Paste a WARP WireGuard config. It replaces the registered account, useful when the WARP sign-up itself is blocked.</string>
+    <string name="InuWarpImportApply">Import</string>
+    <string name="InuWarpImportDone">Config imported, connecting</string>
+    <string name="InuWarpImportBad">Not a valid WireGuard config</string>
+    <string name="InuWarpExport">Copy WireGuard config</string>
+    <string name="InuWarpExportDone">Config copied</string>
+    <string name="InuWarpExportNone">No WARP account yet</string>
 </resources>

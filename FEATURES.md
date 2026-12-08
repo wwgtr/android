@@ -178,6 +178,8 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE288 | text and markdown viewer | active | markdown opens formatted at any size, rendered block by block as it scrolls; text and code files open in the app, files over 3 MB show their first 256 KB; utf-8 with an arabic windows-1256 fallback (2026-12-07) |
 | FE289 | crash-proof texts and stickers | active | stacks of combining marks, joiners and direction controls are trimmed before layout so a crafted message cannot freeze the app; lottie stickers declaring up to 1000 fps play by skipping frames and cache at most a minute (2026-12-07) |
 | FE290 | channel gate for settings | active | the build's settings open for members of the owner's channel, with join and check buttons; membership is rechecked every six hours with a week offline grace, and the channel name is stored scrambled with a hash check so an edited name locks settings (2026-12-07); hardened 2026-12-07: the settings also require the app to carry its original signing certificate, a repacked copy signed by another key is locked out, and the cached membership is signed with a key tied to that certificate so it cannot be carried into a modified build |
+| FE291 | audio as voice from attach | active | one audio file picked in the music or files tab can go out as a file, a voice message or a view once voice message, or open trim, speed and effects first (2026-12-08) |
+| FE292 | warp masque and stronger obfuscation | active | masque mode over http/3 on udp 443, quic and dns shaped signature packets before the handshake, wider entry ranges with ipv6, mtu picked by a test download, the working method remembered per network, api reached through fixed addresses or socks proxies, a fresh account when cloudflare drops the old one, wireguard config import and copy (2026-12-08) |
 
 ### unlocks & restrictions
 
@@ -1142,6 +1144,7 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E483 | content-guards | active | trim stacked combining marks when a message object is built and route lottie frame stepping through a frame-rate guard |  |
 | E484 | text-file-viewer | active | send markdown and text files from the stock opener to the in-app viewer |  |
 | E485 | youtube-on-phone | removed 2026-12-07 | on-phone yt-dlp dropped to keep the app size down; youtube handled by the github worker instead |  |
+| E486 | attach-voice | active | offer voice and view once voice when one audio file is sent from the music tab |  |
 
 ### patches: inugram (549)
 
