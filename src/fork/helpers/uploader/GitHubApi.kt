@@ -12,15 +12,29 @@ object GitHubApi {
     private const val CLIENT_ID = "178c6fc778ccc68e1d6a"
     private const val API = "https://api.github.com"
 
-    class Response(val code: Int, val body: String) {
+    class Response(val code: Int, val body: String, val location: String? = null) {
         val ok get() = code in 200..299
         fun json(): JSONObject = runCatching { JSONObject(body) }.getOrDefault(JSONObject())
     }
 
     class Failure(message: String) : Exception(message)
 
+    // entiny: github answers a renamed or moved repository with 307/308 to its new address; HttpURLConnection never re-sends a PUT or POST there, so redirects are followed here with the same method, body and token
     private fun request(method: String, url: String, body: String?, token: String?, form: Boolean = false): Response {
+        var target = url
+        repeat(5) {
+            val r = requestOnce(method, target, body, token, form)
+            if (r.code !in setOf(301, 302, 303, 307, 308) || r.location.isNullOrEmpty()) return r
+            val next = URL(URL(target), r.location).toString()
+            if (!next.startsWith("https://")) return r
+            target = next
+        }
+        return requestOnce(method, target, body, token, form)
+    }
+
+    private fun requestOnce(method: String, url: String, body: String?, token: String?, form: Boolean): Response {
         val conn = URL(url).openConnection(Proxy.NO_PROXY) as HttpURLConnection
+        conn.instanceFollowRedirects = false
         try {
             conn.requestMethod = method
             conn.connectTimeout = 20_000
@@ -36,7 +50,7 @@ object GitHubApi {
             }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            return Response(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
+            return Response(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty(), conn.getHeaderField("Location"))
         } finally {
             conn.disconnect()
         }
