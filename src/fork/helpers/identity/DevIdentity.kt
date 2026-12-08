@@ -110,8 +110,13 @@ object DevIdentity {
 
     @JvmStatic
     fun decorateStatus(user: TLRPC.User?, status: String?): String? {
-        val tag = devTag(user?.id ?: 0L) ?: return status
-        return if (status.isNullOrEmpty()) tag else "$tag · $status"
+        if (user == null || !isDev(user.id)) return status
+        // entiny: the owner's profile reads name, then @username · ID, then the status, all under the centred avatar
+        val parts = ArrayList<String>(3)
+        org.telegram.messenger.UserObject.getPublicUsername(user)?.takeIf { it.isNotEmpty() }?.let { parts.add("@$it") }
+        parts.add("ID ${user.id}")
+        if (!status.isNullOrEmpty()) parts.add(status)
+        return parts.joinToString(" · ")
     }
 
     @JvmStatic

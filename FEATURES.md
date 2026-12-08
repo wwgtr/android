@@ -401,6 +401,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE297 | message range selection | active | the selected messages are anchors: one tap fills everything between the first and last even when it is not loaded (fetched from the server up to 10000), long press for between each pair, invert or unselect inside the range, filtered by mine, others, same sender, media or text (2026-12-08) |
 | FE298 | people range selection | active | members and blocked managers fill between the first and last selected, between each pair, or invert the selection (2026-12-08) |
 | FE299 | warp keeps the connection | active | network switches rebind the tunnel instead of rescanning, restarts keep the same local port so telegram is not flipped to direct, a dead tunnel is found by pings while telegram is stuck, a lower first mtu inside another vpn, keepalive every 15 s (2026-12-08) |
+| FE300 | owner video header | active | the owner's profile plays a looping silent video behind the centred avatar, with a scrim that follows the title colour, and the subtitle reads @username · ID · status (2026-12-08) |
 
 ## inugram base
 
@@ -1189,6 +1190,7 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E497 | ghost-content-reads | active | apply ghost mode chat exceptions to listened and viewed marks in private chats and small groups |  |
 | E498 | forward-pro-sheet | active | use the share sheet for configurable Forward Pro entry points and send options | restores FE115 with a new implementation (2026-12-08) |
 | E499 | native-profile-icons | active | use entiny icons for the redesigned profile actions and music pill |  |
+| E500 | owner-header | active | draw the owner's header video in the profile top view |  |
 
 ### patches: inugram (549)
 

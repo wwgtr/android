@@ -3793,3 +3793,8 @@ message = "Add sort and filter to member, admin and restricted lists."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-08T20:20:00+03:00"
 message = "Add more local folder types and let system folders be renamed and given icons."
+
+[patches."entiny/owner-header.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-08T23:25:00+03:00"
+message = "Play the owner's video behind the profile header."
