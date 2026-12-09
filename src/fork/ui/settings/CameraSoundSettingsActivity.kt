@@ -111,6 +111,14 @@ class CameraSoundSettingsActivity : SettingsPageActivity() {
         )
         items.add(
             mkTwoLineCheckItem(
+                TOGGLE_PHOTO_FILTER_PRESETS,
+                R.string.InuFilterPresets,
+                R.string.InuFilterPresetsInfo,
+                InuConfig.PHOTO_FILTER_PRESETS.value,
+            )
+        )
+        items.add(
+            mkTwoLineCheckItem(
                 TOGGLE_ATTACH_CAMERA_MIRROR_FRONT,
                 R.string.InuAttachCameraMirrorFront,
                 R.string.InuAttachCameraMirrorFrontInfo,
@@ -163,6 +171,7 @@ class CameraSoundSettingsActivity : SettingsPageActivity() {
 
             TOGGLE_CHAT_VOICE_IN_ATTACH -> view.updateSettingsCheck(InuConfig.CHAT_VOICE_IN_ATTACH.toggle())
             TOGGLE_ATTACH_CAMERA_SQUARE -> view.updateSettingsCheck(InuConfig.ATTACH_CAMERA_SQUARE.toggle())
+            TOGGLE_PHOTO_FILTER_PRESETS -> view.updateSettingsCheck(InuConfig.PHOTO_FILTER_PRESETS.toggle())
             TOGGLE_ATTACH_CAMERA_MIRROR_FRONT -> view.updateSettingsCheck(InuConfig.ATTACH_CAMERA_MIRROR_FRONT.toggle())
             BUTTON_ATTACH_HIDE_MENU -> presentFragment(AttachMenuHideSettingsActivity())
             BUTTON_ATTACH_CAMERA_RESOLUTION -> RadioItemOptions.show(
@@ -252,6 +261,7 @@ class CameraSoundSettingsActivity : SettingsPageActivity() {
         private val BUTTON_ATTACH_CAMERA_MODE = InuUtils.generateId()
         private val TOGGLE_CHAT_VOICE_IN_ATTACH = InuUtils.generateId()
         private val TOGGLE_ATTACH_CAMERA_SQUARE = InuUtils.generateId()
+        private val TOGGLE_PHOTO_FILTER_PRESETS = InuUtils.generateId()
         private val TOGGLE_ATTACH_CAMERA_MIRROR_FRONT = InuUtils.generateId()
         private val BUTTON_ATTACH_CAMERA_RESOLUTION = InuUtils.generateId()
         private val BUTTON_ATTACH_HIDE_MENU = InuUtils.generateId()
@@ -317,6 +327,7 @@ class CameraSoundSettingsActivity : SettingsPageActivity() {
                 SearchRegistry.Entry("attach-camera-mode", R.string.InuAttachCameraMode, BUTTON_ATTACH_CAMERA_MODE),
                 SearchRegistry.Entry("chat-voice-in-attach", R.string.InuChatVoiceInAttach, TOGGLE_CHAT_VOICE_IN_ATTACH),
                 SearchRegistry.Entry("attach-camera-square", R.string.InuAttachCameraSquare, TOGGLE_ATTACH_CAMERA_SQUARE),
+                SearchRegistry.Entry("photo-filter-presets", R.string.InuFilterPresets, TOGGLE_PHOTO_FILTER_PRESETS),
                 SearchRegistry.Entry("attach-camera-mirror-front", R.string.InuAttachCameraMirrorFront, TOGGLE_ATTACH_CAMERA_MIRROR_FRONT),
                 SearchRegistry.Entry("attach-camera-resolution", R.string.InuAttachCameraResolution, BUTTON_ATTACH_CAMERA_RESOLUTION),
                 SearchRegistry.Entry("round-default-camera", R.string.InuRoundDefaultCamera, BUTTON_ROUND_DEFAULT_CAMERA),

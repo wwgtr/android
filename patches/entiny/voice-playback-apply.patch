@@ -1,0 +1,12 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index b730e58b..f0616b7b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -3981,6 +3981,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+             closeRoundPip();
+             try {
+                 audioPlayer = new VideoPlayer();
++                desu.inugram.helpers.media.VoicePlaybackHelper.apply(audioPlayer, messageObject);
+                 int tag = ++playerNum;
+                 audioPlayer.setDelegate(new VideoPlayer.VideoPlayerDelegate() {
+                     @Override

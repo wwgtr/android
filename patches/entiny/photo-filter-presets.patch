@@ -1,0 +1,57 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PhotoFilterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PhotoFilterView.java
+index 09f7453a..c94abf01 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PhotoFilterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PhotoFilterView.java
+@@ -577,7 +577,12 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
+         recyclerListView.setClipToPadding(false);
+         recyclerListView.setOverScrollMode(RecyclerListView.OVER_SCROLL_NEVER);
+         recyclerListView.setAdapter(new ToolsAdapter(context));
+-        toolsView.addView(recyclerListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120 + (!ownLayout ? 60 : 0), Gravity.LEFT | Gravity.TOP));
++        boolean inu_presets = desu.inugram.InuConfig.PHOTO_FILTER_PRESETS.getValue();
++        toolsView.addView(recyclerListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120 + (!ownLayout ? 60 : 0), Gravity.LEFT | Gravity.TOP, 0, inu_presets ? 40 : 0, 0, 0));
++        if (inu_presets) {
++            android.view.View inu_strip = desu.inugram.helpers.media.PhotoFilterPresets.buildStrip(context, this);
++            toolsView.addView(inu_strip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.LEFT | Gravity.TOP, 0, 2, 0, 0));
++        }
+ 
+         curveLayout = new FrameLayout(context);
+         curveLayout.setVisibility(INVISIBLE);
+@@ -747,6 +752,38 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
+         updateFiltersEmpty();
+     }
+ 
++    // entiny: apply a preset's values into the live editor and redraw, the same fields the constructor copies from a saved state
++    public void inu_applyState(MediaController.SavedFilterState state) {
++        if (state == null) {
++            return;
++        }
++        enhanceValue = state.enhanceValue;
++        softenSkinValue = state.softenSkinValue;
++        exposureValue = state.exposureValue;
++        contrastValue = state.contrastValue;
++        warmthValue = state.warmthValue;
++        saturationValue = state.saturationValue;
++        fadeValue = state.fadeValue;
++        tintShadowsColor = state.tintShadowsColor;
++        tintHighlightsColor = state.tintHighlightsColor;
++        highlightsValue = state.highlightsValue;
++        shadowsValue = state.shadowsValue;
++        vignetteValue = state.vignetteValue;
++        grainValue = state.grainValue;
++        blurType = state.blurType;
++        sharpenValue = state.sharpenValue;
++        if (state.curvesToolValue != null) {
++            curvesToolValue = state.curvesToolValue;
++        }
++        filtersEmpty = state.isEmpty();
++        if (recyclerListView != null && recyclerListView.getAdapter() != null) {
++            recyclerListView.getAdapter().notifyDataSetChanged();
++        }
++        if (eglThread != null) {
++            eglThread.requestRender(false);
++        }
++    }
++
+     public MediaController.SavedFilterState getSavedFilterState() {
+         MediaController.SavedFilterState state = new MediaController.SavedFilterState();
+         state.enhanceValue = enhanceValue;
