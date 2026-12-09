@@ -3828,3 +3828,38 @@ message = "Offer send when online for photos, videos and files in the attach men
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-09T01:40:00+03:00"
 message = "Check Arabic spelling in the message field and fix it on request or on send."
+
+[patches."entiny/preview-message-actions.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T07:20:00+03:00"
+message = "Allow taps, long presses, reactions and the message menu inside the interactive chat preview."
+
+[patches."entiny/ghost-leaks.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T07:25:00+03:00"
+message = "Keep secret chat read receipts and private chat screenshot notices behind ghost mode and the screenshot setting."
+
+[patches."entiny/call-insights.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T07:50:00+03:00"
+message = "Open the hidden call details from the group call menu and a long press on the private call key."
+
+[patches."entiny/unlock-app-icons.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T08:00:00+03:00"
+message = "Unlock the premium launcher icons behind a toggle."
+
+[patches."entiny/photo-filter-presets.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T12:10:00+03:00"
+message = "Add a one-tap filter preset strip to the photo and video editor."
+
+[patches."entiny/voice-skip-boost.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T12:25:00+03:00"
+message = "Add skip-silence and a volume boost to the player."
+
+[patches."entiny/voice-playback-apply.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T12:26:00+03:00"
+message = "Apply skip-silence and boost when a voice note starts playing."

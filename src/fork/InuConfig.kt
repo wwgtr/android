@@ -37,6 +37,7 @@ object InuConfig {
         migrateDialogsFab()
         migrateCenterTitleDialogs()
         migrateViewOnceNormal(context)
+        migrateUnlocksOn(context)
         desu.inugram.helpers.vibration.HapticFeedbackConstants.sync()
     }
 
@@ -67,6 +68,24 @@ object InuConfig {
         SAVE_SELF_DESTRUCT_MEDIA.value = SAVE_SELF_DESTRUCT_MEDIA.default
         VIEW_ONCE_SHOW_NORMAL.value = VIEW_ONCE_SHOW_NORMAL.default
         done.edit { putBoolean("view_once_normal_undo_v1", true) }
+    }
+
+    // entiny: the owner wants every switch on the unlocks page on from the first start; it runs once per install, later choices stay as the user leaves them. one-time viewing stays stock, as asked earlier
+    private fun migrateUnlocksOn(context: Context) {
+        val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
+        if (done.getBoolean("unlocks_on_v1", false)) return
+        listOf(
+            ALLOW_FORWARD_RESTRICTED, ALLOW_SCREENSHOTS, SUPPRESS_SCREENSHOT_NOTIFICATION, SAVE_ANY_STORY, AUTO_SAVE_STORIES,
+            BYPASS_GIF_RESTRICTIONS, DISABLE_SENSITIVE, IGNORE_TRANSLATIONS_DISABLED,
+            UNLIMITED_PINNED_CHATS, UNLIMITED_FAVORITE_STICKERS, UNLIMITED_FOLDER_CHATS, LOCAL_FOLDERS, SHOW_ALL_RECENT_STICKERS,
+            FASTER_DOWNLOADS, FASTER_UPLOADS,
+            LOCAL_PREMIUM, LOCAL_CUSTOM_EMOJI, LOCAL_REACTIONS, HIDE_SUGGESTION_PREMIUM, HIDE_CAPTION_LIMIT_UPSELL, HIDE_EMOJI_PREMIUM_UPSELL,
+            HIDE_SPONSORED_MESSAGES, HIDE_PROXY_SPONSOR_CHAT, HIDE_BUSINESS_BOT_BANNER, DISABLE_TELEMETRY, DISABLE_DRAFT_UPLOAD,
+            DISABLE_CONTACTS_PERMISSION_NAG, DISABLE_LOCKSCREEN_PERMISSION_NAG,
+            LOCAL_MESSAGE_EDIT, SHOW_EDIT_HISTORY_DIFF, MESSAGE_DETAILS_HIDDEN, LOCATION_DETAILS,
+            UNLOCK_PREMIUM_ICONS, SHOW_SPOILERS_DIRECTLY,
+        ).forEach { it.value = true }
+        done.edit { putBoolean("unlocks_on_v1", true) }
     }
 
     enum class PrefType { BOOL, INT, LONG, FLOAT, STRING, STRING_SET }
@@ -451,6 +470,7 @@ object InuConfig {
 
     @JvmField
     val ATTACH_CAMERA_RESOLUTION = IntItem("attach_camera_resolution", 0)
+    val PHOTO_FILTER_PRESETS = BoolItem("photo_filter_presets", true)
 
     @JvmField
     val ATTACH_HIDDEN = StringSetItem("attach_hidden", emptySet())
@@ -763,6 +783,8 @@ object InuConfig {
 
     @JvmField
     val VOICE_ENHANCE = BoolItem("voice_enhance", false)
+    val VOICE_SKIP_SILENCE = BoolItem("voice_skip_silence", false)
+    val VOICE_BOOST = BoolItem("voice_boost", false)
 
     @JvmField
     val CONFIRM_SEND_STICKER = BoolItem("confirm_send_sticker", false)
@@ -1763,6 +1785,8 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val SAVE_VIEW_ONCE_MEDIA = BoolItem("save_view_once_media", false)
+    val BURN_MESSAGE = BoolItem("burn_message", true)
+    val VIEW_ONCE_DETAILS = BoolItem("view_once_details", true)
 
     @JvmField
     val VIEW_ONCE_SHOW_NORMAL = BoolItem("view_once_show_normal", false)
@@ -1815,6 +1839,8 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val ALLOW_FORWARD_RESTRICTED = BoolItem("allow_forward_restricted", false)
+    val RESEND_SOURCE_NOTE = BoolItem("resend_source_note", false)
+    val RESEND_CLEAN_METADATA = BoolItem("resend_clean_metadata", false)
 
     @JvmField
     val ALLOW_SCREENSHOTS = BoolItem("allow_screenshots", false)
@@ -1883,6 +1909,12 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val SHOW_EDIT_HISTORY_DIFF = BoolItem("show_edit_history_diff", true)
+    @JvmField
+    val MESSAGE_DETAILS_HIDDEN = BoolItem("message_details_hidden", true)
+    @JvmField
+    val LOCATION_DETAILS = BoolItem("location_details", true)
+    @JvmField
+    val UNLOCK_PREMIUM_ICONS = BoolItem("unlock_premium_icons", true)
 
     // #if PLUGINS
     @JvmField

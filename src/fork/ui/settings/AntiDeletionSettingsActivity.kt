@@ -37,6 +37,8 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
     private val oneTimeToggles = listOf(
         ExpandableBoolGroup.Option(R.string.InuAutoSaveOneTime, InuConfig.AUTO_SAVE_ONE_TIME, TOGGLE_AUTO_SAVE_ONE_TIME),
         ExpandableBoolGroup.Option(R.string.InuViewOnceShowNormal, InuConfig.VIEW_ONCE_SHOW_NORMAL, TOGGLE_VIEW_ONCE_SHOW_NORMAL),
+        ExpandableBoolGroup.Option(R.string.InuViewOnceDetails, InuConfig.VIEW_ONCE_DETAILS, TOGGLE_VIEW_ONCE_DETAILS),
+        ExpandableBoolGroup.Option(R.string.InuBurnMessage, InuConfig.BURN_MESSAGE, TOGGLE_BURN_MESSAGE),
     )
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter?) {
@@ -181,6 +183,8 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
         private val TOGGLE_SAVE_VIEW_ONCE_MEDIA = InuUtils.generateId()
         private val TOGGLE_SAVE_TIMED_MESSAGES = InuUtils.generateId()
         private val TOGGLE_VIEW_ONCE_SHOW_NORMAL = InuUtils.generateId()
+        private val TOGGLE_VIEW_ONCE_DETAILS = InuUtils.generateId()
+        private val TOGGLE_BURN_MESSAGE = InuUtils.generateId()
         private val TOGGLE_ONE_TIME_PEEK = InuUtils.generateId()
         private val TOGGLE_AUTO_SAVE_ONE_TIME = InuUtils.generateId()
         private val SECTION_SELF_DESTRUCT_SAVE = InuUtils.generateId()
@@ -211,6 +215,8 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
                 SearchRegistry.Entry("save-self-destruct-media", R.string.InuSaveSelfDestructMedia, TOGGLE_SAVE_SELF_DESTRUCT_MEDIA),
                 SearchRegistry.Entry("save-self-destruct-text", R.string.InuSaveSelfDestructText, TOGGLE_SAVE_SELF_DESTRUCT_TEXT),
                 SearchRegistry.Entry("view-once-show-normal", R.string.InuViewOnceShowNormal, TOGGLE_VIEW_ONCE_SHOW_NORMAL),
+                SearchRegistry.Entry("view-once-details", R.string.InuViewOnceDetails, TOGGLE_VIEW_ONCE_DETAILS),
+                SearchRegistry.Entry("burn-message", R.string.InuBurnMessage, TOGGLE_BURN_MESSAGE),
                 SearchRegistry.Entry("one-time-peek", R.string.InuOneTimePeek, TOGGLE_ONE_TIME_PEEK),
                 SearchRegistry.Entry("auto-save-one-time", R.string.InuAutoSaveOneTime, TOGGLE_AUTO_SAVE_ONE_TIME),
                 SearchRegistry.Entry("save-user-info", R.string.InuSaveUserInfo, TOGGLE_SAVE_USER_INFO),

@@ -494,6 +494,8 @@ object Schemas {
             toggle(InuConfig.VOICE_SKIP_IN_SESSION, R.string.InuVoiceSkipInSession, R.string.InuVoiceSkipInSessionInfo)
             toggle(InuConfig.REMEMBER_SHORT_POSITION, R.string.InuRememberShortPosition, R.string.InuRememberShortPositionInfo)
             toggle(InuConfig.VOICE_ENHANCE, R.string.InuVoiceEnhance, R.string.InuVoiceEnhanceInfo)
+            toggle(InuConfig.VOICE_SKIP_SILENCE, R.string.InuVoiceSkipSilence, R.string.InuVoiceSkipSilenceInfo)
+            toggle(InuConfig.VOICE_BOOST, R.string.InuVoiceBoost, R.string.InuVoiceBoostInfo)
         }
         section(R.string.InuMediaSaving) {
             toggle(InuConfig.SAVE_SELECTED_FILES, R.string.InuSaveSelectedFiles, R.string.InuSaveSelectedFilesInfo)
@@ -666,6 +668,107 @@ object Schemas {
         }
     }
 
+    private val localPremiumChanged: (SchemaPageActivity, Boolean) -> Unit = { page, on ->
+        val account = page.currentAccount
+        val userConfig = UserConfig.getInstance(account)
+        if (on) {
+            LocalPremiumHelper.seedRealPremium(userConfig.getCurrentUser(), account)
+            LocalPremiumHelper.applyToSelfUser(userConfig.getCurrentUser(), account)
+        } else {
+            LocalPremiumHelper.clearSelfUser(userConfig.getCurrentUser(), account)
+        }
+        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.premiumStatusChangedGlobal)
+    }
+
+    // entiny: every restriction the app can lift, gathered on one page; the switches are the same settings as on their home pages, and this page is kept out of search so nothing is listed twice
+    val DISABLED_HUB = schema("disabled-hub", R.string.InuDisabledHub, R.drawable.entiny_ghost) {
+        section(R.string.InuDisabledProtected) {
+            toggle(InuConfig.ALLOW_FORWARD_RESTRICTED, R.string.InuRestrictedContentMode, R.string.InuAllowForwardRestrictedInfo)
+            toggle(InuConfig.ALLOW_SCREENSHOTS, R.string.InuDisableFlagSecure, R.string.InuDisableFlagSecureInfo, onChange = { page, _ -> page.rebuildSoft() })
+            toggle(InuConfig.SUPPRESS_SCREENSHOT_NOTIFICATION, R.string.InuSuppressScreenshotNotification, R.string.InuSuppressScreenshotNotificationInfo)
+            toggle(InuConfig.SAVE_ANY_STORY, R.string.InuSaveAnyStory, R.string.InuSaveAnyStoryInfo)
+            toggle(InuConfig.AUTO_SAVE_STORIES, R.string.InuAutoSaveStories, R.string.InuAutoSaveStoriesInfo)
+            toggle(InuConfig.BYPASS_GIF_RESTRICTIONS, R.string.InuBypassGifRestrictions, R.string.InuBypassGifRestrictionsInfo)
+            toggle(InuConfig.DISABLE_SENSITIVE, R.string.InuDisableSensitive, R.string.InuDisableSensitiveInfo)
+            toggle(InuConfig.IGNORE_TRANSLATIONS_DISABLED, R.string.InuIgnoreTranslationsDisabled, R.string.InuIgnoreTranslationsDisabledInfo)
+        }
+        section(R.string.InuDisabledLimits) {
+            toggle(InuConfig.UNLIMITED_PINNED_CHATS, R.string.InuUnlimitedPinnedChats, R.string.InuUnlimitedPinnedChatsInfo)
+            toggle(InuConfig.UNLIMITED_FAVORITE_STICKERS, R.string.InuUnlimitedFavoriteStickers, R.string.InuUnlimitedFavoriteStickersInfo)
+            toggle(InuConfig.UNLIMITED_FOLDER_CHATS, R.string.InuUnlimitedFolderChats, R.string.InuUnlimitedFolderChatsInfo)
+            toggle(InuConfig.LOCAL_FOLDERS, R.string.InuLocalFolders, R.string.InuLocalFoldersInfo)
+            toggle(InuConfig.SHOW_ALL_RECENT_STICKERS, R.string.InuShowAllRecentStickers)
+            toggle(InuConfig.SHOW_SPOILERS_DIRECTLY, R.string.InuShowSpoilersDirectly, R.string.InuShowSpoilersDirectlyInfo)
+            toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
+            toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
+        }
+        section(R.string.InuPremiumUnlock) {
+            toggle(InuConfig.LOCAL_PREMIUM, R.string.InuLocalPremium, R.string.InuLocalPremiumInfo, onChange = localPremiumChanged)
+            toggle(InuConfig.LOCAL_CUSTOM_EMOJI, R.string.InuLocalCustomEmoji, R.string.InuLocalCustomEmojiInfo)
+            toggle(InuConfig.LOCAL_REACTIONS, R.string.InuLocalReactions, R.string.InuLocalReactionsInfo)
+            toggle(InuConfig.HIDE_SUGGESTION_PREMIUM, R.string.InuHideSuggestionPremium)
+            toggle(InuConfig.HIDE_CAPTION_LIMIT_UPSELL, R.string.InuHideCaptionLimitUpsell)
+            toggle(InuConfig.HIDE_EMOJI_PREMIUM_UPSELL, R.string.InuHideEmojiPremiumUpsell)
+            toggle(InuConfig.UNLOCK_PREMIUM_ICONS, R.string.InuUnlockPremiumIcons, R.string.InuUnlockPremiumIconsInfo)
+        }
+        section(R.string.InuDisabledTracking) {
+            toggle(InuConfig.HIDE_SPONSORED_MESSAGES, R.string.InuHideSponsoredMessages, R.string.InuHideSponsoredMessagesInfo)
+            toggle(InuConfig.HIDE_PROXY_SPONSOR_CHAT, R.string.InuHideProxySponsorChat, R.string.InuHideProxySponsorChatInfo)
+            toggle(InuConfig.HIDE_BUSINESS_BOT_BANNER, R.string.InuHideBusinessBotBanner, R.string.InuHideBusinessBotBannerInfo)
+            toggle(InuConfig.DISABLE_TELEMETRY, R.string.InuDisableTelemetry, R.string.InuDisableTelemetryInfo)
+            toggle(InuConfig.DISABLE_DRAFT_UPLOAD, R.string.InuDisableDraftUpload, R.string.InuDisableDraftUploadInfo)
+            toggle(InuConfig.DISABLE_CONTACTS_PERMISSION_NAG, R.string.InuDisableContactsPermissionNag, R.string.InuDisableContactsPermissionNagInfo)
+            toggle(InuConfig.DISABLE_LOCKSCREEN_PERMISSION_NAG, R.string.InuDisableLockscreenPermissionNag, R.string.InuDisableLockscreenPermissionNagInfo)
+        }
+        section(R.string.InuDisabledMessages) {
+            toggle(InuConfig.LOCAL_MESSAGE_EDIT, R.string.InuLocalMessageEdit, R.string.InuLocalMessageEditInfo)
+            toggle(InuConfig.SHOW_EDIT_HISTORY_DIFF, R.string.InuEditHistoryDiff, R.string.InuEditHistoryDiffInfo)
+            toggle(InuConfig.MESSAGE_DETAILS_HIDDEN, R.string.InuDetailsHiddenToggle, R.string.InuDetailsHiddenToggleInfo)
+            toggle(InuConfig.LOCATION_DETAILS, R.string.InuDetailsLocationToggle, R.string.InuDetailsLocationToggleInfo)
+            toggle(InuConfig.SAVE_VIEW_ONCE_MEDIA, R.string.InuSaveViewOnceMedia)
+            toggle(InuConfig.SAVE_SELF_DESTRUCT_MEDIA, R.string.InuSaveSelfDestructMedia)
+            link(R.string.InuAntiDeletion, R.drawable.entiny_saved_messages, slug = "disabled-hub-anti-deletion") { AntiDeletionSettingsActivity() }
+            link(R.string.InuGhostMode, R.drawable.entiny_ghost, slug = "disabled-hub-ghost") { GhostModeSettingsActivity() }
+        }
+    }
+
+    // entiny: the unlocks page is rebuilt on every open: the restriction switches first, then every feature switch of every settings page that is off right now, under its page's name; switching one on keeps it listed until the page is opened again
+    fun disabledPage(): Schema {
+        val sources = listOf(
+            APPEARANCE, HOME, DIALOGS, BOTTOM_TABS, CHATS, CHATS_INPUT, FORWARD_PRO, CHATS_NAV, CHATS_LOOK, CHATS_LINKS, CHATS_SAFETY,
+            MEDIA, PRIVACY, CHAT_HELPERS, PRIVACY_LOCKS, RESTRICTED, NETWORK, PROXY, PROFILE, SYSTEM, ANNOYANCES, SLOP,
+            ToolsSchema.TOOLS, ToolsSchema.PRODUCTIVITY, ToolsSchema.INTERFACE, ToolsSchema.NOTIFY, ToolsSchema.PRIVACY_PLUS,
+            ToolsSchema.LOCKS, ToolsSchema.ADMIN, ToolsSchema.ISLAMIC,
+        )
+        val seen = HashSet<String>()
+        DISABLED_HUB.rows.forEach { if (it is Row.Toggle) seen.add(it.item.key) }
+        class Off(val item: InuConfig.BoolItem, val title: Int, val info: Int, val onChange: ((SchemaPageActivity, Boolean) -> Unit)?)
+        val groups = ArrayList<Pair<Int, List<Off>>>()
+        for (src in sources) {
+            val off = ArrayList<Off>()
+            for (r in src.rows) {
+                if (runCatching { r.visible?.invoke() == false }.getOrDefault(false)) continue
+                when (r) {
+                    is Row.Toggle -> if (!r.item.value && seen.add(r.item.key)) off.add(Off(r.item, r.titleRes, r.infoRes, r.onChange))
+                    is Row.Group -> runCatching { r.create(0).options }.getOrNull()?.forEach { o ->
+                        if (!o.config.value && seen.add(o.config.key)) off.add(Off(o.config, o.labelRes, 0, null))
+                    }
+                    else -> Unit
+                }
+            }
+            if (off.isNotEmpty()) groups.add(src.titleRes to off)
+        }
+        return schema("disabled-hub", R.string.InuDisabledHub, R.drawable.entiny_ghost) {
+            DISABLED_HUB.sections.forEach { sections.add(it) }
+            for ((title, off) in groups) {
+                section(title) {
+                    off.forEach { toggle(it.item, it.title, it.info, onChange = it.onChange) }
+                }
+            }
+        }
+    }
+
     val RESTRICTED = schema("restricted-features", R.string.InuRestrictedFeatures, R.drawable.entiny_ghost) {
         section {
             link(R.string.InuGhostMode, R.drawable.entiny_ghost, slug = "ghost-mode-open") { GhostModeSettingsActivity() }
@@ -694,23 +797,11 @@ object Schemas {
             toggle(InuConfig.ALLOW_SCREENSHOTS, R.string.InuDisableFlagSecure, R.string.InuDisableFlagSecureInfo, onChange = { page, _ -> page.rebuildSoft() })
             toggle(InuConfig.SUPPRESS_SCREENSHOT_NOTIFICATION, R.string.InuSuppressScreenshotNotification, R.string.InuSuppressScreenshotNotificationInfo, visible = { InuConfig.ALLOW_SCREENSHOTS.value })
             toggle(InuConfig.BYPASS_GIF_RESTRICTIONS, R.string.InuBypassGifRestrictions, R.string.InuBypassGifRestrictionsInfo)
+            toggle(InuConfig.RESEND_SOURCE_NOTE, R.string.InuResendSourceNoteTitle, R.string.InuResendSourceNote, visible = { InuConfig.ALLOW_FORWARD_RESTRICTED.value })
+            toggle(InuConfig.RESEND_CLEAN_METADATA, R.string.InuResendCleanMetadata, R.string.InuResendCleanMetadataInfo, visible = { InuConfig.ALLOW_FORWARD_RESTRICTED.value })
         }
         section(R.string.InuPremiumUnlock) {
-            toggle(
-                InuConfig.LOCAL_PREMIUM, R.string.InuLocalPremium, R.string.InuLocalPremiumInfo,
-                onChange = { page, on ->
-                    val account = page.currentAccount
-                    val userConfig = UserConfig.getInstance(account)
-                    if (on) {
-                        LocalPremiumHelper.seedRealPremium(userConfig.getCurrentUser(), account)
-                        LocalPremiumHelper.applyToSelfUser(userConfig.getCurrentUser(), account)
-                    } else {
-                        LocalPremiumHelper.clearSelfUser(userConfig.getCurrentUser(), account)
-                    }
-                    NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.premiumStatusChangedGlobal)
-                },
-            )
+            toggle(InuConfig.LOCAL_PREMIUM, R.string.InuLocalPremium, R.string.InuLocalPremiumInfo, onChange = localPremiumChanged)
             toggle(InuConfig.LOCAL_CUSTOM_EMOJI, R.string.InuLocalCustomEmoji, R.string.InuLocalCustomEmojiInfo)
             toggle(InuConfig.LOCAL_REACTIONS, R.string.InuLocalReactions, R.string.InuLocalReactionsInfo)
         }

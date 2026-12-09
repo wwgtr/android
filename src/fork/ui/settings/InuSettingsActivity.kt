@@ -101,6 +101,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         items.add(mkSubPageButton(CAT_PRIVACY, R.drawable.entiny_privacy, LocaleController.getString(R.string.InuPrivacyAndFreedom)))
         items.add(mkSubPageButton(CAT_LOCKS, R.drawable.msg_secret, LocaleController.getString(R.string.InuToolsLocks)))
         items.add(mkSubPageButton(CAT_PRIVACY_PLUS, R.drawable.msg_permissions, LocaleController.getString(R.string.InuPrivacyPlus)))
+        items.add(mkSubPageButton(CAT_DISABLED, R.drawable.entiny_ghost, LocaleController.getString(R.string.InuDisabledHub)))
         items.add(mkSubPageButton(CAT_RESTRICTED, R.drawable.entiny_ghost, LocaleController.getString(R.string.InuRestrictedFeatures)))
         items.add(UItem.asShadow(null))
 
@@ -148,6 +149,7 @@ class InuSettingsActivity : SettingsPageActivity() {
             CAT_PRIVACY -> presentFragment(SchemaPageActivity(Schemas.PRIVACY))
             CAT_TOOLS -> presentFragment(SchemaPageActivity(ToolsSchema.TOOLS))
             CAT_RESTRICTED -> presentFragment(SchemaPageActivity(Schemas.RESTRICTED))
+            CAT_DISABLED -> presentFragment(SchemaPageActivity(Schemas.disabledPage()))
             CAT_NETWORK -> presentFragment(SchemaPageActivity(Schemas.NETWORK))
             CAT_SLOP -> presentFragment(SchemaPageActivity(Schemas.SLOP))
             CAT_ANNOYANCES -> presentFragment(SchemaPageActivity(Schemas.ANNOYANCES))
@@ -180,6 +182,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         private val CAT_SLOP = InuUtils.generateId()
         private val CAT_ANNOYANCES = InuUtils.generateId()
         private val CAT_RESTRICTED = InuUtils.generateId()
+        private val CAT_DISABLED = InuUtils.generateId()
         private val CAT_NETWORK = InuUtils.generateId()
         private val CAT_HOME = InuUtils.generateId()
         private val CAT_SYSTEM = InuUtils.generateId()

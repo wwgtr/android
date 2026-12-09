@@ -130,6 +130,43 @@ object RestrictedFeaturesHelper {
     }
 
     @JvmStatic
+    // entiny: a short "from <channel> <link>" line before the re-sent media, since a re-send carries no forwarded-from header
+    private fun inu_sendSourceNote(
+        helper: SendMessagesHelper,
+        account: Int,
+        source: MessageObject?,
+        did: Long,
+        notify: Boolean,
+        scheduleDate: Int,
+        scheduleRepeatPeriod: Int,
+        threadMsg: MessageObject?,
+        mono: Long,
+    ) {
+        try {
+            val from = source?.getDialogId() ?: return
+            val controller = MessagesController.getInstance(account)
+            val name: String
+            var link = ""
+            if (from < 0) {
+                val chat = controller.getChat(-from) ?: return
+                name = chat.title ?: return
+                val username = org.telegram.messenger.ChatObject.getPublicUsername(chat)
+                link = if (!username.isNullOrEmpty()) "https://t.me/" + username + "/" + source.id
+                else if (from < -1000000000000L) "https://t.me/c/" + (-from - 1000000000000L) + "/" + source.id
+                else ""
+            } else {
+                val user = controller.getUser(from) ?: return
+                name = org.telegram.messenger.UserObject.getUserName(user)
+            }
+            val text = LocaleController.formatString(R.string.InuResendSource, name) + (if (link.isNotEmpty()) "\n" + link else "")
+            val params = SendMessagesHelper.SendMessageParams.of(text, did, null, threadMsg, null, false, null, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false)
+            params.monoForumPeer = mono
+            helper.sendMessage(params)
+        } catch (e: Throwable) {
+            FileLog.e(e)
+        }
+    }
+
     fun sendRestrictedForward(
         helper: SendMessagesHelper,
         account: Int,
@@ -189,6 +226,9 @@ object RestrictedFeaturesHelper {
                     return@runOnUIThread
                 }
                 watchRestrictedForwardUploads(account, temporaryFiles)
+                if (InuConfig.RESEND_SOURCE_NOTE.value && payStars == 0L) {
+                    inu_sendSourceNote(helper, account, sendable.firstOrNull(), did, notify, scheduleDate, scheduleRepeatPeriod, threadMsg, mono)
+                }
                 actions.forEach { it.run() }
             }
         }
@@ -390,7 +430,7 @@ object RestrictedFeaturesHelper {
         forwardableMediaFile(source, temporaryFiles)
 
     private fun forwardableMediaFile(source: File, temporaryFiles: MutableList<File>): File? {
-        if (!source.name.endsWith(".enc")) return source
+        if (!source.name.endsWith(".enc")) return inu_cleanIfWanted(source, temporaryFiles)
         val keyFile = File(FileLoader.getInternalCacheDir(), source.name + ".key")
         if (!keyFile.exists()) return null
         val cacheDir = File(FileLoader.getInternalCacheDir(), "inu_forward_once")
@@ -402,7 +442,24 @@ object RestrictedFeaturesHelper {
             return null
         }
         temporaryFiles.add(target)
-        return target
+        return inu_cleanIfWanted(target, temporaryFiles)
+    }
+
+    // entiny: strip metadata from the re-upload copy only, never the cached original
+    private fun inu_cleanIfWanted(file: File, temporaryFiles: MutableList<File>): File? {
+        if (!InuConfig.RESEND_CLEAN_METADATA.value) return file
+        return try {
+            val result = desu.inugram.helpers.tools.MetadataCleaner.clean(file)
+            if (result.cleaned) {
+                temporaryFiles.add(result.file)
+                result.file
+            } else {
+                file
+            }
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            file
+        }
     }
 
     private fun watchRestrictedForwardUploads(account: Int, files: List<File>) {
