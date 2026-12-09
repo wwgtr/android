@@ -168,6 +168,7 @@ object RestrictedFeaturesHelper {
         }
     }
 
+    @JvmStatic
     fun sendRestrictedForward(
         helper: SendMessagesHelper,
         account: Int,

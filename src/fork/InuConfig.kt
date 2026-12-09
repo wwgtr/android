@@ -470,6 +470,7 @@ object InuConfig {
 
     @JvmField
     val ATTACH_CAMERA_RESOLUTION = IntItem("attach_camera_resolution", 0)
+    @JvmField
     val PHOTO_FILTER_PRESETS = BoolItem("photo_filter_presets", true)
 
     @JvmField
