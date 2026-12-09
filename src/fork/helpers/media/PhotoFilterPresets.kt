@@ -104,7 +104,7 @@ object PhotoFilterPresets {
         }
         val scroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
-            addView(row, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36))
+            addView(row, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36f))
         }
 
         fun chip(text: String, highlighted: Boolean, onClick: () -> Unit, onLong: (() -> Unit)? = null): TextView = TextView(context).apply {
