@@ -1,0 +1,68 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 063db93b..11896778 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -1784,7 +1784,7 @@ public class ChatActivity extends BaseFragment implements
+     RecyclerListView.OnItemLongClickListenerExtended onItemLongClickListener = new RecyclerListView.OnItemLongClickListenerExtended() {
+         @Override
+         public boolean onItemClick(View view, int position, float x, float y) {
+-            if (isTryingTextSelection() || hasTextSelection() || inPreviewMode || isInsideContainer) {
++            if (isTryingTextSelection() || hasTextSelection() || inu_previewLocked() || isInsideContainer) {
+                 return false;
+             }
+             if (inu_needExpandReactions) {
+@@ -1943,7 +1943,7 @@ public class ChatActivity extends BaseFragment implements
+     RecyclerListView.OnItemClickListenerExtended onItemClickListener = new RecyclerListView.OnItemClickListenerExtended() {
+         @Override
+         public void onItemClick(View view, int position, float x, float y) {
+-            if (inPreviewMode) {
++            if (inu_previewLocked()) {
+                 return;
+             }
+             wasManualScroll = true;
+@@ -2048,7 +2048,7 @@ public class ChatActivity extends BaseFragment implements
+         @Override
+         public void onDoubleTap(View view, int position, float x, float y) {
+             if (desu.inugram.helpers.chat.DoubleTapActionHelper.onDoubleTap(ChatActivity.this, view, x, y)) return;
+-            if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode() || desu.inugram.InuConfig.HIDE_REACTIONS_SET.getValue()) {
++            if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || inu_previewLocked() || isQuickRepliesOrWelcomeMessagesMode() || desu.inugram.InuConfig.HIDE_REACTIONS_SET.getValue()) {
+                 return;
+             }
+             MessageObject messageObject;
+@@ -33496,7 +33496,7 @@ public class ChatActivity extends BaseFragment implements
+     private boolean inu_selectingFromMenu;
+ 
+     private boolean inu_openMenuByLongPress(View view, float x, float y) {
+-        if (!desu.inugram.helpers.chat.MessageMenuGestureHelper.opensOnLongPress() || !(view instanceof ChatMessageCell) || actionBar.isActionModeShowed() || isReport() || inPreviewMode || isInsideContainer || hasTextSelection()) {
++        if (!desu.inugram.helpers.chat.MessageMenuGestureHelper.opensOnLongPress() || !(view instanceof ChatMessageCell) || actionBar.isActionModeShowed() || isReport() || inu_previewLocked() || isInsideContainer || hasTextSelection()) {
+             return false;
+         }
+         if (!createMenu(view, true, false, x, y, true) || scrimPopupWindow == null) {
+@@ -36165,10 +36165,18 @@ public class ChatActivity extends BaseFragment implements
+         return true;
+     }
+ 
++    // entiny: with the interactive preview, taps, long presses, double tap reactions and the message menu work inside the chat-list preview; actions that need the input field open the chat fully first
++    private boolean inu_previewLocked() {
++        return inPreviewMode && !desu.inugram.InuConfig.INTERACTIVE_CHAT_PREVIEW.getValue();
++    }
++
+     public void processSelectedOption(int option) {
+         if (selectedObject == null || getParentActivity() == null) {
+             return;
+         }
++        if (inPreviewMode && (option == OPTION_REPLY || option == OPTION_EDIT) && getParentLayout() != null) {
++            getParentLayout().expandPreviewFragment();
++        }
+         boolean preserveDim = false;
+         switch (option) {
+             case OPTION_RETRY: {
+@@ -40320,7 +40328,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+                     @Override
+                     public boolean didLongPress(ChatActionCell cell, float x, float y) {
+-                        if (inPreviewMode) {
++                        if (inu_previewLocked()) {
+                             return false;
+                         }
+                         return createMenu(cell, false, false, x, y, true);

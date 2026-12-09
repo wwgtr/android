@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+index 23b9e0df..b730e58b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
+@@ -1881,7 +1881,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+                 if (!desu.inugram.InuConfig.SUPPRESS_SCREENSHOT_NOTIFICATION.getValue()) {
+                     SecretChatHelper.getInstance(lastChatAccount).sendScreenshotMessage(lastSecretChat, lastChatVisibleMessages, null);
+                 }
+-            } else {
++            } else if (!desu.inugram.InuConfig.SUPPRESS_SCREENSHOT_NOTIFICATION.getValue()) {
+                 SendMessagesHelper.getInstance(lastChatAccount).sendScreenshotMessage(lastUser, lastMessageId, null);
+             }
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+index 3fa17bd2..cb91135f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
+@@ -13357,7 +13357,9 @@ public class MessagesController extends BaseController implements NotificationCe
+         }
+         ArrayList<Long> randomIds = new ArrayList<>();
+         randomIds.add(randomId);
+-        getSecretChatHelper().sendMessagesReadMessage(chat, randomIds, null);
++        if (!desu.inugram.helpers.security.GhostHelper.shouldSuppressRead(dialogId)) {
++            getSecretChatHelper().sendMessagesReadMessage(chat, randomIds, null);
++        }
+         if (ttl > 0) {
+             int time = getConnectionsManager().getCurrentTime();
+             getMessagesStorage().createTaskForSecretChat(chat.id, time, time, 0, randomIds);

@@ -566,8 +566,7 @@ object GhostHelper {
             is TLRPC.TL_messages_readHistory,
             is TLRPC.TL_messages_readEncryptedHistory,
             is TLRPC.TL_messages_readDiscussion,
-            is TLRPC.TL_messages_readSavedHistory,
-            is TLRPC.TL_messages_markDialogUnread -> {
+            is TLRPC.TL_messages_readSavedHistory -> {
                 shouldSuppress(dialogId, SuppressKind.READ)
             }
             is TLRPC.TL_messages_readMessageContents,
