@@ -77,6 +77,7 @@ object ProfileHelper {
     const val ACTION_EDIT_LOCAL_NAME = 514
     const val ACTION_SHOW_CONTACT_CHANGES = 515
     const val ACTION_SORT_MEMBERS = 516
+    const val ACTION_PROFILE_INSIGHTS = 517
     const val ACTION_DEBUG_CLEAR_CACHE = 599
 
     private const val GRADIENT_FADE_DARK = 0x80000000.toInt()
@@ -335,6 +336,13 @@ object ProfileHelper {
                 LocaleController.getString(R.string.InuPeopleTitle),
             )
         }
+        if (dialogId > 0L && InuConfig.MESSAGE_DETAILS_HIDDEN.value) {
+            otherItem.addSubItem(
+                ACTION_PROFILE_INSIGHTS,
+                R.drawable.msg_info,
+                LocaleController.getString(R.string.InuInsightsTitle),
+            )
+        }
         if (isSelf) {
             otherItem.addSubItem(
                 ACTION_DELETE_PROFILE_PHOTOS,
@@ -490,6 +498,10 @@ object ProfileHelper {
             ACTION_SORT_MEMBERS -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
                 openSortedMembers(fragment, currentAccount, -dialogId)
+            }
+            ACTION_PROFILE_INSIGHTS -> {
+                val fragment = LaunchActivity.getLastFragment() ?: return true
+                ProfileInsights.show(fragment, currentAccount, dialogId)
             }
             ACTION_EXPORT_CHAT -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
