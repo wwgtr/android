@@ -51,7 +51,7 @@ object ArabicSpellHelper {
         var dictText: String? = null
         var dict: List<ArabicSpell.Issue> = emptyList()
         var lastPopup = -1
-        val run = Runnable { mark(this) }
+        val run = Runnable { try { mark(this) } catch (e: Throwable) { FileLog.e(e) } }
     }
 
     fun ignored(): Set<String> = prefs.getStringSet("ignored", emptySet()) ?: emptySet()
@@ -68,16 +68,30 @@ object ArabicSpellHelper {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
                 override fun afterTextChanged(s: Editable?) {
-                    main.removeCallbacks(st.run)
-                    if (InuConfig.ARABIC_SPELL.value) main.postDelayed(st.run, DEBOUNCE_MS) else clear(st.edit.text)
+                    try {
+                        main.removeCallbacks(st.run)
+                        if (InuConfig.ARABIC_SPELL.value) main.postDelayed(st.run, DEBOUNCE_MS) else clear(st.edit.text)
+                    } catch (e: Throwable) {
+                        FileLog.e(e)
+                    }
                 }
             })
         }
     }
 
+    // entiny: the field reports selection changes from inside its own constructor, before its listener list exists; nothing is attached until it is on screen, and nothing here may ever break opening a chat
     @JvmStatic
     fun onSelection(edit: EditText?, start: Int, end: Int) {
-        if (edit == null || !InuConfig.ARABIC_SPELL.value) return
+        if (edit == null || !edit.isAttachedToWindow) return
+        try {
+            if (!InuConfig.ARABIC_SPELL.value) return
+            selection(edit, start, end)
+        } catch (e: Throwable) {
+            FileLog.e(e)
+        }
+    }
+
+    private fun selection(edit: EditText, start: Int, end: Int) {
         val st = state(edit)
         if (start != end) return
         val text = edit.text ?: return
@@ -95,7 +109,7 @@ object ArabicSpellHelper {
     @JvmStatic
     fun beforeSend(edit: EditText?) {
         val text = edit?.text ?: return
-        clear(text)
+        try { clear(text) } catch (e: Throwable) { FileLog.e(e) }
         if (InuConfig.ARABIC_SPELL_AUTOFIX.value && ArabicSpell.hasArabic(text)) {
             try {
                 ArabicSpell.applySure(text, ignored())
