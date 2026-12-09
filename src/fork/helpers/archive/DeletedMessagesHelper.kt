@@ -44,7 +44,9 @@ object DeletedMessagesHelper {
 
     @JvmStatic
     fun keepInChat(account: Int, dialogId: Long, message: TLRPC.Message?, userInitiated: Boolean): Boolean {
-        if (message == null || !hasValidId(dialogId, message.id) || userInitiated) return false
+        if (message == null || !hasValidId(dialogId, message.id)) return false
+        if (BurnHelper.isBurned(account, dialogId, message.id)) return true
+        if (userInitiated) return false
         if (message.action != null && message.action !is TLRPC.TL_messageActionEmpty) return false
         if ((message.media?.ttl_seconds ?: 0) != 0) return false
         return shouldArchive(account, dialogId, message)
@@ -61,8 +63,9 @@ object DeletedMessagesHelper {
         val result = ArrayList<Int>(ids.size)
         for (id in ids) {
             val owner = lookup(id)?.messageOwner
-            if (userInitiated) synchronized(ArchiveCache.cacheLock) { ArchiveCache.forgetKept(account, dialogId, id) }
-            if (!userInitiated && keepInChat(account, dialogId, owner, false)) {
+            val burned = BurnHelper.isBurned(account, dialogId, id)
+            if (userInitiated && !burned) synchronized(ArchiveCache.cacheLock) { ArchiveCache.forgetKept(account, dialogId, id) }
+            if ((burned || !userInitiated) && keepInChat(account, dialogId, owner, false)) {
                 ArchiveCache.rememberKept(account, dialogId, id, now)
                 if (owner != null && DialogObject.isEncryptedDialog(dialogId)) {
                     owner.ttl = 0
@@ -79,6 +82,7 @@ object DeletedMessagesHelper {
 
     @JvmStatic
     fun isKept(account: Int, dialogId: Long, msgId: Int): Boolean {
+        if (BurnHelper.isBurned(account, dialogId, msgId)) return true
         if (!isSaveDeletedEnabled() && !InuConfig.SAVE_TIMED_MESSAGES.value && !InuConfig.SAVE_SELF_DESTRUCT_TEXT.value) return false
         ArchiveCache.ensureAccountLoaded(account)
         if (!InuHooks.isSlotReady(account)) return false

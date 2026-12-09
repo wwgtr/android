@@ -207,6 +207,7 @@ object ChatHelper {
     const val OPTION_UPLOAD_LINK = 552
     const val OPTION_CLEAN_METADATA = 553
     const val OPTION_TGS_PACK = 560
+    const val OPTION_BURN = 561
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -469,6 +470,25 @@ object ChatHelper {
 
     @JvmStatic
     @Suppress("DEPRECATION")
+    // entiny: delete your own message for the other side with a normal revoke, while the keep path holds your local copy so it stays in your chat
+    private fun burnMessage(activity: ChatActivity, message: MessageObject) {
+        val context = activity.parentActivity ?: return
+        AlertDialog.Builder(context, activity.resourceProvider)
+            .setTitle(LocaleController.getString(R.string.InuBurnMessage))
+            .setMessage(LocaleController.getString(R.string.InuBurnConfirm))
+            .setPositiveButton(LocaleController.getString(R.string.InuBurnDo)) { _, _ ->
+                val account = message.currentAccount
+                val dialogId = message.getDialogId()
+                desu.inugram.helpers.archive.BurnHelper.mark(account, dialogId, message.id)
+                desu.inugram.helpers.archive.DeletedMessagesHelper.markAsPreview(message)
+                val ids = arrayListOf(message.id)
+                MessagesController.getInstance(account).deleteMessages(ids, null, null, dialogId, true, 0, false, 0L, null, 0, false, 0, false)
+                org.telegram.ui.Components.BulletinFactory.of(activity).createSimpleBulletin(R.raw.ic_delete, LocaleController.getString(R.string.InuBurnDone)).show()
+            }
+            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+            .show()
+    }
+
     private fun setReminder(activity: ChatActivity, messages: ArrayList<MessageObject>) {
         val context = activity.parentActivity ?: return
         val selfId = UserConfig.getInstance(activity.currentAccount).clientUserId
@@ -641,6 +661,13 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuTgsAddToPack))
             options.add(OPTION_TGS_PACK)
             icons.add(R.drawable.msg_sticker)
+        }
+
+        if (InuConfig.BURN_MESSAGE.value && selectedObject.isOut && selectedObject.id > 0 && !selectedObject.scheduled &&
+            selectedObjectGroup == null && !DeletedMessagesHelper.isKept(selectedObject.currentAccount, selectedObject.getDialogId(), selectedObject.id)) {
+            items.add(LocaleController.getString(R.string.InuBurnMessage))
+            options.add(OPTION_BURN)
+            icons.add(R.drawable.msg_delete)
         }
 
         if (InuConfig.MESSAGE_TOOLS.value) {
@@ -1287,6 +1314,8 @@ object ChatHelper {
             OPTION_SVG_TGS -> desu.inugram.helpers.media.SvgToTgs.sendFromMessage(activity, selectedObject)
 
             OPTION_TGS_PACK -> desu.inugram.helpers.media.TgsPackHelper.start(activity, selectedObject)
+
+            OPTION_BURN -> burnMessage(activity, selectedObject)
 
             OPTION_LINKS -> desu.inugram.helpers.chat.MessageTools.showLinks(activity, selectedObject)
 

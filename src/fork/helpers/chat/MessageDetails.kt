@@ -164,7 +164,230 @@ object MessageDetails {
         }
 
         media(fragment, msg)?.let { out.add(it) }
+        if (desu.inugram.InuConfig.LOCATION_DETAILS.value) location(msg)?.let { out.add(it) }
+        if (desu.inugram.InuConfig.VIEW_ONCE_DETAILS.value) viewOnce(msg)?.let { out.add(it) }
+        if (desu.inugram.InuConfig.MESSAGE_DETAILS_HIDDEN.value) hidden(fragment, msg, out)
         return out
+    }
+
+    // entiny: data telegram sends with a message but never draws: link targets behind text, bot button payloads, other video qualities, the sticker pack, the sender's data center and rough sign-up date, restriction and fact-check notes
+    private fun hidden(fragment: BaseFragment, msg: MessageObject, out: ArrayList<Section>) {
+        val owner = msg.messageOwner ?: return
+        val text = owner.message.orEmpty()
+
+        val links = Section(LocaleController.getString(R.string.InuDetailsHiddenLinks))
+        var customEmoji = 0
+        owner.entities?.forEach { e ->
+            val label = runCatching { text.substring(e.offset, (e.offset + e.length).coerceAtMost(text.length)) }.getOrDefault("")
+            when (e) {
+                is TLRPC.TL_messageEntityTextUrl -> links.rows.add(label to (e.url ?: ""))
+                is TLRPC.TL_messageEntityMentionName -> links.rows.add(label to (peerLabel(fragment, e.user_id) ?: e.user_id.toString()))
+                is TLRPC.TL_messageEntityCustomEmoji -> customEmoji++
+                else -> {}
+            }
+        }
+        if (customEmoji > 0) links.add(R.string.InuDetailsCustomEmoji, customEmoji)
+        if (links.rows.isNotEmpty()) out.add(links)
+
+        val markup = owner.reply_markup
+        if (markup is TLRPC.TL_replyInlineMarkup && markup.rows.isNotEmpty()) {
+            val buttons = Section(LocaleController.getString(R.string.InuDetailsButtons))
+            for (row in markup.rows) for (b in row.buttons) {
+                val type = b.type
+                val value = when (type) {
+                    is org.telegram.tgnet.tl.TL_keyboard.TL_inlineButtonTypeCallback -> LocaleController.getString(R.string.InuDetailsCallback) + ": " + payload(type.data)
+                    is org.telegram.tgnet.tl.TL_keyboard.TL_inlineButtonTypeSwitchInline -> "@ " + (type.query ?: "")
+                    is org.telegram.tgnet.tl.TL_keyboard.TL_inlineButtonTypeCopy -> LocaleController.getString(R.string.InuDetailsCopyText) + ": " + (type.copy_text ?: "")
+                    else -> b.url ?: type?.javaClass?.simpleName?.removePrefix("TL_inlineButtonType").orEmpty()
+                }
+                buttons.rows.add((b.text ?: "") to value)
+            }
+            if (buttons.rows.isNotEmpty()) out.add(buttons)
+        }
+
+        val extra = Section(LocaleController.getString(R.string.InuDetailsHidden))
+        owner.media?.alt_documents?.takeIf { it.isNotEmpty() }?.let { alts ->
+            extra.add(R.string.InuDetailsQualities, alts.joinToString("\n") { d ->
+                val v = d.attributes?.firstOrNull { it is TLRPC.TL_documentAttributeVideo } as? TLRPC.TL_documentAttributeVideo
+                val res = v?.let { "${it.w}×${it.h}" } ?: "?"
+                val codec = v?.video_codec?.let { " $it" }.orEmpty()
+                "$res$codec  " + AndroidUtilities.formatFileSize(d.size)
+            })
+        }
+        val doc = owner.media?.document
+        doc?.attributes?.forEach { a ->
+            if (a is TLRPC.TL_documentAttributeSticker || a is TLRPC.TL_documentAttributeCustomEmoji) {
+                val data = org.telegram.messenger.MediaDataController.getInstance(fragment.currentAccount)
+                val set = when (val st = a.stickerset) {
+                    is TLRPC.TL_inputStickerSetID -> data.getStickerSetById(st.id)
+                    is TLRPC.TL_inputStickerSetShortName -> data.getStickerSetByName(st.short_name)
+                    else -> null
+                }
+                set?.set?.let { extra.add(R.string.InuDetailsStickerPack, it.title + "\nt.me/addstickers/" + it.short_name) }
+            }
+        }
+        val sender = msg.fromChatId
+        if (sender > 0) {
+            fragment.messagesController.getUser(sender)?.photo?.dc_id?.takeIf { it > 0 }?.let { extra.add(R.string.InuDetailsSenderDc, "DC$it") }
+            signUp(sender)?.let { extra.add(R.string.InuDetailsSignUp, it) }
+        }
+        owner.restriction_reason?.forEach { r -> extra.rows.add(LocaleController.getString(R.string.InuDetailsRestriction) to "${r.platform}: ${r.reason}\n${r.text}") }
+        owner.factcheck?.let { f ->
+            val body = f.text?.text.orEmpty()
+            extra.add(R.string.InuDetailsFactCheck, listOfNotNull(f.country, body.ifEmpty { null }).joinToString("\n"))
+        }
+        if (owner.via_business_bot_id != 0L) extra.add(R.string.InuDetailsBusinessBot, peerLabel(fragment, owner.via_business_bot_id))
+        owner.saved_peer_id?.let { extra.add(R.string.InuDetailsSavedPeer, peerLabel(fragment, MessageObject.getPeerId(it))) }
+        owner.fwd_from?.psa_type?.let { extra.add(R.string.InuDetailsPsa, it) }
+        if (owner.from_boosts_applied > 0) extra.add(R.string.InuDetailsBoosts, owner.from_boosts_applied)
+        if (owner.quick_reply_shortcut_id != 0) extra.add(R.string.InuDetailsQuickReply, owner.quick_reply_shortcut_id)
+        extra.flag(R.string.InuDetailsInvertMedia, owner.invert_media)
+        extra.flag(R.string.InuDetailsProcessing, owner.video_processing_pending)
+        if (extra.rows.isNotEmpty()) out.add(extra)
+        desu.inugram.helpers.calls.CallInsights.messageRows(owner.action).takeIf { it.isNotEmpty() }?.let { rows ->
+            out.add(Section(LocaleController.getString(R.string.InuCallInfoTitle)).also { it.rows.addAll(rows) })
+        }
+        fileMeta(fragment, msg)?.let { out.add(it) }
+    }
+
+    private fun fileMeta(fragment: BaseFragment, msg: MessageObject): Section? {
+        val owner = msg.messageOwner ?: return null
+        val media = owner.media ?: return null
+        val doc = media.document
+        if (doc == null && media.photo == null) return null
+        val s = Section(LocaleController.getString(R.string.InuDetailsFileMeta))
+        val file = runCatching { FileLoader.getInstance(fragment.currentAccount).getPathToMessage(owner) }.getOrNull()?.takeIf { it.exists() }
+            ?: owner.attachPath?.takeIf { it.isNotEmpty() }?.let { java.io.File(it) }?.takeIf { it.exists() }
+        val name = doc?.let { FileLoader.getDocumentFileName(it) }
+        if (file == null) {
+            MediaInsights.fromName(name)?.let { g -> s.add(R.string.InuDetailsDeviceGuess, osLabel(g)) }
+            s.add(R.string.InuDetailsFileMetaNote, LocaleController.getString(R.string.InuDetailsDownloadForMeta))
+            return s
+        }
+        val rows = MediaInsights.rows(file, doc?.mime_type)
+        s.rows.addAll(rows)
+        val guess = MediaInsights.guess(file, name, rows)
+        if (guess != null) s.add(R.string.InuDetailsDeviceGuess, osLabel(guess))
+        if (rows.isEmpty() && doc == null) s.add(R.string.InuDetailsFileMetaNote, LocaleController.getString(R.string.InuDetailsCompressedNoMeta))
+        return if (s.rows.isEmpty()) null else s
+    }
+
+    private fun osLabel(g: MediaInsights.Guess): String =
+        LocaleController.getString(if (g.os == MediaInsights.Os.IOS) R.string.InuDetailsOsIos else R.string.InuDetailsOsAndroid) + "\n" + g.reason
+
+    private fun payload(data: ByteArray?): String {
+        if (data == null || data.isEmpty()) return "—"
+        val text = String(data, Charsets.UTF_8)
+        val printable = text.all { it == '\n' || it == '\t' || !Character.isISOControl(it) } && !text.contains('\uFFFD')
+        return if (printable) text else data.joinToString("") { String.format(Locale.US, "%02x", it) } + "  (hex)"
+    }
+
+    // entiny: user ids grow with time, so known sign-up dates at a few ids give a rough date by interpolation (anchors from the getids bot)
+    private val ANCHORS = longArrayOf(
+        2768409, 1383264000, 7679610, 1388448000, 11538514, 1391212000, 15835244, 1392940000, 23646077, 1393459000,
+        38015510, 1393632000, 44634663, 1399334000, 46145305, 1400198000, 54845238, 1411257000, 63263518, 1414454000,
+        101260938, 1425600000, 111220210, 1429574000, 116812045, 1437696000, 122600695, 1437782000, 124872445, 1439856000,
+        130029930, 1441324000, 133909606, 1444176000, 157242073, 1446768000, 171295414, 1457481000, 181783990, 1460246000,
+        222021233, 1465344000, 225034354, 1466208000, 278941742, 1473465000, 285253072, 1476835000, 294851037, 1479600000,
+        297621225, 1481846000, 328594461, 1482969000, 337808429, 1487707000, 341546272, 1487782000, 352940995, 1487894000,
+        369669043, 1490918000, 400169472, 1501459000, 805158066, 1563208000, 1974255900, 1634000000, 5795034000, 1662076800,
+        6227468000, 1679270400, 7583599300, 1739664000, 7947063900, 1754092800, 8235679900, 1758758400,
+    )
+
+    @JvmStatic
+    fun signUp(id: Long): String? {
+        val n = ANCHORS.size / 2
+        val month = SimpleDateFormat("yyyy-MM", Locale.US)
+        if (id < ANCHORS[0]) return "< " + month.format(Date(ANCHORS[1] * 1000L))
+        if (id > ANCHORS[(n - 1) * 2]) return "> " + month.format(Date(ANCHORS[(n - 1) * 2 + 1] * 1000L))
+        for (i in 0 until n - 1) {
+            val a = ANCHORS[i * 2]
+            val b = ANCHORS[i * 2 + 2]
+            if (id in a..b) {
+                val ta = ANCHORS[i * 2 + 1]
+                val tb = ANCHORS[i * 2 + 3]
+                val t = ta + (tb - ta) * (id - a).toDouble() / (b - a).coerceAtLeast(1)
+                return "≈ " + month.format(Date(t.toLong() * 1000L))
+            }
+        }
+        return null
+    }
+
+    // entiny: everything the client knows about a self-destructing or view-once message
+    private fun viewOnce(msg: MessageObject): Section? {
+        val owner = msg.messageOwner ?: return null
+        val ttl = owner.media?.ttl_seconds ?: 0
+        val once = ttl == 0x7FFFFFFF
+        val timed = ttl in 1 until 0x7FFFFFFF
+        if (!once && !timed && !msg.isVoiceOnce && !msg.isRoundOnce && owner.destroyTime == 0 && owner.ttl == 0) return null
+        val s = Section(LocaleController.getString(R.string.InuDetailsSelfDestruct))
+        when {
+            once || msg.isVoiceOnce || msg.isRoundOnce -> s.add(R.string.InuDetailsVoKind, LocaleController.getString(R.string.InuDetailsVoOnce))
+            timed -> s.add(R.string.InuDetailsVoKind, LocaleController.getString(R.string.InuDetailsVoTimed) + " " + fmtDuration(ttl))
+        }
+        if (owner.ttl > 0) s.add(R.string.InuDetailsAutoDelete, fmtDuration(owner.ttl))
+        if (owner.destroyTime > 0) s.add(R.string.InuDetailsVoDestroyAt, date(owner.destroyTime.toInt()))
+        s.flag(R.string.InuDetailsVoOut, msg.isOut)
+        s.flag(R.string.InuDetailsVoRead, !msg.isContentUnread)
+        s.flag(R.string.InuDetailsVoKept, desu.inugram.helpers.archive.DeletedMessagesHelper.isKept(msg))
+        msg.document?.let { d ->
+            s.add(R.string.InuDetailsVoSize, AndroidUtilities.formatFileSize(d.size))
+            d.dc_id.takeIf { it > 0 }?.let { s.add(R.string.InuDetailsSenderDc, "DC$it") }
+        }
+        owner.media?.photo?.let { p -> p.dc_id.takeIf { it > 0 }?.let { s.add(R.string.InuDetailsSenderDc, "DC$it") } }
+        return if (s.rows.isEmpty()) null else s
+    }
+
+    // entiny: the fields telegram attaches to a location/venue/live message but never draws: exact accuracy, access hash, venue provider ids, compass heading, live period, proximity radius and whether the broadcast is still running
+    private fun location(msg: MessageObject): Section? {
+        val m = msg.messageOwner?.media ?: return null
+        val isGeo = m is TLRPC.TL_messageMediaGeo
+        val isVenue = m is TLRPC.TL_messageMediaVenue
+        val isLive = m is TLRPC.TL_messageMediaGeoLive
+        if (!isGeo && !isVenue && !isLive) return null
+        val s = Section(LocaleController.getString(R.string.InuDetailsLocationSection))
+        (m.geo as? TLRPC.TL_geoPoint)?.let { g ->
+            s.add(R.string.InuDetailsLocation, String.format(Locale.US, "%.6f, %.6f", g.lat, g._long))
+            if (g.accuracy_radius > 0) s.add(R.string.InuDetailsAccuracy, "±${g.accuracy_radius} m")
+            if (g.access_hash != 0L) s.add(R.string.InuDetailsAccessHash, g.access_hash)
+            s.add(R.string.InuDetailsMapLink, String.format(Locale.US, "https://maps.google.com/?q=%.6f,%.6f", g.lat, g._long))
+        }
+        if (isVenue) {
+            s.add(R.string.InuDetailsTitle, m.title)
+            s.add(R.string.InuDetailsAddress, m.address)
+            s.add(R.string.InuDetailsProvider, m.provider)
+            s.add(R.string.InuDetailsVenueId, m.venue_id)
+            s.add(R.string.InuDetailsVenueType, m.venue_type)
+        }
+        if (isLive) {
+            if (m.heading > 0) s.add(R.string.InuDetailsHeading, "${m.heading}°  ${cardinal(m.heading)}")
+            if (m.period > 0) s.add(R.string.InuDetailsLivePeriod, fmtDuration(m.period))
+            if (m.proximity_notification_radius > 0) s.add(R.string.InuDetailsProximity, "${m.proximity_notification_radius} m")
+            val owner = msg.messageOwner
+            val start = owner.date
+            val last = if (owner.edit_date > 0) owner.edit_date else start
+            s.add(R.string.InuDetailsLiveUpdated, date(last))
+            val now = (System.currentTimeMillis() / 1000L).toInt()
+            val expiry = start + m.period
+            s.add(
+                R.string.InuDetailsLiveStatus,
+                if (now < expiry) LocaleController.getString(R.string.InuDetailsLiveActive) + "  (" + fmtDuration(expiry - now) + ")"
+                else LocaleController.getString(R.string.InuDetailsLiveExpired)
+            )
+        }
+        return if (s.rows.isEmpty()) null else s
+    }
+
+    private fun cardinal(deg: Int): String {
+        val dirs = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
+        return dirs[((((deg % 360) + 360) % 360) + 22) / 45 % 8]
+    }
+
+    private fun fmtDuration(sec: Int): String = when {
+        sec >= 86400 -> (sec / 86400).toString() + "d"
+        sec >= 3600 -> (sec / 3600).toString() + "h"
+        sec >= 60 -> (sec / 60).toString() + "m"
+        else -> sec.toString() + "s"
     }
 
     private fun media(fragment: BaseFragment, msg: MessageObject): Section? {
