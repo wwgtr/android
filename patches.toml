@@ -3898,3 +3898,8 @@ message = "Raise the native download connection capacity to 16 and let an experi
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-10T13:20:00+03:00"
 message = "Send a converted svg as an animated sticker with its tag, size and thumbnail."
+
+[patches."entiny/full-wipe.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "Thu, 10 Dec 2026 13:50:00 +0300"
+message = "Add a clear-everything item that keeps the login to the storage usage menu."

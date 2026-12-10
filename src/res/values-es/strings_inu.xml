@@ -4260,4 +4260,7 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuSvgEverywhereInfo">An SVG sent in any chat goes out as an animated sticker, not only to the stickers bot. An SVG too complex to become a valid sticker is sent as the original file. Turn this off to send SVG files as files</string>
     <string name="InuOwnerVerified">Verified check on my account</string>
     <string name="InuOwnerVerifiedInfo">Shows the blue check on your account and channels on your devices only</string>
+    <string name="InuFullWipe">Clear everything (keep login)</string>
+    <string name="InuFullWipeConfirm">The app will restart and delete **all** of its internal files: media and cache, the chat database, downloads, imported fonts and icon packs, saved deleted messages and the hidden vault. **Secret chats will be lost.**\n\nYour accounts stay signed in and your settings are kept.</string>
+    <string name="InuFullWipeAction">Clear and restart</string>
 </resources>

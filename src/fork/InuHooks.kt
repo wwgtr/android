@@ -244,6 +244,7 @@ object InuHooks {
      */
     @JvmStatic
     fun init(context: Context) {
+        desu.inugram.helpers.FullWipeHelper.runIfRequested(context)
         FontHelper.init(context)
         syncDoubleTapDelay()
         if (InuConfig.ANIMATION_SPEED.value != 1f) syncAnimationSpeed()

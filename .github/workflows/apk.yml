@@ -165,7 +165,11 @@ jobs:
           for dir in worktree-pluginless worktree; do
             if [ -d "$dir" ]; then outs="$outs $dir/TMessagesProj/jni/inu_identity_data.h"; fi
           done
-          python3 -I ci/gen_identity.py $outs
+          if [ -z "${INU_IDENTITY:-}" ] && [ -f ci/inu_identity_fallback.h ]; then
+            for out in $outs; do cp ci/inu_identity_fallback.h "$out"; done
+          else
+            python3 -I ci/gen_identity.py $outs
+          fi
 
       - name: Write google-services.json
         env:
