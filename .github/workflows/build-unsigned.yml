@@ -65,6 +65,18 @@ jobs:
       - name: Set up worktree
         run: cargo entiny setup --ci --pluginless
 
+      # entiny: the owner's identity comes from a secret, masked with a fresh key each build, so the public repo never holds it
+      - name: Write identity header
+        env:
+          INU_IDENTITY: ${{ secrets.INU_IDENTITY }}
+        run: |
+          set -eu
+          outs=""
+          for dir in worktree-pluginless worktree; do
+            if [ -d "$dir" ]; then outs="$outs $dir/TMessagesProj/jni/inu_identity_data.h"; fi
+          done
+          python3 -I ci/gen_identity.py $outs
+
       # entiny: the secret wins when it exists, otherwise the file committed next to this workflow
       - name: Write google-services.json
         env:

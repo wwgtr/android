@@ -22,7 +22,8 @@ import javax.crypto.spec.SecretKeySpec
 object ChannelGate {
     private val SCRAMBLED = intArrayOf(35, 18, 4, 28, 49, 94, 93)
     private const val SEAL = "b907b4aebb8e8154860060a864863023"
-    private const val KEY = "wwgtr-1491392149"
+    // entiny: the key carries the owner id, which now comes only from the native library, so the repo holds no readable id or channel name
+    private val KEY: String get() = "wwgtr-" + desu.inugram.helpers.identity.DevIdentity.devId
     private const val FRESH_MS = 6L * 60 * 60 * 1000
     private const val OFFLINE_GRACE_MS = 7L * 24 * 60 * 60 * 1000
 

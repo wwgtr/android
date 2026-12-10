@@ -155,6 +155,18 @@ jobs:
             cargo entiny setup --ci --pluginless
           fi
 
+      # entiny: the owner's identity comes from a secret, masked with a fresh key each build, so the public repo never holds it
+      - name: Write identity header
+        env:
+          INU_IDENTITY: ${{ secrets.INU_IDENTITY }}
+        run: |
+          set -eu
+          outs=""
+          for dir in worktree-pluginless worktree; do
+            if [ -d "$dir" ]; then outs="$outs $dir/TMessagesProj/jni/inu_identity_data.h"; fi
+          done
+          python3 -I ci/gen_identity.py $outs
+
       - name: Write google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
