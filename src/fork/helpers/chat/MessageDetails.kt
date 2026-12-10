@@ -185,7 +185,11 @@ object MessageDetails {
             when (e) {
                 is TLRPC.TL_messageEntityTextUrl -> links.rows.add(label to (e.url ?: ""))
                 is TLRPC.TL_messageEntityMentionName -> links.rows.add(label to (peerLabel(fragment, e.user_id) ?: e.user_id.toString()))
-                is TLRPC.TL_messageEntityCustomEmoji -> customEmoji++
+                // entiny: each custom emoji's id is listed, so a premium emoji can be named exactly (e.g. for the owner's badge)
+                is TLRPC.TL_messageEntityCustomEmoji -> {
+                    customEmoji++
+                    links.rows.add(label to e.document_id.toString())
+                }
                 else -> {}
             }
         }

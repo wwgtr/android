@@ -3878,3 +3878,23 @@ message = "Sort the members tab of a group profile in place with the people sort
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-10T11:30:00+03:00"
 message = "Give downloads the premium byte budget and connection count with 1 MB parts behind a turbo switch."
+
+[patches."entiny/turbo-transfers.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T13:00:00+03:00"
+message = "Let turbo uploads use the premium connection count and turbo downloads run more files at once."
+
+[patches."entiny/show-passkeys.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T13:10:00+03:00"
+message = "Show the passkeys row in privacy settings behind a switch."
+
+[patches."entiny/rocket-downloads.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T13:30:00+03:00"
+message = "Raise the native download connection capacity to 16 and let an experimental rocket mode use all of them."
+
+[patches."entiny/svg-sticker-send.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T13:20:00+03:00"
+message = "Send a converted svg as an animated sticker with its tag, size and thumbnail."

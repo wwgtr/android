@@ -4240,5 +4240,21 @@
     <string name="InuRightsToggle">صلاحيات من رسالة العضو</string>
     <string name="InuRightsToggleInfo">في المجموعات التي تديرها، اضغط مطوّلًا على رسالة عضو لتفتح صلاحياته: فعّل أو عطّل كل صلاحية، أو قيّده لمدة، أو عدّل صلاحيات إشرافه</string>
     <string name="InuTurboDownloads">تحميل فائق</string>
-    <string name="InuTurboDownloadsInfo">يحمّل الملفات الكبيرة بأجزاء 1 ميغابايت، وحتى 16 ميغابايت قيد التنزيل عبر 8 اتصالات، وهي نفس ميزانية الحسابات المميزة، فتمتلئ الاتصالات البعيدة وبطيئة الاستجابة أسرع. يستهلك ذاكرة أكثر أثناء التحميل. إن كان الخادم نفسه يحدّ سرعة حسابك فلا يتجاوز هذا الحد</string>
+    <string name="InuTurboDownloadsInfo">يحمّل الملفات الكبيرة بأجزاء 1 ميغابايت، وحتى 16 ميغابايت قيد التنزيل عبر 8 اتصالات، وهي نفس ميزانية الحسابات المميزة، فتمتلئ الاتصالات البعيدة وبطيئة الاستجابة أسرع، ويحمّل حتى 3 ملفات كبيرة معًا بدل 2. يستهلك ذاكرة أكثر أثناء التحميل. إن كان الخادم نفسه يحدّ سرعة حسابك فلا يتجاوز هذا الحد</string>
+    <string name="InuTurboUploads">رفع فائق</string>
+    <string name="InuTurboUploadsInfo">يرفع الملفات عبر 8 اتصالات مثل الحسابات المميزة بدل 4. إن كان الخادم نفسه يحدّ سرعة حسابك فلا يتجاوز هذا الحد</string>
+    <string name="InuBrowserAdaptive">ألوان المتصفح المتكيّفة</string>
+    <string name="InuShowPasskeys">مفاتيح المرور في إعدادات الخصوصية</string>
+    <string name="InuShowPasskeysInfo">يُظهر صف مفاتيح المرور المخفي في تيليجرام، لتسجّل الدخول ببصمتك أو قفل الشاشة بدل رمز الرسالة. يحتاج أندرويد 9 أو أحدث</string>
+    <string name="InuRocketTitle">صاروخ التحميل</string>
+    <string name="InuRocketBadge">تجريبي</string>
+    <string name="InuRocketSub">16 اتصالًا · 32 ميغابايت قيد النقل</string>
+    <string name="InuRocketOn">مفعّل</string>
+    <string name="InuRocketOff">مطفأ</string>
+    <string name="InuRocketEnable">إطلاق</string>
+    <string name="InuRocketWarn">وضع تجريبي مبني على تعديل في مكتبة الشبكة الأصلية بلغة C++: تُحمَّل الملفات الكبيرة عبر 16 اتصالًا معًا، ضعف ما يستخدمه الحساب المميز، وحتى 32 ميغابايت قيد النقل.\n\nخوادم تيليجرام غير مصمّمة لهذا العدد من الاتصالات من جهاز واحد، فقد تقطع بعضها، وقد يتوقف التحميل أو يعيد البدء. ويستهلك بيانات وبطارية أكثر.\n\nإن بدأ التحميل يتوقف في المنتصف فأطفئه. التحميل الفائق يبقى مفعّلًا في الحالتين.</string>
+    <string name="InuSvgEverywhere">في كل المحادثات</string>
+    <string name="InuSvgEverywhereInfo">يُرسَل ملف SVG في أي محادثة كملصق متحرك، لا في بوت الملصقات فقط. إن كان معقّدًا لا يصلح كملصق يُرسَل كملفه الأصلي. أطفئ هذا الخيار لترسل ملفات SVG كملفات</string>
+    <string name="InuOwnerVerified">علامة التوثيق على حسابي</string>
+    <string name="InuOwnerVerifiedInfo">تظهر العلامة الزرقاء على حسابك وقنواتك في أجهزتك فقط</string>
 </resources>

@@ -212,7 +212,11 @@ object ToolsSchema {
             toggle(InuConfig.VOICE_VIDEO, R.string.InuVoiceVideo, R.string.InuVoiceVideoInfo, onChange = { page, _ -> page.refresh() })
             toggle(InuConfig.VOICE_VIDEO_SUBTITLES, R.string.InuVoiceVideoSubtitles, R.string.InuVoiceVideoSubtitlesInfo, visible = { InuConfig.VOICE_VIDEO.value })
             toggle(InuConfig.ROUND_VIDEO_CONVERT, R.string.InuRoundVideoConvert, R.string.InuRoundVideoConvertInfo)
-            toggle(InuConfig.SVG_TO_TGS, R.string.InuSvgToTgsSetting, R.string.InuSvgToTgsSettingInfo)
+            toggle(InuConfig.SVG_TO_TGS, R.string.InuSvgToTgsSetting, R.string.InuSvgToTgsSettingInfo, onChange = { page, _ -> page.refresh() })
+            toggle(
+                InuConfig.SVG_TO_TGS_EVERYWHERE, R.string.InuSvgEverywhere, R.string.InuSvgEverywhereInfo,
+                visible = { InuConfig.SVG_TO_TGS.value },
+            )
             toggle(InuConfig.FIND_MEMBER_BY_ID, R.string.InuFindMemberById, R.string.InuFindMemberByIdInfo)
             toggle(InuConfig.MESSAGE_TOOLS, R.string.InuMessageTools, R.string.InuMessageToolsInfo)
             toggle(InuConfig.UPLOADER, R.string.InuUploaderToggle, R.string.InuUploaderToggleInfo)

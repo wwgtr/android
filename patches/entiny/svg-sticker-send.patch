@@ -1,0 +1,21 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+index 86d701f5..65db17dd 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
+@@ -9825,6 +9825,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+             }
+         }
+         desu.inugram.helpers.tools.FileDressHelper.apply(document, path, uri, isEncrypted);
++        final boolean inu_svgSticker = desu.inugram.helpers.media.SvgToTgs.stickerize(document, path, isEncrypted);
+         final boolean inu_sendMp4DocumentAsVideo = desu.inugram.helpers.media.MediaSendHelper.prepareMp4Document(document, path, isEncrypted, forceDocument && inu_mp4AsVideo);
+         final String captionFinal = caption != null ? caption.toString() : "";
+ 
+@@ -9835,7 +9836,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+         if (originalPath != null) {
+             params.put("originalPath", originalPath);
+         }
+-        if (forceDocument && attributeAudio == null && !inu_sendMp4DocumentAsVideo) {
++        if (forceDocument && attributeAudio == null && !inu_sendMp4DocumentAsVideo && !inu_svgSticker) {
+             params.put("forceDocument", "1");
+         }
+         if (parentFinal != null) {

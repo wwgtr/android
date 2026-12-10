@@ -4244,4 +4244,20 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuRightsToggleInfo">In groups you manage, long-press a member\'s message to open their permissions: turn each one on or off, restrict them for a while, or edit their admin rights</string>
     <string name="InuTurboDownloads">Turbo downloads</string>
     <string name="InuTurboDownloadsInfo">Downloads big files with 1 MB parts, up to 16 MB in flight over 8 connections, the same budget Premium accounts get, so long-distance and high-latency links fill up faster. Uses more memory while downloading. If the server itself limits your account, this cannot go past that limit</string>
+    <string name="InuTurboUploads">Turbo uploads</string>
+    <string name="InuTurboUploadsInfo">Uploads over 8 connections like Premium accounts instead of 4. If the server itself limits your account, this cannot go past that limit</string>
+    <string name="InuBrowserAdaptive">Adaptive browser colors</string>
+    <string name="InuShowPasskeys">Passkeys in privacy settings</string>
+    <string name="InuShowPasskeysInfo">Shows Telegram\'s hidden passkeys row, so you can sign in with your fingerprint or screen lock instead of an SMS code. Needs Android 9 or newer</string>
+    <string name="InuRocketTitle">Rocket downloads</string>
+    <string name="InuRocketBadge">EXPERIMENTAL</string>
+    <string name="InuRocketSub">16 connections · 32 MB in flight</string>
+    <string name="InuRocketOn">ON</string>
+    <string name="InuRocketOff">OFF</string>
+    <string name="InuRocketEnable">Launch</string>
+    <string name="InuRocketWarn">An experimental mode built on a change to the app\'s C++ network library: big files download over 16 connections at once, twice what Premium uses, with up to 32 MB in flight.\n\nTelegram\'s servers are not designed for this many connections from one device, so they may drop some of them and downloads can stall or restart. It also uses more data and battery.\n\nIf downloads start stopping halfway, turn it off. Turbo downloads stays on either way.</string>
+    <string name="InuSvgEverywhere">In all chats</string>
+    <string name="InuSvgEverywhereInfo">An SVG sent in any chat goes out as an animated sticker, not only to the stickers bot. An SVG too complex to become a valid sticker is sent as the original file. Turn this off to send SVG files as files</string>
+    <string name="InuOwnerVerified">Verified check on my account</string>
+    <string name="InuOwnerVerifiedInfo">Shows the blue check on your account and channels on your devices only</string>
 </resources>

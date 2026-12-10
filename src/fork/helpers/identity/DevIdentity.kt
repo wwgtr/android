@@ -25,6 +25,9 @@ object DevIdentity {
     private const val GOLD = 0xFFE0A100.toInt()
     private const val BADGE_EMOJI = 5260594734346313076L
 
+    // entiny: icons the badge used before; kept so an old mark is still recognized and replaced after the icon changes
+    private val PAST_BADGE_EMOJIS = setOf(5260594734346313076L)
+
     @JvmStatic
     private external fun nativeDev(): Long
 
@@ -60,6 +63,19 @@ object DevIdentity {
 
     @JvmStatic
     fun isDev(userId: Long): Boolean = userId != 0L && userId == devId
+
+    // entiny: telegram's own verified check on the owner and his channels is drawn only on a device where the owner is signed in; everyone else keeps the developer badge, since the official check would tell them telegram verified him
+    @JvmStatic
+    fun ownerHere(): Boolean {
+        for (a in 0 until org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT) {
+            val config = org.telegram.messenger.UserConfig.getInstance(a)
+            if (config.isClientActivated && isDev(config.clientUserId)) return true
+        }
+        return false
+    }
+
+    @JvmStatic
+    fun ownerVerifiedHere(): Boolean = desu.inugram.InuConfig.OWNER_VERIFIED_BADGE.value && ownerHere()
 
     private fun channelLabel(username: String?): String? {
         if (username.isNullOrEmpty()) return null
@@ -120,7 +136,7 @@ object DevIdentity {
     }
 
     @JvmStatic
-    fun isOwnIcon(emojiId: Long): Boolean = emojiId == BADGE_EMOJI
+    fun isOwnIcon(emojiId: Long): Boolean = emojiId == BADGE_EMOJI || emojiId in PAST_BADGE_EMOJIS
 
     @JvmStatic
     fun tintName(paint: TextPaint, message: MessageObject?) {

@@ -1,0 +1,68 @@
+diff --git a/TMessagesProj/jni/tgnet/Defines.h b/TMessagesProj/jni/tgnet/Defines.h
+index 304e97b6..2b9c4109 100644
+--- a/TMessagesProj/jni/tgnet/Defines.h
++++ b/TMessagesProj/jni/tgnet/Defines.h
+@@ -25,7 +25,7 @@
+ #define DC_UPDATE_TIME 60 * 60
+ #define TEMP_AUTH_KEY_EXPIRE_TIME 24 * 60 * 60
+ #define PROXY_CONNECTIONS_COUNT 4
+-#define DOWNLOAD_CONNECTIONS_COUNT 8
++#define DOWNLOAD_CONNECTIONS_COUNT 16
+ #define UPLOAD_CONNECTIONS_COUNT 8
+ #define CONNECTION_BACKGROUND_KEEP_TIME 10000
+ #define INU_CONNECTION_BACKGROUND_PENDING_KEEP_TIME 120000
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
+index 91791d18..afc5107a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
+@@ -308,7 +308,7 @@ public class FileLoadOperation {
+             maxDownloadRequests = 4;
+             maxDownloadRequestsBig = 4;
+         }
+-        if (desu.inugram.InuConfig.TURBO_DOWNLOADS.getValue() && !forceSmallChunk && preloadPrefixSize == 0 && key == null) {
++        if ((desu.inugram.InuConfig.TURBO_DOWNLOADS.getValue() || desu.inugram.InuConfig.ROCKET_DOWNLOADS.getValue()) && !forceSmallChunk && preloadPrefixSize == 0 && key == null) {
+             downloadChunkSizeBig = 1024 * 1024;
+             maxDownloadRequests = 8;
+             maxDownloadRequestsBig = 16;
+@@ -873,6 +873,10 @@ public class FileLoadOperation {
+                 downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
+                 byteBudget = 16 * 1024 * 1024;
+             }
++            if (desu.inugram.InuConfig.ROCKET_DOWNLOADS.getValue() && currentDownloadChunkSize >= 1024 * 512) {
++                downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCountMax;
++                byteBudget = 32 * 1024 * 1024;
++            }
+             currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
+         }
+     }
+@@ -1482,7 +1486,7 @@ public class FileLoadOperation {
+         boolean inu_waitingForCancelled = false;
+         if (requestInfos != null) {
+             int[] waitingForCancelledCount = new int[1];
+-            int[] waitingDownloadSize = new int[ConnectionsManager.DownloadConnectionsCount];
++            int[] waitingDownloadSize = new int[ConnectionsManager.DownloadConnectionsCountMax];
+             for (int a = 0; a < requestInfos.size(); a++) {
+                 RequestInfo requestInfo = requestInfos.get(a);
+                 if (requestInfo.requestToken != 0) {
+@@ -2227,7 +2231,7 @@ public class FileLoadOperation {
+ 
+     private void clearOperation(RequestInfo currentInfo, boolean preloadChanged, boolean acceptChunksAfterCancel) {
+         long minOffset = Long.MAX_VALUE;
+-        int[] waitingDownloadSize = new int[ConnectionsManager.DownloadConnectionsCount];
++        int[] waitingDownloadSize = new int[ConnectionsManager.DownloadConnectionsCountMax];
+         for (int a = 0; a < requestInfos.size(); a++) {
+             RequestInfo info = requestInfos.get(a);
+             minOffset = Math.min(info.offset, minOffset);
+diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+index a280722f..46959f4b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
++++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
+@@ -84,6 +84,8 @@ public class ConnectionsManager extends BaseController {
+     public final static int ConnectionTypeDownload2 = ConnectionTypeDownload | (1 << 16);
+     // Keep in sync with DOWNLOAD_CONNECTIONS_COUNT in tgnet/Defines.h.
+     public final static int DownloadConnectionsCount = 8;
++    // entiny: how many download connections the native layer can hold (DOWNLOAD_CONNECTIONS_COUNT in tgnet/Defines.h); only the experimental rocket mode uses more than DownloadConnectionsCount
++    public final static int DownloadConnectionsCountMax = 16;
+     // Keep in sync with UPLOAD_CONNECTIONS_COUNT in tgnet/Defines.h.
+     public final static int UploadConnectionsCountPremium = 8;
+ 

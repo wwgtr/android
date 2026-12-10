@@ -103,6 +103,16 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 InuConfig.DEV_BADGE_ICON.value,
             )
         )
+        if (desu.inugram.helpers.identity.DevIdentity.ownerHere()) {
+            items.add(
+                mkTwoLineCheckItem(
+                    TOGGLE_OWNER_VERIFIED,
+                    R.string.InuOwnerVerified,
+                    R.string.InuOwnerVerifiedInfo,
+                    InuConfig.OWNER_VERIFIED_BADGE.value,
+                )
+            )
+        }
         items.add(UItem.asShadow(null))
 
         // entiny: server updates are off in this fork, so the update section is hidden
@@ -250,6 +260,11 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
 
             TOGGLE_DEV_BADGE_ICON -> {
                 view.updateSettingsCheck(InuConfig.DEV_BADGE_ICON.toggle())
+                BadgeRegistry.refreshCached()
+            }
+
+            TOGGLE_OWNER_VERIFIED -> {
+                view.updateSettingsCheck(InuConfig.OWNER_VERIFIED_BADGE.toggle())
                 BadgeRegistry.refreshCached()
             }
 
@@ -552,6 +567,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         private val TOGGLE_AUTO_UPDATE_CHECK = InuUtils.generateId()
         private val TOGGLE_UPDATES_INCLUDE_BETA = InuUtils.generateId()
         private val TOGGLE_HIDE_DEV_BADGES = InuUtils.generateId()
+        private val TOGGLE_OWNER_VERIFIED = InuUtils.generateId()
         private val TOGGLE_DEV_BADGE_ICON = InuUtils.generateId()
         private val TOGGLE_LOGS_ENABLED = InuUtils.generateId()
         private val TOGGLE_LOGS_REDACT = InuUtils.generateId()

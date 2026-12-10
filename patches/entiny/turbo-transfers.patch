@@ -1,0 +1,25 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoaderPriorityQueue.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoaderPriorityQueue.java
+index 5d6c4e48..78456e84 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoaderPriorityQueue.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoaderPriorityQueue.java
+@@ -92,6 +92,7 @@ public class FileLoaderPriorityQueue {
+         int lastPriority = 0;
+         boolean pauseAllNextOperations = false;
+         int max = type == TYPE_LARGE ? MessagesController.getInstance(currentAccount).config.largeQueueMaxActiveOperations.get() : MessagesController.getInstance(currentAccount).config.smallQueueMaxActiveOperations.get();
++        if (desu.inugram.InuConfig.TURBO_DOWNLOADS.getValue()) max = Math.max(max, type == TYPE_LARGE ? 3 : 8);
+         tmpListOperations.clear();
+         // Until the visible story can be shown, other large downloads wait, as they would share its bandwidth.
+         FileLoadOperation visibleStory = null;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileUploadOperation.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileUploadOperation.java
+index d5afbc70..24aa7172 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/FileUploadOperation.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileUploadOperation.java
+@@ -344,7 +344,7 @@ public class FileUploadOperation {
+                 maxRequestsCount = Math.max(1, (slowNetwork ? maxUploadingSlowNetworkKBytes : maxUploadingKBytes) / uploadChunkSize);
+                 inu_uploadPacing = !slowNetwork && fasterUploads ? new UploadPacing(maxRequestsCount) : null;
+                 // TDLib uploads premium files over 8 sessions.
+-                uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
++                uploadConnectionsCount = AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() || desu.inugram.InuConfig.TURBO_UPLOADS.getValue() ? ConnectionsManager.UploadConnectionsCountPremium : 4;
+ 
+                 if (isEncrypted) {
+                     freeRequestIvs = new ArrayList<>(maxRequestsCount);

@@ -40,6 +40,8 @@ object InuConfig {
         migrateUnlocksOn(context)
         migrateRemoveFromCacheOn(context)
         migrateTurboDownloadsOn(context)
+        migrateMaxLimits(context)
+        migrateSvgEverywhereOn(context)
         desu.inugram.helpers.vibration.HapticFeedbackConstants.sync()
     }
 
@@ -60,6 +62,30 @@ object InuConfig {
     private fun migrateCenterTitleDialogs() {
         if (!prefs.contains(CENTER_TITLE_DIALOGS.key)) CENTER_TITLE_DIALOGS.value = CENTER_TITLE_CHATS.value
         if (IOS_CHAT_HEADER.value && !CENTER_TITLE_CHATS.value) CENTER_TITLE_CHATS.value = true
+    }
+
+    // entiny: the owner wants svg turned into stickers in every chat, not only the stickers bot; switched on once, later choices stay
+    private fun migrateSvgEverywhereOn(context: Context) {
+        val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
+        if (done.getBoolean("svg_everywhere_v1", false)) return
+        SVG_TO_TGS_EVERYWHERE.value = true
+        done.edit { putBoolean("svg_everywhere_v1", true) }
+    }
+
+    // entiny: the owner asked for every app-side limit at its safe maximum; values are only raised, never lowered, once, and later choices stay
+    private fun migrateMaxLimits(context: Context) {
+        val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
+        if (done.getBoolean("max_limits_v1", false)) return
+        TURBO_UPLOADS.value = true
+        if (VOICE_QUALITY.value < 4) VOICE_QUALITY.value = 4
+        SEND_VIDEO_2K.value = true
+        ALWAYS_SEND_PHOTOS_HD.value = true
+        if (ROUND_AUDIO_BITRATE.value < 128) ROUND_AUDIO_BITRATE.value = 128
+        SHOW_PASSKEYS.value = true
+        // entiny: adaptive browser colours live in telegram's own settings file, which may load after this, so the stored flag is written there too
+        context.getSharedPreferences("mainconfig", Context.MODE_PRIVATE).edit { putBoolean("adaptableBrowser", true) }
+        org.telegram.messenger.SharedConfig.adaptableColorInBrowser = true
+        done.edit { putBoolean("max_limits_v1", true) }
     }
 
     // entiny: the owner asked for the fastest downloads, so turbo is switched on once; later choices stay
@@ -569,6 +595,10 @@ object InuConfig {
     // entiny: the badge icon next to the owner's name collided with the premium emoji status, so it is opt-in and the text tag carries the mark
     @JvmField
     val DEV_BADGE_ICON = BoolItem("dev_badge_icon", false)
+
+    // entiny: official check for the owner and his channels, drawn only on his own devices
+    @JvmField
+    val OWNER_VERIFIED_BADGE = BoolItem("owner_verified_badge", true)
 
     @JvmField
     val SECRET_HIDE_BIOMETRIC = BoolItem("secret_hide_biometric", false)
@@ -1913,6 +1943,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val ARCHIVE_SCOPE_KINDS_MIGRATED = BoolItem("archive_scope_kinds_migrated", false)
+    val ARCHIVE_SCOPE_OPENED = BoolItem("archive_scope_opened", false)
 
     @JvmField
     val ARCHIVE_SCOPE_DELETED = StringItem("archive_scope_deleted", "")
@@ -2268,6 +2299,15 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val TURBO_DOWNLOADS = BoolItem("turbo_downloads", false)
 
     @JvmField
+    val TURBO_UPLOADS = BoolItem("turbo_uploads", false)
+
+    @JvmField
+    val SHOW_PASSKEYS = BoolItem("show_passkeys", false)
+
+    @JvmField
+    val ROCKET_DOWNLOADS = BoolItem("rocket_downloads", false)
+
+    @JvmField
     val ALWAYS_SEND_VIDEOS_HD = BoolItem("always_send_videos_hd", true)
 
     @JvmField
@@ -2281,6 +2321,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val SVG_TO_TGS = BoolItem("svg_to_tgs", true)
+
+    @JvmField
+    val SVG_TO_TGS_EVERYWHERE = BoolItem("svg_to_tgs_everywhere", false)
 
     @JvmField
     val FIND_MEMBER_BY_ID = BoolItem("find_member_by_id", true)

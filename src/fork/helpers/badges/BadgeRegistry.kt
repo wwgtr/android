@@ -98,6 +98,13 @@ object BadgeRegistry {
     fun applyTo(user: TLRPC.User?) {
         if (user == null) return
         desu.inugram.helpers.identity.DevIdentity.badgeForUser(user)?.let {
+            if (desu.inugram.helpers.identity.DevIdentity.ownerVerifiedHere()) {
+                user.verified = true
+                user.bot_verification_icon = 0L
+                return
+            }
+            // entiny: switched off on the owner's device, the check this build drew is taken back; the owner is not verified by telegram
+            if (desu.inugram.helpers.identity.DevIdentity.ownerHere()) user.verified = false
             user.bot_verification_icon = it.emojiId
             return
         }
@@ -108,6 +115,13 @@ object BadgeRegistry {
     fun applyTo(chat: TLRPC.Chat?) {
         if (chat == null) return
         desu.inugram.helpers.identity.DevIdentity.badgeForChat(chat)?.let {
+            if (desu.inugram.helpers.identity.DevIdentity.ownerVerifiedHere()) {
+                chat.verified = true
+                chat.bot_verification_icon = 0L
+                return
+            }
+            // entiny: switched off on the owner's device, the check this build drew is taken back; the owner is not verified by telegram
+            if (desu.inugram.helpers.identity.DevIdentity.ownerHere()) chat.verified = false
             chat.bot_verification_icon = it.emojiId
             return
         }

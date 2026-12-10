@@ -1,7 +1,11 @@
 package desu.inugram.helpers.media
 
+import android.graphics.Bitmap
 import android.util.Xml
 import desu.inugram.InuConfig
+import org.telegram.messenger.ImageLoader
+import org.telegram.messenger.SvgHelper
+import org.telegram.tgnet.TLRPC
 import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.FileLoader
@@ -45,7 +49,7 @@ object SvgToTgs {
 
     private const val STICKERS_BOT = 429000L
 
-    // entiny: an svg sent to the stickers bot is turned into a .tgs on its way out; elsewhere the message menu converts on request
+    // entiny: an svg sent to the stickers bot is turned into a .tgs on its way out, and in every other chat too when the "all chats" switch is on; an svg that cannot become a valid sticker still goes as the original file
     @JvmStatic
     fun onSend(path: String?, mime: String?, dialogId: Long): String? {
         if (path != null && TgsFixer.isTgs(path, mime)) {
@@ -57,7 +61,8 @@ object SvgToTgs {
                 null
             }
         }
-        if (path == null || !InuConfig.SVG_TO_TGS.value || dialogId != STICKERS_BOT) return null
+        if (path == null || !InuConfig.SVG_TO_TGS.value) return null
+        if (dialogId != STICKERS_BOT && !InuConfig.SVG_TO_TGS_EVERYWHERE.value) return null
         val isSvg = path.lowercase(Locale.US).endsWith(".svg") || mime?.contains("svg") == true
         if (!isSvg) return null
         return try {
@@ -99,7 +104,47 @@ object SvgToTgs {
         val dir = File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "inu_tgs_" + System.nanoTime()).apply { mkdirs() }
         val out = File(dir, "sticker.tgs")
         out.writeBytes(bytes)
+        runCatching { File(dir, "source.svg").writeText(svg) }
         return out
+    }
+
+    // entiny: telegram draws a document as an animated sticker only when it is a tgs with a thumbnail; a converted svg gets the sticker tag, its 512 size and a thumbnail rendered from the source svg, so every chat shows it as a sticker and not a file. a tgs the user sends himself is left alone, and secret chats keep stock handling
+    @JvmStatic
+    fun stickerize(document: TLRPC.TL_document?, path: String?, isEncrypted: Boolean): Boolean {
+        if (document == null || isEncrypted || path == null || document.mime_type != "application/x-tgsticker") return false
+        val dir = File(path).parentFile ?: return false
+        if (!dir.name.startsWith("inu_tgs_")) return false
+        return try {
+            if (document.attributes.none { it is TLRPC.TL_documentAttributeSticker }) {
+                document.attributes.add(TLRPC.TL_documentAttributeSticker().apply {
+                    alt = ""
+                    stickerset = TLRPC.TL_inputStickerSetEmpty()
+                })
+            }
+            if (document.attributes.none { it is TLRPC.TL_documentAttributeImageSize }) {
+                document.attributes.add(TLRPC.TL_documentAttributeImageSize().apply {
+                    w = CANVAS.toInt()
+                    h = CANVAS.toInt()
+                })
+            }
+            if (document.thumbs.isEmpty()) {
+                val source = File(dir, "source.svg")
+                val rendered = if (source.exists()) {
+                    runCatching { source.inputStream().use { SvgHelper.getBitmap(it, 320, 320, false) } }.getOrNull()
+                } else null
+                val bitmap = rendered ?: Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+                val thumb = ImageLoader.scaleAndSaveImage(null, bitmap, Bitmap.CompressFormat.PNG, false, 320f, 320f, 100, false, 0, 0, false)
+                bitmap.recycle()
+                if (thumb != null) {
+                    document.thumbs.add(thumb)
+                    document.flags = document.flags or 1
+                }
+            }
+            document.thumbs.isNotEmpty()
+        } catch (e: Throwable) {
+            FileLog.e(e)
+            false
+        }
     }
 
     fun build(svg: String): ByteArray? {

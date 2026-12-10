@@ -379,6 +379,14 @@ object Schemas {
 
     val CHATS_LINKS = schema("chats-links", R.string.InuGroupLinks, R.drawable.msg_link) {
         section(R.string.InuLinksAndBrowser) {
+            custom(
+                "browser-adaptive-colors", R.string.InuBrowserAdaptive,
+                build = { _, id -> UItem.asCheck(id, LocaleController.getString(R.string.InuBrowserAdaptive)).setChecked(SharedConfig.adaptableColorInBrowser) },
+                click = { page, _ ->
+                    SharedConfig.toggleBrowserAdaptableColors()
+                    page.refresh()
+                },
+            )
             toggle(InuConfig.CONFIRM_INTERNAL_LINKS, R.string.InuConfirmInternalLinks, R.string.InuConfirmInternalLinksInfo)
             toggle(InuConfig.SKIP_LINK_CONFIRM, R.string.InuSkipLinkConfirm, R.string.InuSkipLinkConfirmInfo)
             toggle(InuConfig.DISABLE_BROWSER_SWIPE_COLLAPSE, R.string.InuDisableBrowserSwipeCollapse)
@@ -655,6 +663,7 @@ object Schemas {
                 onChange = { _, new -> if (new) WidgetMedia.inu_onAutoplayDisabled() },
             )
             toggle(InuConfig.DISABLE_TELEMETRY, R.string.InuDisableTelemetry, R.string.InuDisableTelemetryInfo)
+            toggle(InuConfig.SHOW_PASSKEYS, R.string.InuShowPasskeys, R.string.InuShowPasskeysInfo)
             toggle(InuConfig.FORCE_RELAY_CALLS, R.string.InuForceRelayCalls, R.string.InuForceRelayCallsInfo)
         }
         section(R.string.InuStripTrackingParams) {
@@ -723,6 +732,7 @@ object Schemas {
             toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
             toggle(InuConfig.TURBO_DOWNLOADS, R.string.InuTurboDownloads, R.string.InuTurboDownloadsInfo)
             toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
+            toggle(InuConfig.TURBO_UPLOADS, R.string.InuTurboUploads, R.string.InuTurboUploadsInfo)
         }
         section(R.string.InuPremiumUnlock) {
             toggle(InuConfig.LOCAL_PREMIUM, R.string.InuLocalPremium, R.string.InuLocalPremiumInfo, onChange = localPremiumChanged)
@@ -738,6 +748,7 @@ object Schemas {
             toggle(InuConfig.HIDE_PROXY_SPONSOR_CHAT, R.string.InuHideProxySponsorChat, R.string.InuHideProxySponsorChatInfo)
             toggle(InuConfig.HIDE_BUSINESS_BOT_BANNER, R.string.InuHideBusinessBotBanner, R.string.InuHideBusinessBotBannerInfo)
             toggle(InuConfig.DISABLE_TELEMETRY, R.string.InuDisableTelemetry, R.string.InuDisableTelemetryInfo)
+            toggle(InuConfig.SHOW_PASSKEYS, R.string.InuShowPasskeys, R.string.InuShowPasskeysInfo)
             toggle(InuConfig.DISABLE_DRAFT_UPLOAD, R.string.InuDisableDraftUpload, R.string.InuDisableDraftUploadInfo)
             toggle(InuConfig.DISABLE_CONTACTS_PERMISSION_NAG, R.string.InuDisableContactsPermissionNag, R.string.InuDisableContactsPermissionNagInfo)
             toggle(InuConfig.DISABLE_LOCKSCREEN_PERMISSION_NAG, R.string.InuDisableLockscreenPermissionNag, R.string.InuDisableLockscreenPermissionNagInfo)
@@ -1393,9 +1404,14 @@ object Schemas {
 
         }
         section(R.string.InuFasterDownloadsSection) {
+            custom(
+                "rocket-downloads", R.string.InuRocketTitle,
+                build = { page, _ -> UItem.asCustom(RocketButton.create(page)) },
+            )
             toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
             toggle(InuConfig.TURBO_DOWNLOADS, R.string.InuTurboDownloads, R.string.InuTurboDownloadsInfo)
             toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
+            toggle(InuConfig.TURBO_UPLOADS, R.string.InuTurboUploads, R.string.InuTurboUploadsInfo)
         }
         section(R.string.InuDownloadsAndNetwork) {
             toggle(

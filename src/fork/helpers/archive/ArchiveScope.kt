@@ -43,7 +43,25 @@ object ArchiveScope {
     // entiny: must run at startup, a lazy migration reads the legacy defaults as exclusions once the master toggle is on
     @JvmStatic
     @Synchronized
-    fun init() = migrateIfNeeded()
+    fun init() {
+        migrateIfNeeded()
+        openFullExclusionOnce()
+    }
+
+    private val ALL_TYPES = MessagesController.DIALOG_FILTER_FLAG_CONTACTS or MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS or
+        MessagesController.DIALOG_FILTER_FLAG_GROUPS or MessagesController.DIALOG_FILTER_FLAG_CHANNELS or
+        MessagesController.DIALOG_FILTER_FLAG_BOTS or FLAG_SECRET
+
+    // entiny: the legacy migration turned "no chat type ticked" into "every chat type excluded", so archiving said on but kept nothing; once, a scope that excludes every type is opened to all chats, while chats excluded by name stay excluded and any other choice is left as it is
+    private fun openFullExclusionOnce() {
+        if (InuConfig.ARCHIVE_SCOPE_OPENED.value) return
+        InuConfig.ARCHIVE_SCOPE_OPENED.value = true
+        for (kind in Kind.values()) {
+            val current = config(kind)
+            if (current.mode != MODE_ALL || current.never.flags and ALL_TYPES != ALL_TYPES) continue
+            store(kind, Config(current.mode, Entry(current.never.flags and ALL_TYPES.inv(), current.never.ids), current.only))
+        }
+    }
 
     @Synchronized
     private fun config(kind: Kind): Config {
