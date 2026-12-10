@@ -1,0 +1,34 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
+index 551b2a83..91791d18 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/FileLoadOperation.java
+@@ -308,12 +308,17 @@ public class FileLoadOperation {
+             maxDownloadRequests = 4;
+             maxDownloadRequestsBig = 4;
+         }
++        if (desu.inugram.InuConfig.TURBO_DOWNLOADS.getValue() && !forceSmallChunk && preloadPrefixSize == 0 && key == null) {
++            downloadChunkSizeBig = 1024 * 1024;
++            maxDownloadRequests = 8;
++            maxDownloadRequestsBig = 16;
++        }
+         if (isStory) {
+             // On slow connections the first part of a visible story arrives sooner when parts are small.
+             downloadChunkSizeBig = 1024 * 128;
+             maxDownloadRequestsBig = 8;
+         }
+-        maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / downloadChunkSizeBig);
++        maxCdnParts = (int) (FileLoader.DEFAULT_MAX_FILE_SIZE / (desu.inugram.InuConfig.TURBO_DOWNLOADS.getValue() ? cdnChunkCheckSize : downloadChunkSizeBig));
+     }
+ 
+     public FileLoadOperation(ImageLocation imageLocation, Object parent, String extension, long size) {
+@@ -864,6 +869,10 @@ public class FileLoadOperation {
+             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
+             downloadConnectionsCount = premium ? ConnectionsManager.DownloadConnectionsCount : 2;
+             int byteBudget = (premium ? 16 : 2) * 1024 * 1024;
++            if (!premium && desu.inugram.InuConfig.TURBO_DOWNLOADS.getValue()) {
++                downloadConnectionsCount = ConnectionsManager.DownloadConnectionsCount;
++                byteBudget = 16 * 1024 * 1024;
++            }
+             currentMaxDownloadRequests = byteBudget / currentDownloadChunkSize;
+         }
+     }
