@@ -3863,3 +3863,18 @@ message = "Add skip-silence and a volume boost to the player."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-09T12:26:00+03:00"
 message = "Apply skip-silence and boost when a voice note starts playing."
+
+[patches."entiny/burn-one-time-after-save.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T18:10:00+03:00"
+message = "Save a silent copy of a view-once photo on open, then let it burn and vanish from the chat."
+
+[patches."entiny/profile-member-sort.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-09T22:55:00+03:00"
+message = "Sort the members tab of a group profile in place with the people sort choices."
+
+[patches."entiny/turbo-downloads.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T11:30:00+03:00"
+message = "Give downloads the premium byte budget and connection count with 1 MB parts behind a turbo switch."

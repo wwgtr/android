@@ -38,6 +38,8 @@ object InuConfig {
         migrateCenterTitleDialogs()
         migrateViewOnceNormal(context)
         migrateUnlocksOn(context)
+        migrateRemoveFromCacheOn(context)
+        migrateTurboDownloadsOn(context)
         desu.inugram.helpers.vibration.HapticFeedbackConstants.sync()
     }
 
@@ -58,6 +60,24 @@ object InuConfig {
     private fun migrateCenterTitleDialogs() {
         if (!prefs.contains(CENTER_TITLE_DIALOGS.key)) CENTER_TITLE_DIALOGS.value = CENTER_TITLE_CHATS.value
         if (IOS_CHAT_HEADER.value && !CENTER_TITLE_CHATS.value) CENTER_TITLE_CHATS.value = true
+    }
+
+    // entiny: the owner asked for the fastest downloads, so turbo is switched on once; later choices stay
+    private fun migrateTurboDownloadsOn(context: Context) {
+        val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
+        if (done.getBoolean("turbo_downloads_on_v1", false)) return
+        TURBO_DOWNLOADS.value = true
+        done.edit { putBoolean("turbo_downloads_on_v1", true) }
+    }
+
+    // entiny: the owner wants "remove from cache" in every message menu; a saved menu layout still has it off, so it is switched on once and later choices stay
+    private fun migrateRemoveFromCacheOn(context: Context) {
+        val done = context.getSharedPreferences("wwgtr_migrations", Context.MODE_PRIVATE)
+        if (done.getBoolean("remove_from_cache_on_v1", false)) return
+        MESSAGE_MENU_ITEMS.value = MESSAGE_MENU_ITEMS.value.map {
+            if (it.item == desu.inugram.helpers.menu.MessageMenuConfig.Item.REMOVE_FROM_CACHE) it.copy(enabled = true) else it
+        }
+        done.edit { putBoolean("remove_from_cache_on_v1", true) }
     }
 
     // entiny: the owner asked to go back to stock one-time viewing; a device that got the earlier forced switch is put back once
@@ -82,7 +102,7 @@ object InuConfig {
             LOCAL_PREMIUM, LOCAL_CUSTOM_EMOJI, LOCAL_REACTIONS, HIDE_SUGGESTION_PREMIUM, HIDE_CAPTION_LIMIT_UPSELL, HIDE_EMOJI_PREMIUM_UPSELL,
             HIDE_SPONSORED_MESSAGES, HIDE_PROXY_SPONSOR_CHAT, HIDE_BUSINESS_BOT_BANNER, DISABLE_TELEMETRY, DISABLE_DRAFT_UPLOAD,
             DISABLE_CONTACTS_PERMISSION_NAG, DISABLE_LOCKSCREEN_PERMISSION_NAG,
-            LOCAL_MESSAGE_EDIT, SHOW_EDIT_HISTORY_DIFF, MESSAGE_DETAILS_HIDDEN, LOCATION_DETAILS,
+            LOCAL_MESSAGE_EDIT, SHOW_EDIT_HISTORY_DIFF, MESSAGE_DETAILS_HIDDEN, LOCATION_DETAILS, GIFT_DETAILS, STAR_REACTION_DETAILS,
             UNLOCK_PREMIUM_ICONS, SHOW_SPOILERS_DIRECTLY,
         ).forEach { it.value = true }
         done.edit { putBoolean("unlocks_on_v1", true) }
@@ -1786,7 +1806,11 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val SAVE_VIEW_ONCE_MEDIA = BoolItem("save_view_once_media", false)
+
+    @JvmField
+    val BURN_ONE_TIME_AFTER_SAVE = BoolItem("burn_one_time_after_save", false)
     val BURN_MESSAGE = BoolItem("burn_message", true)
+    val MEMBER_RIGHTS_MENU = BoolItem("member_rights_menu", true)
     val VIEW_ONCE_DETAILS = BoolItem("view_once_details", true)
 
     @JvmField
@@ -1914,6 +1938,10 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val MESSAGE_DETAILS_HIDDEN = BoolItem("message_details_hidden", true)
     @JvmField
     val LOCATION_DETAILS = BoolItem("location_details", true)
+    @JvmField
+    val GIFT_DETAILS = BoolItem("gift_details", true)
+    @JvmField
+    val STAR_REACTION_DETAILS = BoolItem("star_reaction_details", true)
     @JvmField
     val UNLOCK_PREMIUM_ICONS = BoolItem("unlock_premium_icons", true)
 
@@ -2133,6 +2161,8 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val ARABIC_SPELL = BoolItem("arabic_spell", true)
     val ARABIC_SPELL_SYSTEM = BoolItem("arabic_spell_system", true)
     val ARABIC_SPELL_AUTOFIX = BoolItem("arabic_spell_autofix", false)
+    val ARABIC_SPELL_DICT = BoolItem("arabic_spell_dict", false)
+    val ARABIC_SPELL_TYPING = BoolItem("arabic_spell_typing", false)
 
     @JvmField
     val TRANSLATE_PROVIDER = IntItem("translate_provider", 0)
@@ -2233,6 +2263,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val FASTER_DOWNLOADS = BoolItem("faster_downloads", false)
+
+    @JvmField
+    val TURBO_DOWNLOADS = BoolItem("turbo_downloads", false)
 
     @JvmField
     val ALWAYS_SEND_VIDEOS_HD = BoolItem("always_send_videos_hd", true)

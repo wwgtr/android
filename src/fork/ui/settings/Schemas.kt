@@ -25,6 +25,7 @@ import desu.inugram.helpers.security.SystemAccountHelper
 import desu.inugram.helpers.chat.BlockedMessagesHelper
 import desu.inugram.helpers.chat.DoubleTapAction
 import desu.inugram.helpers.chat.DoubleTapActionHelper
+import desu.inugram.helpers.chat.ArabicDictionary
 import desu.inugram.helpers.chat.DoubleTapContext
 import desu.inugram.helpers.chat.SideButtonAction
 import desu.inugram.helpers.profile.LocalNameHelper
@@ -192,11 +193,30 @@ object Schemas {
                 )
             }
             toggle(InuConfig.CHAT_EXPORT, R.string.InuChatExport, R.string.InuChatExportInfo, experimental = true)
+            toggle(InuConfig.MEMBER_RIGHTS_MENU, R.string.InuRightsToggle, R.string.InuRightsToggleInfo)
         }
         section(R.string.InuSpellSection) {
             toggle(InuConfig.ARABIC_SPELL, R.string.InuSpellLive, R.string.InuSpellLiveInfo)
             toggle(InuConfig.ARABIC_SPELL_SYSTEM, R.string.InuSpellSystem, R.string.InuSpellSystemInfo)
             toggle(InuConfig.ARABIC_SPELL_AUTOFIX, R.string.InuSpellAutofix, R.string.InuSpellAutofixInfo)
+            toggle(InuConfig.ARABIC_SPELL_TYPING, R.string.InuSpellTyping, R.string.InuSpellTypingInfo)
+            toggle(InuConfig.ARABIC_SPELL_DICT, R.string.InuSpellDict, R.string.InuSpellDictInfo, onChange = { page, on ->
+                val ctx = ApplicationLoader.applicationContext
+                if (!on) {
+                    ArabicDictionary.unload()
+                } else if (ArabicDictionary.isDownloaded()) {
+                    ArabicDictionary.ensureLoaded()
+                } else {
+                    android.widget.Toast.makeText(ctx, LocaleController.getString(R.string.InuSpellDictDownloading), android.widget.Toast.LENGTH_SHORT).show()
+                    ArabicDictionary.download { ok ->
+                        if (!ok) {
+                            InuConfig.ARABIC_SPELL_DICT.value = false
+                            page.refresh()
+                        }
+                        android.widget.Toast.makeText(ctx, LocaleController.getString(if (ok) R.string.InuSpellDictReady else R.string.InuSpellDictFailed), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+            })
         }
         section(R.string.InuFormatting) {
             toggle(
@@ -701,6 +721,7 @@ object Schemas {
             toggle(InuConfig.SHOW_ALL_RECENT_STICKERS, R.string.InuShowAllRecentStickers)
             toggle(InuConfig.SHOW_SPOILERS_DIRECTLY, R.string.InuShowSpoilersDirectly, R.string.InuShowSpoilersDirectlyInfo)
             toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
+            toggle(InuConfig.TURBO_DOWNLOADS, R.string.InuTurboDownloads, R.string.InuTurboDownloadsInfo)
             toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
         }
         section(R.string.InuPremiumUnlock) {
@@ -726,6 +747,8 @@ object Schemas {
             toggle(InuConfig.SHOW_EDIT_HISTORY_DIFF, R.string.InuEditHistoryDiff, R.string.InuEditHistoryDiffInfo)
             toggle(InuConfig.MESSAGE_DETAILS_HIDDEN, R.string.InuDetailsHiddenToggle, R.string.InuDetailsHiddenToggleInfo)
             toggle(InuConfig.LOCATION_DETAILS, R.string.InuDetailsLocationToggle, R.string.InuDetailsLocationToggleInfo)
+            toggle(InuConfig.GIFT_DETAILS, R.string.InuGiftDetailsToggle, R.string.InuGiftDetailsToggleInfo)
+            toggle(InuConfig.STAR_REACTION_DETAILS, R.string.InuStarReactToggle, R.string.InuStarReactToggleInfo)
             toggle(InuConfig.SAVE_VIEW_ONCE_MEDIA, R.string.InuSaveViewOnceMedia)
             toggle(InuConfig.SAVE_SELF_DESTRUCT_MEDIA, R.string.InuSaveSelfDestructMedia)
             link(R.string.InuAntiDeletion, R.drawable.entiny_saved_messages, slug = "disabled-hub-anti-deletion") { AntiDeletionSettingsActivity() }
@@ -1371,6 +1394,7 @@ object Schemas {
         }
         section(R.string.InuFasterDownloadsSection) {
             toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
+            toggle(InuConfig.TURBO_DOWNLOADS, R.string.InuTurboDownloads, R.string.InuTurboDownloadsInfo)
             toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
         }
         section(R.string.InuDownloadsAndNetwork) {

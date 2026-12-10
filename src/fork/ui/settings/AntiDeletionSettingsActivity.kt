@@ -36,6 +36,7 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
 
     private val oneTimeToggles = listOf(
         ExpandableBoolGroup.Option(R.string.InuAutoSaveOneTime, InuConfig.AUTO_SAVE_ONE_TIME, TOGGLE_AUTO_SAVE_ONE_TIME),
+        ExpandableBoolGroup.Option(R.string.InuBurnAfterSave, InuConfig.BURN_ONE_TIME_AFTER_SAVE, TOGGLE_BURN_AFTER_SAVE),
         ExpandableBoolGroup.Option(R.string.InuViewOnceShowNormal, InuConfig.VIEW_ONCE_SHOW_NORMAL, TOGGLE_VIEW_ONCE_SHOW_NORMAL),
         ExpandableBoolGroup.Option(R.string.InuViewOnceDetails, InuConfig.VIEW_ONCE_DETAILS, TOGGLE_VIEW_ONCE_DETAILS),
         ExpandableBoolGroup.Option(R.string.InuBurnMessage, InuConfig.BURN_MESSAGE, TOGGLE_BURN_MESSAGE),
@@ -187,6 +188,7 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
         private val TOGGLE_BURN_MESSAGE = InuUtils.generateId()
         private val TOGGLE_ONE_TIME_PEEK = InuUtils.generateId()
         private val TOGGLE_AUTO_SAVE_ONE_TIME = InuUtils.generateId()
+        private val TOGGLE_BURN_AFTER_SAVE = InuUtils.generateId()
         private val SECTION_SELF_DESTRUCT_SAVE = InuUtils.generateId()
         private val TOGGLE_SAVE_USER_INFO = InuUtils.generateId()
         private val TOGGLE_SAVE_READ_TIME = InuUtils.generateId()
@@ -219,6 +221,7 @@ class AntiDeletionSettingsActivity : SettingsPageActivity() {
                 SearchRegistry.Entry("burn-message", R.string.InuBurnMessage, TOGGLE_BURN_MESSAGE),
                 SearchRegistry.Entry("one-time-peek", R.string.InuOneTimePeek, TOGGLE_ONE_TIME_PEEK),
                 SearchRegistry.Entry("auto-save-one-time", R.string.InuAutoSaveOneTime, TOGGLE_AUTO_SAVE_ONE_TIME),
+                SearchRegistry.Entry("burn-after-save", R.string.InuBurnAfterSave, TOGGLE_BURN_AFTER_SAVE),
                 SearchRegistry.Entry("save-user-info", R.string.InuSaveUserInfo, TOGGLE_SAVE_USER_INFO),
                 SearchRegistry.Entry("save-read-time", R.string.InuSaveReadTime, TOGGLE_SAVE_READ_TIME, Schemas.LEGACY_ENTRY_SLUGS["save-read-time"].orEmpty()),
             ),
