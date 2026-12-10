@@ -11,24 +11,30 @@ import android.text.TextWatcher
 import android.text.style.BackgroundColorSpan
 import android.text.style.CharacterStyle
 import android.text.style.UpdateAppearance
+import android.view.Gravity
+import android.view.View
 import android.view.textservice.SentenceSuggestionsInfo
 import android.view.textservice.SpellCheckerSession
 import android.view.textservice.SuggestionsInfo
 import android.view.textservice.TextInfo
 import android.view.textservice.TextServicesManager
 import android.widget.EditText
-import android.widget.PopupMenu
+import android.widget.PopupWindow
 import desu.inugram.InuConfig
 import desu.inugram.helpers.InuPrefs
 import desu.inugram.helpers.ai.AiComposeHelper
+import java.util.Locale
+import java.util.WeakHashMap
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.ActionBarMenuSubItem
+import org.telegram.ui.ActionBar.ActionBarPopupWindow
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.BulletinFactory
-import java.util.Locale
-import java.util.WeakHashMap
+import org.telegram.ui.Components.LayoutHelper
 
 // entiny: arabic spelling in the message field: mistakes get a red underline while typing, a tap on one offers the fixes, a proofread sheet fixes the sure ones at once or asks the ai editor's provider, and sure fixes can be applied on send
 object ArabicSpellHelper {
@@ -51,6 +57,7 @@ object ArabicSpellHelper {
         var dictText: String? = null
         var dict: List<ArabicSpell.Issue> = emptyList()
         var lastPopup = -1
+        var window: ActionBarPopupWindow? = null
         val run = Runnable { try { mark(this) } catch (e: Throwable) { FileLog.e(e) } }
     }
 
@@ -66,9 +73,23 @@ object ArabicSpellHelper {
         State(edit).also { st ->
             edit.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    try {
+                        if (count == 1 && before == 0 && s != null && start > 0 && start < s.length && BOUNDARY.indexOf(s[start]) >= 0 &&
+                            InuConfig.ARABIC_SPELL.value && InuConfig.ARABIC_SPELL_TYPING.value
+                        ) {
+                            val wordEnd = start
+                            main.post { try { autocorrectBefore(st, wordEnd) } catch (e: Throwable) { FileLog.e(e) } }
+                        }
+                    } catch (e: Throwable) {
+                        FileLog.e(e)
+                    }
+                }
+
                 override fun afterTextChanged(s: Editable?) {
                     try {
+                        st.window?.dismiss()
+                        st.window = null
                         main.removeCallbacks(st.run)
                         if (InuConfig.ARABIC_SPELL.value) main.postDelayed(st.run, DEBOUNCE_MS) else clear(st.edit.text)
                     } catch (e: Throwable) {
@@ -119,6 +140,27 @@ object ArabicSpellHelper {
         }
     }
 
+    private const val BOUNDARY = " \n،؛؟!.,?;:"
+
+    private fun isWordChar(c: Char): Boolean =
+        c in 'ء'..'غ' || c in 'ف'..'ي' || c in 'ٱ'..'ۓ' || c in 'ً'..'ْ' || c == 'ٰ' || c == 'ـ'
+
+    // entiny: when a space or punctuation ends a word, only a sure mistake (wrong in every context) is replaced on the spot; suggestions and dictionary hits are never changed on their own
+    private fun autocorrectBefore(st: State, end: Int) {
+        val text = st.edit.text ?: return
+        if (end <= 0 || end >= text.length || BOUNDARY.indexOf(text[end]) < 0) return
+        var ws = end
+        while (ws > 0 && isWordChar(text[ws - 1])) ws--
+        if (ws == end) return
+        val word = text.substring(ws, end)
+        val ignored = ignored()
+        if (!ArabicSpell.hasArabic(word) || word in ignored) return
+        val fix = ArabicSpell.check(word, ignored).firstOrNull { it.sure && it.start == 0 && it.end == word.length }?.best ?: return
+        if (fix == word) return
+        for (m in text.getSpans(ws, end, Mark::class.java)) text.removeSpan(m)
+        text.replace(ws, end, fix)
+    }
+
     private fun clear(text: Editable?) {
         text ?: return
         for (m in text.getSpans(0, text.length, Mark::class.java)) text.removeSpan(m)
@@ -131,6 +173,7 @@ object ArabicSpellHelper {
         val cursor = st.edit.selectionEnd
         val issues = ArrayList(ArabicSpell.check(text, ignored()))
         val snapshot = text.toString()
+        if (InuConfig.ARABIC_SPELL_DICT.value) issues.addAll(ArabicDictionary.issues(snapshot, issues, ignored()))
         if (st.dictText != null) {
             for (d in st.dict) {
                 if (d.end > snapshot.length || st.dictText!!.length < d.end) continue
@@ -202,31 +245,86 @@ object ArabicSpellHelper {
         val end = text.getSpanEnd(mark)
         if (start < 0 || end <= start) return
         val word = text.substring(start, end)
-        val menu = PopupMenu(edit.context, edit)
+        val context = edit.context
         val options = mark.issue.suggestions.filter { it != word }.take(5)
-        options.forEachIndexed { i, s -> menu.menu.add(0, i, i, if (s.isBlank()) "⌫" else s) }
-        menu.menu.add(0, 100, 100, LocaleController.getString(R.string.InuSpellIgnore))
-        menu.menu.add(0, 101, 101, LocaleController.getString(R.string.InuSpellFixAll))
-        menu.setOnMenuItemClickListener { item ->
-            val now = edit.text ?: return@setOnMenuItemClickListener true
+        st.window?.dismiss()
+
+        // entiny: the fix drops the red mark first so the corrected word is drawn in the normal text colour at once, not after the next re-check
+        fun replaceWith(replacement: String) {
+            val now = edit.text ?: return
             val s = now.getSpanStart(mark)
             val e = now.getSpanEnd(mark)
-            when (item.itemId) {
-                100 -> {
-                    ignore(word)
-                    mark(st)
-                }
-                101 -> ArabicSpell.applySure(now, ignored())
-                else -> if (s >= 0 && e > s) {
-                    val replacement = options.getOrNull(item.itemId) ?: return@setOnMenuItemClickListener true
-                    now.replace(s, e, replacement)
-                    edit.setSelection((s + replacement.length).coerceAtMost(now.length))
-                }
-            }
-            true
+            if (s < 0 || e <= s) return
+            for (m in now.getSpans(s, e, Mark::class.java)) now.removeSpan(m)
+            now.replace(s, e, replacement)
+            edit.setSelection((s + replacement.length).coerceAtMost(now.length))
         }
-        menu.setOnDismissListener { st.lastPopup = -1 }
-        menu.show()
+
+        val actions = ArrayList<Triple<CharSequence, Int, () -> Unit>>()
+        for (o in options) actions.add(Triple(if (o.isBlank()) "⌫" else o, R.drawable.msg_edit) { replaceWith(o) })
+        actions.add(Triple(LocaleController.getString(R.string.InuSpellIgnore), R.drawable.msg_block) {
+            ignore(word)
+            mark(st)
+        })
+        actions.add(Triple(LocaleController.getString(R.string.InuSpellFixAll), R.drawable.msg_markread) {
+            val now = edit.text
+            if (now != null) {
+                clear(now)
+                ArabicSpell.applySure(now, ignored())
+            }
+        })
+
+        val layout = ActionBarPopupWindow.ActionBarPopupWindowLayout(context, R.drawable.popup_fixed_alert3, null)
+        layout.setFitItems(true)
+        var window: ActionBarPopupWindow? = null
+        actions.forEachIndexed { i, (label, icon, act) ->
+            val item = ActionBarMenuSubItem(context, i == 0, false, null)
+            item.setTextAndIcon(label, icon)
+            item.setOnClickListener {
+                window?.dismiss()
+                try { act() } catch (e: Throwable) { FileLog.e(e) }
+            }
+            layout.addView(item, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48))
+        }
+        val typing = ActionBarMenuSubItem(context, true, false, true, null)
+        typing.setText(LocaleController.getString(R.string.InuSpellTyping))
+        typing.setChecked(InuConfig.ARABIC_SPELL_TYPING.value)
+        typing.setOnClickListener {
+            InuConfig.ARABIC_SPELL_TYPING.value = !InuConfig.ARABIC_SPELL_TYPING.value
+            typing.setChecked(InuConfig.ARABIC_SPELL_TYPING.value)
+        }
+        layout.addView(typing, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48))
+
+        val w = ActionBarPopupWindow(layout, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT)
+        window = w
+        st.window = w
+        w.setPauseNotifications(true)
+        w.setDismissAnimationDuration(220)
+        w.isOutsideTouchable = true
+        w.isClippingEnabled = true
+        w.animationStyle = R.style.PopupContextAnimation
+        w.isFocusable = false
+        w.inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
+        w.setOnDismissListener {
+            st.lastPopup = -1
+            if (st.window === w) st.window = null
+        }
+
+        layout.measure(
+            View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000f), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000f), View.MeasureSpec.AT_MOST),
+        )
+        val loc = IntArray(2)
+        edit.getLocationInWindow(loc)
+        val lay = edit.layout
+        val line = lay?.getLineForOffset(start) ?: 0
+        val wordX = lay?.let { ((it.getPrimaryHorizontal(start) + it.getPrimaryHorizontal(end)) / 2f).toInt() } ?: 0
+        val lineTop = lay?.getLineTop(line) ?: 0
+        val rootWidth = edit.rootView.width.takeIf { it > 0 } ?: AndroidUtilities.displaySize.x
+        val x = (loc[0] + edit.totalPaddingLeft - edit.scrollX + wordX - layout.measuredWidth / 2)
+            .coerceIn(AndroidUtilities.dp(4f), (rootWidth - layout.measuredWidth - AndroidUtilities.dp(4f)).coerceAtLeast(AndroidUtilities.dp(4f)))
+        val y = (loc[1] + edit.totalPaddingTop - edit.scrollY + lineTop - layout.measuredHeight).coerceAtLeast(AndroidUtilities.dp(4f))
+        w.showAtLocation(edit, Gravity.LEFT or Gravity.TOP, x, y)
     }
 
     // ---- proofread sheet
@@ -238,7 +336,8 @@ object ArabicSpellHelper {
     fun proofread(fragment: BaseFragment, edit: EditText) {
         val context = fragment.parentActivity ?: return
         val text = edit.text ?: return
-        val issues = ArabicSpell.check(text, ignored())
+        val issues = ArrayList(ArabicSpell.check(text, ignored()))
+        if (InuConfig.ARABIC_SPELL_DICT.value) issues.addAll(ArabicDictionary.issues(text.toString(), issues, ignored()))
         val sure = issues.count { it.sure }
         val hints = issues.size - sure
         val ai = AiComposeHelper.endpointFor(AiComposeHelper.Feature.EDITOR)
