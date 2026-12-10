@@ -7,7 +7,7 @@ index 11896778..817fed9b 100644
                  }
                  inu_oneTimeSaveObject = desu.inugram.helpers.security.SelfDestructHelper.shouldAutoSaveOneTime(message.getDialogId(), message) ? message : null;
 +                if (desu.inugram.helpers.security.SelfDestructHelper.shouldSaveThenBurn(message)) {
-+                    desu.inugram.helpers.chat.ChatHelper.saveThenBurnOneTime(this, message);
++                    desu.inugram.helpers.chat.ChatHelper.saveThenBurnOneTime(ChatActivity.this, message);
 +                }
                  if (openPhotoViewerForMessage(cell, message) && messageMetricsView != null) messageMetricsView.feedAction(message, "open_media", org.telegram.messenger.FeedReports.mediaKind(message), null);
              } else if (message.type == MessageObject.TYPE_VIDEO) {
