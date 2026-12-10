@@ -68,6 +68,40 @@ object PeopleFilter {
 
     private val states = WeakHashMap<Any, State>()
 
+    private const val PROFILE_SORT_KEY = "inu_profile_member_sort"
+
+    private fun savedProfileSort(): Sort {
+        val saved = MessagesController.getGlobalMainSettings().getString(PROFILE_SORT_KEY, null)
+        return Sort.values().firstOrNull { it.name == saved } ?: Sort.DEFAULT
+    }
+
+    private fun saveProfileSort(sort: Sort) {
+        val editor = MessagesController.getGlobalMainSettings().edit()
+        if (sort == Sort.DEFAULT) editor.remove(PROFILE_SORT_KEY) else editor.putString(PROFILE_SORT_KEY, sort.name)
+        editor.apply()
+    }
+
+    // entiny: the profile's own members list keeps telegram's rows and counts and is only reordered, so nothing the stock adapters expect changes; the last choice is remembered for every group
+    @JvmStatic
+    fun sortProfileMembers(fragment: BaseFragment, sortedUsers: ArrayList<Int>, participants: ArrayList<TLRPC.ChatParticipant>) {
+        val sort = states[fragment]?.sort ?: savedProfileSort()
+        if (sort == Sort.DEFAULT || sortedUsers.isEmpty()) return
+        if (sortedUsers.any { it < 0 || it >= participants.size }) return
+        val index = java.util.IdentityHashMap<TLObject, Int>()
+        val objects = ArrayList<TLObject>(sortedUsers.size)
+        for (i in sortedUsers) {
+            val p = participants[i]
+            index[p] = i
+            objects.add(p)
+        }
+        val arranged = arrange(fragment.currentAccount, State().also { it.sort = sort }, objects)
+        if (arranged.size != sortedUsers.size) return
+        val reordered = ArrayList<Int>(arranged.size)
+        for (o in arranged) reordered.add(index[o] ?: return)
+        sortedUsers.clear()
+        sortedUsers.addAll(reordered)
+    }
+
     @JvmStatic
     fun isActive(fragment: Any): Boolean = states[fragment]?.let { it.sort != Sort.DEFAULT || it.filter != Filter.ALL } == true
 
@@ -219,9 +253,12 @@ object PeopleFilter {
     }
 
     @JvmStatic
-    fun showSheet(fragment: BaseFragment, onApply: Runnable) {
+    fun showSheet(fragment: BaseFragment, onApply: Runnable) = showSheet(fragment, false, null, onApply)
+
+    // entiny: sortOnly is for lists that can only be reordered in place (the profile members tab); onMore opens the full list where filters work
+    fun showSheet(fragment: BaseFragment, sortOnly: Boolean, onMore: Runnable?, onApply: Runnable) {
         val context = fragment.parentActivity ?: return
-        val state = states.getOrPut(fragment) { State() }
+        val state = states.getOrPut(fragment) { State().also { if (sortOnly) it.sort = savedProfileSort() } }
         val theme = fragment.resourceProvider
         val text = Theme.getColor(Theme.key_dialogTextBlack, theme)
         val blue = Theme.getColor(Theme.key_dialogTextBlue2, theme)
@@ -249,39 +286,56 @@ object PeopleFilter {
             })
         }
         column.addView(sorts)
-        column.addView(header(R.string.InuPeopleFilterTitle))
         val filters = RadioGroup(context)
-        val account = fragment.currentAccount
-        val now = ConnectionsManager.getInstance(account).currentTime
-        val pool = state.pool
-        Filter.values().forEachIndexed { i, f ->
-            val count = if (pool.isEmpty()) -1 else pool.count { matches(account, it, f, now, now - 7 * 86400) }
-            filters.addView(RadioButton(context).apply {
-                id = View.generateViewId()
-                tag = i
-                this.text = LocaleController.getString(f.label) + if (count >= 0) "  ($count)" else ""
-                setTextColor(text)
-                isChecked = f == state.filter
+        if (!sortOnly) {
+            column.addView(header(R.string.InuPeopleFilterTitle))
+            val account = fragment.currentAccount
+            val now = ConnectionsManager.getInstance(account).currentTime
+            val pool = state.pool
+            Filter.values().forEachIndexed { i, f ->
+                val count = if (pool.isEmpty()) -1 else pool.count { matches(account, it, f, now, now - 7 * 86400) }
+                filters.addView(RadioButton(context).apply {
+                    id = View.generateViewId()
+                    tag = i
+                    this.text = LocaleController.getString(f.label) + if (count >= 0) "  ($count)" else ""
+                    setTextColor(text)
+                    isChecked = f == state.filter
+                })
+            }
+            column.addView(filters)
+        }
+        var dialog: AlertDialog? = null
+        if (onMore != null) {
+            column.addView(TextView(context).apply {
+                this.text = LocaleController.getString(R.string.InuPeopleMoreFilters)
+                setTextColor(blue)
+                textSize = 15f
+                setPadding(0, AndroidUtilities.dp(14f), 0, AndroidUtilities.dp(4f))
+                setOnClickListener {
+                    dialog?.dismiss()
+                    onMore.run()
+                }
             })
         }
-        column.addView(filters)
         column.addView(TextView(context).apply {
             this.text = LocaleController.getString(R.string.InuPeopleNote)
             setTextColor(Theme.getColor(Theme.key_dialogTextGray2, theme))
             textSize = 12.5f
             setPadding(0, AndroidUtilities.dp(10f), 0, 0)
         })
-        AlertDialog.Builder(context, theme)
-            .setTitle(LocaleController.getString(R.string.InuPeopleTitle))
+        dialog = AlertDialog.Builder(context, theme)
+            .setTitle(LocaleController.getString(if (sortOnly) R.string.InuPeopleSortTitle else R.string.InuPeopleTitle))
             .setView(ScrollView(context).apply { addView(column) })
             .setPositiveButton(LocaleController.getString(R.string.InuPeopleApply)) { _, _ ->
                 state.sort = Sort.values()[(sorts.findViewById<View>(sorts.checkedRadioButtonId)?.tag as? Int) ?: 0]
-                state.filter = Filter.values()[(filters.findViewById<View>(filters.checkedRadioButtonId)?.tag as? Int) ?: 0]
+                if (!sortOnly) state.filter = Filter.values()[(filters.findViewById<View>(filters.checkedRadioButtonId)?.tag as? Int) ?: 0]
+                if (sortOnly) saveProfileSort(state.sort)
                 onApply.run()
             }
             .setNeutralButton(LocaleController.getString(R.string.InuPeopleReset)) { _, _ ->
                 state.sort = Sort.DEFAULT
                 state.filter = Filter.ALL
+                if (sortOnly) saveProfileSort(Sort.DEFAULT)
                 onApply.run()
             }
             .setNegativeButton(LocaleController.getString(R.string.Cancel), null)

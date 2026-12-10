@@ -1,0 +1,30 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index b573611d..ef812344 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -11577,6 +11577,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         return AndroidUtilities.calcBitmapColor(avatarImage.getImageReceiver().getBitmap());
+     }
+ 
++    public boolean inu_hasMemberList() {
++        return sortedUsers != null && !sortedUsers.isEmpty();
++    }
++
++    public void inu_resortMembers() {
++        if (chatInfo == null || sortedUsers == null) return;
++        updateOnlineCount(true);
++        updateRowsIds();
++        if (listAdapter != null) listAdapter.notifyDataSetChanged();
++    }
++
+     private void updateOnlineCount(boolean notify) {
+         onlineCount = 0;
+         int currentTime = getConnectionsManager().getCurrentTime();
+@@ -11608,6 +11619,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             } catch (Exception e) {
+                 FileLog.e(e);
+             }
++            desu.inugram.helpers.chat.PeopleFilter.sortProfileMembers(this, sortedUsers, chatInfo.participants.participants);
+ 
+             if (notify && listAdapter != null && membersStartRow > 0) {
+                 AndroidUtilities.updateVisibleRows(listView);

@@ -497,7 +497,11 @@ object ProfileHelper {
             }
             ACTION_SORT_MEMBERS -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
-                openSortedMembers(fragment, currentAccount, -dialogId)
+                if (fragment is org.telegram.ui.ProfileActivity && fragment.inu_hasMemberList()) {
+                    desu.inugram.helpers.chat.PeopleFilter.showSheet(fragment, true, Runnable { openSortedMembers(fragment, currentAccount, -dialogId) }) { fragment.inu_resortMembers() }
+                } else {
+                    openSortedMembers(fragment, currentAccount, -dialogId)
+                }
             }
             ACTION_PROFILE_INSIGHTS -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
