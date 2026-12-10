@@ -3909,7 +3909,7 @@ author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-10T17:10:00+03:00"
 message = "Add a member filter row under add members in group profiles."
 
-[patches."entiny/truecaller-search.patch"]
+[patches."entiny/phone-country.patch"]
 author = "wwgtr wwgtr@users.noreply.github.com"
-date = "2026-12-10T17:15:00+03:00"
-message = "Add a Truecaller search item to phone number menus."
+date = "2026-12-10T19:15:00+03:00"
+message = "Show the country of a visible phone number under it on profiles."

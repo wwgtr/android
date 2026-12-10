@@ -1,0 +1,18 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 04d380a4..2cc6efca 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -14773,7 +14773,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                             phoneNumber = null;
+                         }
+                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
+-                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
++                        String inu_phoneValue = LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile);
++                        if (phoneNumber != null && !isFragmentPhoneNumber && desu.inugram.InuConfig.PHONE_COUNTRY.getValue()) {
++                            String inu_country = desu.inugram.helpers.profile.PhoneCountry.describe("+" + phoneNumber);
++                            if (inu_country != null) inu_phoneValue = inu_country;
++                        }
++                        detailCell.setTextAndValue(text, inu_phoneValue, false);
+                     } else if (position == inu_idRow) {
+                         detailCell.setTextAndValue(ProfileHelper.formatId(userId, chatId != 0 ? getMessagesController().getChat(chatId) : null), ProfileHelper.getIdSubtitle(userId != 0 ? getMessagesController().getUser(userId) : null, chatId != 0 ? getMessagesController().getChat(chatId) : null), false);
+                     } else if (position == inu_regDateRow) {

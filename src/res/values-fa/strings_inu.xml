@@ -4260,5 +4260,6 @@
     <string name="InuBotSettingsText">⚙️ Here you can change the bot settings\n\nSend a photo to set it as the default thumbnail.</string>
     <string name="InuMemberFilter">Filter members</string>
     <string name="InuPeopleNonPremium">Non-premium users</string>
-    <string name="InuTruecallerSearch">Search on Truecaller</string>
+    <string name="InuPhoneCountry">Country under phone number</string>
+    <string name="InuPhoneCountryInfo">When a number is shown on a profile, show which country it belongs to</string>
 </resources>

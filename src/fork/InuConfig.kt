@@ -604,9 +604,6 @@ object InuConfig {
     val PROFILE_MEMBER_FILTER = BoolItem("profile_member_filter", true)
 
     @JvmField
-    val TRUECALLER_SEARCH = BoolItem("truecaller_search", true)
-
-    @JvmField
     val SECRET_HIDE_BIOMETRIC = BoolItem("secret_hide_biometric", false)
 
     // entiny: one-time switch so interface animations come back once after the build that lost them
@@ -1394,6 +1391,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
 
     @JvmField
     val SHOW_PROFILE_REG_DATE = BoolItem("show_profile_reg_date", true)
+
+    @JvmField
+    val PHONE_COUNTRY = BoolItem("phone_country", true)
 
     // entiny: brings back the accounts list on the settings screen that customizable-settings-rows hid
     @JvmField

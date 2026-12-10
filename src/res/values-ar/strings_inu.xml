@@ -4278,5 +4278,6 @@
     <string name="InuBotSettingsText">⚙️ هنا تغيّر إعدادات البوت\n\nأرسل صورة لتعيينها صورة مصغّرة افتراضية.</string>
     <string name="InuMemberFilter">فلترة الأعضاء</string>
     <string name="InuPeopleNonPremium">المستخدمون غير المميّزين</string>
-    <string name="InuTruecallerSearch">بحث في Truecaller</string>
+    <string name="InuPhoneCountry">الدولة تحت رقم الهاتف</string>
+    <string name="InuPhoneCountryInfo">عند ظهور الرقم في الملف الشخصي، تظهر الدولة التي ينتمي إليها</string>
 </resources>
