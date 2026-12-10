@@ -208,6 +208,7 @@ object ChatHelper {
     const val OPTION_CLEAN_METADATA = 553
     const val OPTION_TGS_PACK = 560
     const val OPTION_BURN = 561
+    const val OPTION_MEMBER_RIGHTS = 562
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -668,6 +669,12 @@ object ChatHelper {
             items.add(LocaleController.getString(R.string.InuBurnMessage))
             options.add(OPTION_BURN)
             icons.add(R.drawable.msg_delete)
+        }
+
+        if (MemberRightsHelper.canShow(activity, selectedObject)) {
+            items.add(LocaleController.getString(R.string.InuRightsTitle))
+            options.add(OPTION_MEMBER_RIGHTS)
+            icons.add(R.drawable.msg_permissions)
         }
 
         if (InuConfig.MESSAGE_TOOLS.value) {
@@ -1316,6 +1323,7 @@ object ChatHelper {
             OPTION_TGS_PACK -> desu.inugram.helpers.media.TgsPackHelper.start(activity, selectedObject)
 
             OPTION_BURN -> burnMessage(activity, selectedObject)
+            OPTION_MEMBER_RIGHTS -> MemberRightsHelper.open(activity, selectedObject)
 
             OPTION_LINKS -> desu.inugram.helpers.chat.MessageTools.showLinks(activity, selectedObject)
 
@@ -1592,6 +1600,12 @@ object ChatHelper {
     @JvmStatic
     fun autoSaveOneTime(activity: ChatActivity, message: MessageObject) {
         if (!InuConfig.AUTO_SAVE_ONE_TIME.value) return
+        saveOneTimeMedia(activity, message, copyFirst = true, silent = true)
+    }
+
+    // entiny: copy a view-once file out at the moment it opens, before stock burns it, so a silent copy survives while the message still self-destructs
+    @JvmStatic
+    fun saveThenBurnOneTime(activity: ChatActivity, message: MessageObject) {
         saveOneTimeMedia(activity, message, copyFirst = true, silent = true)
     }
 
@@ -2168,10 +2182,21 @@ object ChatHelper {
 
     private fun hasCachedFile(selected: MessageObject, group: MessageObject.GroupedMessages?): Boolean {
         val list = group?.messages ?: listOf(selected)
-        return list.any { it.mediaExists || it.attachPathExists || hasPartialDownload(it) }
+        return list.any { !it.isSending && (it.mediaExists || it.attachPathExists || hasPartialDownload(it)) }
     }
 
-    private fun cachedFilesForMessage(currentAccount: Int, message: MessageObject): List<File> {
+    // entiny: only files inside telegram's own media and cache folders are ever deleted; the attachPath of a file you sent can be your original in Download or DCIM and is never touched
+    private fun telegramDirs(): List<String> =
+        (FileLoader.MEDIA_DIR_IMAGE..FileLoader.MEDIA_DIR_STORIES)
+            .mapNotNull { runCatching { FileLoader.getDirectory(it)?.canonicalPath }.getOrNull() }
+            .distinct()
+
+    private fun isTelegramOwned(file: File, dirs: List<String>): Boolean {
+        val path = runCatching { file.canonicalPath }.getOrNull() ?: return false
+        return dirs.any { path.startsWith(it + File.separator) }
+    }
+
+    private fun cachedFilesForMessage(currentAccount: Int, message: MessageObject, dirs: List<String> = telegramDirs()): List<File> {
         val owner = message.messageOwner ?: return emptyList()
         val loader = FileLoader.getInstance(currentAccount)
         val out = ArrayList<File>(8)
@@ -2182,36 +2207,48 @@ object ChatHelper {
             loader.getPathToAttach(doc, true)?.let { out.add(it) }
             out.addAll(partialDownloadFiles(doc))
         }
-        return out
+        return out.filter { isTelegramOwned(it, dirs) }
     }
 
-    private fun clearMessageCaches(activity: ChatActivity, messages: List<MessageObject>) {
+    internal fun clearMessageCaches(activity: ChatActivity, messages: List<MessageObject>) {
         val account = activity.currentAccount
         val loader = FileLoader.getInstance(account)
-        // entiny: cancel active downloads on UI thread so loader does not race deletion
-        for (msg in messages) {
+        val targets = messages.filter { !it.isSending }
+        val player = MediaController.getInstance()
+        // entiny: cancel active downloads and stop a track that plays one of these files on UI thread, so neither the loader nor the player keeps a deleted file open
+        for (msg in targets) {
+            if (player.isPlayingMessage(msg)) player.cleanupPlayer(true, true)
             msg.getDocument()?.let { loader.cancelLoadFile(it, true) }
             FileLoader.getClosestPhotoSizeWithSize(msg.photoThumbs, AndroidUtilities.getPhotoSize(true))
                 ?.let { loader.cancelLoadFile(it, true) }
         }
         Utilities.globalQueue.postRunnable {
-            for (msg in messages) {
-                for (file in cachedFilesForMessage(account, msg)) {
+            val dirs = telegramDirs()
+            var cleared = 0
+            for (msg in targets) {
+                var removed = false
+                for (file in cachedFilesForMessage(account, msg, dirs)) {
                     runCatching {
-                        if (file.exists() && !file.delete()) file.deleteOnExit()
+                        if (file.exists()) {
+                            if (file.delete()) removed = true else file.deleteOnExit()
+                        }
                     }
                 }
+                if (removed) cleared++
                 msg.checkMediaExistance()
             }
             AndroidUtilities.runOnUIThread {
-                for (msg in messages) {
+                for (msg in targets) {
                     msg.loadingCancelled = true
                     val cell = activity.findMessageCell(msg.id, false) as? ChatMessageCell ?: continue
                     cell.updateButtonState(false, true, false)
                 }
-                BulletinFactory.of(activity)
-                    .createSimpleBulletin(R.raw.ic_delete, LocaleController.getString(R.string.InuCacheRemoved))
-                    .show()
+                val text = if (cleared > 0) {
+                    LocaleController.formatString(R.string.InuCacheRemovedCount, cleared)
+                } else {
+                    LocaleController.getString(R.string.InuCacheNothing)
+                }
+                BulletinFactory.of(activity).createSimpleBulletin(R.raw.ic_delete, text).show()
             }
         }
     }

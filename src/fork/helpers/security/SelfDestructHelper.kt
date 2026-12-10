@@ -65,6 +65,15 @@ object SelfDestructHelper {
             InuConfig.AUTO_SAVE_ONE_TIME.value && shouldPreserveMedia(dialogId)
     }
 
+    // entiny: save a silent copy on open, then let the stock one-time media burn and vanish from the chat; only when the user is not already preserving (preserve keeps it in place instead of burning), and only for cloud view-once photos/videos, not secret chats
+    @JvmStatic
+    fun shouldSaveThenBurn(message: MessageObject?): Boolean {
+        if (message == null || message.isOutOwner || !message.isSecretMedia) return false
+        if (DialogObject.isEncryptedDialog(message.dialogId)) return false
+        if (shouldPreserveMedia(message.dialogId)) return false
+        return InuConfig.BURN_ONE_TIME_AFTER_SAVE.value && (message.messageOwner?.media?.ttl_seconds ?: 0) != 0
+    }
+
     @JvmStatic
     fun shouldPreserveMessage(dialogId: Long, ttlPeriod: Int): Boolean {
         return if (DialogObject.isEncryptedDialog(dialogId)) {

@@ -87,6 +87,7 @@ object ChatActionsHelper {
     const val ACTION_SEL_SELECT_ALL = 1509
     const val ACTION_NO_QUOTE_FORWARD = 1510
     const val ACTION_SEL_SHOT = 1511
+    const val ACTION_SEL_REMOVE_CACHE = 1512
     private const val SELECT_ALL_LIMIT = 100
     private const val SELECTION_RENDER_DEBOUNCE_MS = 32L
 
@@ -676,7 +677,7 @@ object ChatActionsHelper {
             ACTION_SELECT_RANGE -> RangeSelectHelper.onClick(activity)
             ACTION_NO_QUOTE_FORWARD -> forwardSelectionNoQuote(activity)
             ACTION_SEL_SELECT_ALL -> selectAllLoaded(activity)
-            ACTION_SEL_SAVE, ACTION_SEL_FORWARD_NO_QUOTE, ACTION_SEL_GALLERY, ACTION_SEL_DOWNLOADS, ACTION_SEL_SHOT ->
+            ACTION_SEL_SAVE, ACTION_SEL_FORWARD_NO_QUOTE, ACTION_SEL_GALLERY, ACTION_SEL_DOWNLOADS, ACTION_SEL_SHOT, ACTION_SEL_REMOVE_CACHE ->
                 return selectionMenus[activity]?.let { handleSelectionClick(it, id) } ?: false
             ACTION_SEL_TRANSLATE -> translateSelection(activity)
             ACTION_SEL_PIN -> pinSelection(activity)
@@ -999,6 +1000,11 @@ object ChatActionsHelper {
             R.drawable.msg_download,
             LocaleController.getString(R.string.SaveToDownloads),
         )
+        overflow.addSubItem(
+            ACTION_SEL_REMOVE_CACHE,
+            R.drawable.msg_clear,
+            LocaleController.getString(R.string.InuRemoveFromCache),
+        )
         if (menu.chat != null) {
             overflow.addSubItem(
                 ACTION_SEL_PIN,
@@ -1058,6 +1064,7 @@ object ChatActionsHelper {
             ACTION_SEL_GALLERY -> saveSelectionToGallery(menu)
             ACTION_SEL_DOWNLOADS -> saveSelectionToDownloads(menu)
             ACTION_SEL_SHOT -> shootSelection(menu)
+            ACTION_SEL_REMOVE_CACHE -> removeSelectionFromCache(menu)
             // #if PLUGINS
             else -> return dispatchSelectionPluginItem(menu, id)
             // #else
@@ -1134,6 +1141,7 @@ object ChatActionsHelper {
         overflow.setSubItemShown(ACTION_SEL_FORWARD_NO_QUOTE, showOverflowNoQuote)
         overflow.setSubItemShown(ACTION_SEL_GALLERY, canSaveToGallery)
         overflow.setSubItemShown(ACTION_SEL_DOWNLOADS, canSaveToDownloads)
+        overflow.setSubItemShown(ACTION_SEL_REMOVE_CACHE, chat != null && messages.any { !it.isSending && (it.mediaExists || it.attachPathExists) })
         if (chat != null) {
             overflow.setSubItemShown(ACTION_SEL_TRANSLATE, canTranslate)
             overflow.setSubItemShown(ACTION_SEL_PIN, canPin)
@@ -1312,6 +1320,17 @@ object ChatActionsHelper {
             return true
         }
         return false
+    }
+
+    // entiny: every selected message of any type or extension goes back to "not downloaded"; only telegram's own copies are deleted, never an original on the phone
+    private fun removeSelectionFromCache(menu: SelectionMenu) {
+        val chat = menu.chat ?: return
+        val parent = chat.parentActivity ?: return
+        if (requestStoragePermissionIfNeeded(parent)) return
+        val messages = collectSelected(menu)
+        if (messages.isEmpty()) return
+        ChatHelper.clearMessageCaches(chat, messages)
+        menu.clearSelection.run()
     }
 
     private fun saveSelectionToDownloads(menu: SelectionMenu) {

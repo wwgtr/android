@@ -1,0 +1,14 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+index 11896778..817fed9b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
+@@ -44657,6 +44657,9 @@ public class ChatActivity extends BaseFragment implements
+                     sendSecretMessageRead(message, true);
+                 }
+                 inu_oneTimeSaveObject = desu.inugram.helpers.security.SelfDestructHelper.shouldAutoSaveOneTime(message.getDialogId(), message) ? message : null;
++                if (desu.inugram.helpers.security.SelfDestructHelper.shouldSaveThenBurn(message)) {
++                    desu.inugram.helpers.chat.ChatHelper.saveThenBurnOneTime(this, message);
++                }
+                 if (openPhotoViewerForMessage(cell, message) && messageMetricsView != null) messageMetricsView.feedAction(message, "open_media", org.telegram.messenger.FeedReports.mediaKind(message), null);
+             } else if (message.type == MessageObject.TYPE_VIDEO) {
+                 sendSecretMessageRead(message, true);

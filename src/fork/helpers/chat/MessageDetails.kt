@@ -19,6 +19,7 @@ import org.telegram.messenger.MessageObject
 import org.telegram.messenger.R
 import org.telegram.messenger.UserObject
 import org.telegram.tgnet.TLRPC
+import org.telegram.tgnet.tl.TL_stars
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
@@ -165,6 +166,8 @@ object MessageDetails {
 
         media(fragment, msg)?.let { out.add(it) }
         if (desu.inugram.InuConfig.LOCATION_DETAILS.value) location(msg)?.let { out.add(it) }
+        if (desu.inugram.InuConfig.GIFT_DETAILS.value) giftDetails(fragment, msg)?.let { out.add(it) }
+        if (desu.inugram.InuConfig.STAR_REACTION_DETAILS.value) starReactions(fragment, msg)?.let { out.add(it) }
         if (desu.inugram.InuConfig.VIEW_ONCE_DETAILS.value) viewOnce(msg)?.let { out.add(it) }
         if (desu.inugram.InuConfig.MESSAGE_DETAILS_HIDDEN.value) hidden(fragment, msg, out)
         return out
@@ -374,6 +377,100 @@ object MessageDetails {
                 if (now < expiry) LocaleController.getString(R.string.InuDetailsLiveActive) + "  (" + fmtDuration(expiry - now) + ")"
                 else LocaleController.getString(R.string.InuDetailsLiveExpired)
             )
+        }
+        return if (s.rows.isEmpty()) null else s
+    }
+
+    // entiny: everything telegram carries on a star gift but only partly shows: price and conversion/upgrade/resale values, blockchain address and export date, availability and edition number, the full attribute rarity, the gift's provenance, and the sender even when the name was hidden
+    private fun giftDetails(fragment: BaseFragment, msg: MessageObject): Section? {
+        val action = msg.messageOwner?.action
+        val gift: TL_stars.StarGift?
+        val nameHidden: Boolean
+        val fromPeer: TLRPC.Peer?
+        val toPeer: TLRPC.Peer?
+        val num: Int
+        val exportAt: Int
+        when (action) {
+            is TLRPC.TL_messageActionStarGift -> {
+                gift = action.gift; nameHidden = action.name_hidden; fromPeer = action.from_id; toPeer = action.to_id; num = action.gift_num; exportAt = 0
+            }
+            is TLRPC.TL_messageActionStarGiftUnique -> {
+                gift = action.gift; nameHidden = action.name_hidden; fromPeer = action.from_id; toPeer = action.peer; num = 0; exportAt = action.can_export_at
+            }
+            else -> return null
+        }
+        if (gift == null) return null
+        val s = Section(LocaleController.getString(R.string.InuGiftTitle))
+        val unique = gift is TL_stars.TL_starGiftUnique
+        s.add(R.string.InuDetailsMediaType, LocaleController.getString(if (unique) R.string.InuGiftUnique else R.string.InuGiftRegular))
+        gift.title?.let { s.add(R.string.InuDetailsTitle, it) }
+        gift.slug?.takeIf { it.isNotEmpty() }?.let { s.add(R.string.InuGiftLink, "t.me/nft/$it") }
+        val number = if (gift.num > 0) gift.num else num
+        if (number > 0) s.add(R.string.InuGiftNumber, "#$number")
+        if (gift.stars > 0) s.add(R.string.InuGiftPrice, "${gift.stars} ⭐")
+        if (gift.availability_total > 0) s.add(R.string.InuGiftAvailability, "${gift.availability_remains} / ${gift.availability_total}")
+        if (gift.availability_issued > 0) s.add(R.string.InuGiftIssued, gift.availability_issued)
+        if (gift.convert_stars > 0) s.add(R.string.InuGiftConvert, "${gift.convert_stars} ⭐")
+        if (gift.upgrade_stars > 0) s.add(R.string.InuGiftUpgrade, "${gift.upgrade_stars} ⭐")
+        if (gift.resell_min_stars > 0) s.add(R.string.InuGiftResell, "${gift.resell_min_stars} ⭐")
+        if (gift.value_amount > 0) s.add(R.string.InuGiftValue, (gift.value_amount.toString() + " " + (gift.value_currency ?: "")).trim())
+        if (gift.value_usd_amount > 0) s.add(R.string.InuGiftValueUsd, gift.value_usd_amount)
+        if (gift.fee_bps > 0) s.add(R.string.InuGiftFee, String.format(Locale.US, "%.2f%%", gift.fee_bps / 100.0))
+        gift.gift_address?.takeIf { it.isNotEmpty() }?.let { s.add(R.string.InuGiftAddress, it) }
+        gift.owner_address?.takeIf { it.isNotEmpty() }?.let { s.add(R.string.InuGiftOwnerAddress, it) }
+        if (exportAt > 0) s.add(R.string.InuGiftExportAt, date(exportAt))
+        gift.released_by?.let { s.add(R.string.InuGiftReleasedBy, peerLabel(fragment, MessageObject.getPeerId(it))) }
+        if (fromPeer != null) {
+            val label = peerLabel(fragment, MessageObject.getPeerId(fromPeer))
+            s.add(if (nameHidden) R.string.InuGiftHiddenSender else R.string.InuDetailsSender, label)
+        } else if (nameHidden) {
+            s.add(R.string.InuDetailsSender, LocaleController.getString(R.string.InuGiftAnonymous))
+        }
+        toPeer?.let { s.add(R.string.InuGiftRecipient, peerLabel(fragment, MessageObject.getPeerId(it))) }
+        s.flag(R.string.InuGiftConverted, action is TLRPC.TL_messageActionStarGift && action.converted)
+        s.flag(R.string.InuGiftUpgraded, action is TLRPC.TL_messageActionStarGift && action.upgraded)
+        s.flag(R.string.InuGiftTransferred, (action as? TLRPC.TL_messageActionStarGift)?.transferred == true || (action as? TLRPC.TL_messageActionStarGiftUnique)?.transferred == true)
+        s.flag(R.string.InuGiftRefunded, (action as? TLRPC.TL_messageActionStarGift)?.refunded == true || (action as? TLRPC.TL_messageActionStarGiftUnique)?.refunded == true)
+        for (attr in gift.attributes.orEmpty()) {
+            val permille = runCatching { attr.getRarityPermille() }.getOrDefault(0)
+            val rarity = if (permille > 0) "  (" + String.format(Locale.US, "%.1f%%", permille / 10.0) + ")" else ""
+            when (attr) {
+                is TL_stars.starGiftAttributeModel -> s.add(R.string.InuGiftModel, (attr.name ?: "") + rarity)
+                is TL_stars.starGiftAttributePattern -> s.add(R.string.InuGiftPattern, (attr.name ?: "") + rarity)
+                is TL_stars.starGiftAttributeBackdrop -> s.add(R.string.InuGiftBackdrop, (attr.name ?: "") + rarity)
+                is TL_stars.starGiftAttributeOriginalDetails -> {
+                    val from = attr.sender_id?.let { peerLabel(fragment, MessageObject.getPeerId(it)) }
+                    val to = attr.recipient_id?.let { peerLabel(fragment, MessageObject.getPeerId(it)) }
+                    val parts = listOfNotNull(from?.let { "→ $it" }, to?.let { "⇒ $it" }, date(attr.date), attr.message?.text?.takeIf { it.isNotEmpty() })
+                    if (parts.isNotEmpty()) s.add(R.string.InuGiftOrigin, parts.joinToString("\n"))
+                }
+                else -> {}
+            }
+        }
+        return if (s.rows.isEmpty()) null else s
+    }
+
+    // entiny: the paid-reaction senders and their exact star counts, including who stayed anonymous; the client gets the top list but the stock sheet only draws a few avatars
+    private fun starReactions(fragment: BaseFragment, msg: MessageObject): Section? {
+        val reactions = msg.messageOwner?.reactions ?: return null
+        val paid = reactions.results?.firstOrNull { it.reaction is TLRPC.TL_reactionPaid }
+        val reactors = reactions.top_reactors.orEmpty()
+        if (paid == null && reactors.isEmpty()) return null
+        val s = Section(LocaleController.getString(R.string.InuStarReactTitle))
+        if (paid != null && paid.count > 0) s.add(R.string.InuStarReactTotal, "${paid.count} ⭐")
+        if (reactors.isNotEmpty()) s.add(R.string.InuStarReactCount, reactors.size)
+        for (r in reactors.sortedByDescending { it.count }) {
+            val who = when {
+                r.peer_id != null -> peerLabel(fragment, MessageObject.getPeerId(r.peer_id))
+                r.anonymous -> LocaleController.getString(R.string.InuGiftAnonymous)
+                else -> "?"
+            }
+            val tag = listOfNotNull(
+                if (r.top) "★" else null,
+                if (r.my) "•" else null,
+                if (r.anonymous && r.peer_id != null) LocaleController.getString(R.string.InuGiftHiddenSender) else null
+            ).joinToString(" ")
+            s.rows.add(((who ?: "?") + (if (tag.isNotEmpty()) "  $tag" else "")) to "${r.count} ⭐")
         }
         return if (s.rows.isEmpty()) null else s
     }
