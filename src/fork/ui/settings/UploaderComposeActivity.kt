@@ -35,8 +35,8 @@ class UploaderComposeActivity(
 ) : SettingsPageActivity() {
     private var urls: List<String> = parse(links)
     private var baseName: String = ""
-    private var thumb: ByteArray? = null
-    private var mode = "auto"
+    private var thumb: ByteArray? = desu.inugram.helpers.uploader.UploaderBotChat.defaultThumb()
+    private var mode = if (desu.inugram.helpers.uploader.UploaderBotChat.asDocument) "document" else "auto"
     private var quality = "best"
     private var sending = false
     private var playlist = false
@@ -348,6 +348,6 @@ class UploaderComposeActivity(
         }
 
         fun parse(text: String): List<String> =
-            Regex("https?://\\S+").findAll(text).map { it.value.trimEnd(')', ']', ',', '.') }.distinct().take(10).toList()
+            Regex("(?:https?|tgfile)://\\S+").findAll(text).map { it.value.trimEnd(')', ']', ',', '.') }.distinct().take(10).toList()
     }
 }

@@ -1,0 +1,121 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+index cd73e9d8..d483263f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
+@@ -11119,7 +11119,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
+             if (chatInfo != null && chatInfo.participants.participants.isEmpty()) {
+                 return 1;
+             }
+-            return chatInfo != null ? chatInfo.participants.participants.size() : 0;
++            return chatInfo != null ? desu.inugram.helpers.chat.PeopleFilter.shownCount(sortedUsers, chatInfo.participants.participants.size()) : 0;
+         }
+ 
+         public void updateRank(long userId, String rank) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index ef812344..04d380a4 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -644,6 +644,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+     private int setUsernameRow;
+     private int bioRow;
+     public int inu_idRow;
++    public int inu_memberFilterRow;
+     public int inu_regDateRow;
+     private int phoneSuggestionSectionRow;
+     private int graceSuggestionRow;
+@@ -4998,6 +4999,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 onMemberClick(participant, false, view);
+             } else if (position == addMemberRow) {
+                 openAddMember();
++            } else if (position == inu_memberFilterRow) {
++                desu.inugram.helpers.chat.PeopleFilter.showProfileFilter(ProfileActivity.this);
+             } else if (position == usernameRow) {
+                 processOnClickOrPress(position, view, x, y);
+             } else if (position == linkedCommunityRow) {
+@@ -11785,6 +11788,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         setUsernameRow = -1;
+         bioRow = -1;
+         inu_idRow = -1;
++        inu_memberFilterRow = -1;
+         inu_regDateRow = -1;
+         channelRow = -1;
+         channelDividerRow = -1;
+@@ -12326,9 +12330,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     if (!ChatObject.isNotInChat(currentChat) && ChatObject.canAddUsers(currentChat) && chatInfo.participants_count < getMessagesController().maxMegagroupCount) {
+                         addMemberRow = rowCount++;
+                     }
+-                    int count = chatInfo.participants.participants.size();
++                    if (desu.inugram.InuConfig.PROFILE_MEMBER_FILTER.getValue()) inu_memberFilterRow = rowCount++;
++                    int count = desu.inugram.helpers.chat.PeopleFilter.shownCount(sortedUsers, chatInfo.participants.participants.size());
+                     if ((count <= 5 || !hasMedia || usersForceShowingIn == 1) && usersForceShowingIn != 2) {
+-                        if (addMemberRow == -1 && actionsView == null) {
++                        if (addMemberRow == -1 && inu_memberFilterRow == -1 && actionsView == null) {
+                             membersHeaderRow = rowCount++;
+                         }
+                         membersStartRow = rowCount;
+@@ -12344,7 +12349,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                             sharedMediaLayout.setChatUsers(null, null);
+                         }
+                     } else {
+-                        if (addMemberRow != -1) {
++                        if (addMemberRow != -1 || inu_memberFilterRow != -1) {
+                             membersSectionRow = rowCount++;
+                         }
+                         if (sharedMediaLayout != null) {
+@@ -12380,13 +12385,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     if (ChatObject.canAddUsers(currentChat) || currentChat.default_banned_rights == null || !currentChat.default_banned_rights.invite_users) {
+                         addMemberRow = rowCount++;
+                     }
+-                    int count = chatInfo.participants.participants.size();
++                    if (desu.inugram.InuConfig.PROFILE_MEMBER_FILTER.getValue()) inu_memberFilterRow = rowCount++;
++                    int count = desu.inugram.helpers.chat.PeopleFilter.shownCount(sortedUsers, chatInfo.participants.participants.size());
+                     if (count <= 5 || !hasMedia) {
+-                        if (addMemberRow == -1 && actionsView == null) {
++                        if (addMemberRow == -1 && inu_memberFilterRow == -1 && actionsView == null) {
+                             membersHeaderRow = rowCount++;
+                         }
+                         membersStartRow = rowCount;
+-                        rowCount += chatInfo.participants.participants.size();
++                        rowCount += count;
+                         membersEndRow = rowCount;
+                         membersSectionRow = rowCount++;
+                         visibleChatParticipants.addAll(chatInfo.participants.participants);
+@@ -12397,7 +12403,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                             sharedMediaLayout.setChatUsers(null, null);
+                         }
+                     } else {
+-                        if (addMemberRow != -1) {
++                        if (addMemberRow != -1 || inu_memberFilterRow != -1) {
+                             membersSectionRow = rowCount++;
+                         }
+                         if (sharedMediaLayout != null) {
+@@ -15087,7 +15093,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                     } else if (position == addMemberRow) {
+                         textCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+                         boolean isNextPositionMember = position + 1 >= membersStartRow && position + 1 < membersEndRow;
+-                        textCell.setTextAndIcon(LocaleController.getString(R.string.AddMember), R.drawable.msg_contact_add, membersSectionRow == -1 || isNextPositionMember);
++                        textCell.setTextAndIcon(LocaleController.getString(R.string.AddMember), R.drawable.msg_contact_add, membersSectionRow == -1 || isNextPositionMember || position + 1 == inu_memberFilterRow);
++                    } else if (position == inu_memberFilterRow) {
++                        textCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
++                        boolean inu_nextMember = position + 1 >= membersStartRow && position + 1 < membersEndRow;
++                        textCell.setTextAndValueAndIcon(LocaleController.getString(R.string.InuMemberFilter), desu.inugram.helpers.chat.PeopleFilter.profileFilterLabel(ProfileActivity.this), R.drawable.msg_groups, membersSectionRow == -1 || inu_nextMember);
+                     } else if (position == sendMessageRow) {
+                         textCell.setText(LocaleController.getString(R.string.SendMessageLocation), true);
+                     } else if (position == addToContactsRow) {
+@@ -15640,7 +15650,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 return VIEW_TYPE_ABOUT_LINK;
+             } else if (position == settingsTimerRow || position == settingsKeyRow || position == reportRow || position == reportReactionRow || position == deleteReactionRow ||
+                     position == subscribersRow || position == subscribersRequestsRow || position == administratorsRow || position == settingsRow || position == blockedUsersRow ||
+-                    position == addMemberRow || position == joinRow || position == unblockRow ||
++                    position == addMemberRow || position == inu_memberFilterRow || position == joinRow || position == unblockRow ||
+                     position == sendMessageRow || position == notificationRow || position == privacyRow ||
+                     position == languageRow || position == dataRow || position == chatRow ||
+                     position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||
+@@ -17071,6 +17081,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             put(++pointer, secretSettingsSectionRow, sparseIntArray);
+             put(++pointer, membersHeaderRow, sparseIntArray);
+             put(++pointer, addMemberRow, sparseIntArray);
++            put(++pointer, inu_memberFilterRow, sparseIntArray);
+             put(++pointer, subscribersRow, sparseIntArray);
+             put(++pointer, subscribersRequestsRow, sparseIntArray);
+             put(++pointer, administratorsRow, sparseIntArray);

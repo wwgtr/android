@@ -601,6 +601,12 @@ object InuConfig {
     val OWNER_VERIFIED_BADGE = BoolItem("owner_verified_badge", true)
 
     @JvmField
+    val PROFILE_MEMBER_FILTER = BoolItem("profile_member_filter", true)
+
+    @JvmField
+    val TRUECALLER_SEARCH = BoolItem("truecaller_search", true)
+
+    @JvmField
     val SECRET_HIDE_BIOMETRIC = BoolItem("secret_hide_biometric", false)
 
     // entiny: one-time switch so interface animations come back once after the build that lost them

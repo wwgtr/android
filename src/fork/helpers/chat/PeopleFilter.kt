@@ -43,6 +43,7 @@ object PeopleFilter {
         NOT_CONTACTS(R.string.InuPeopleNotContacts),
         BLOCKED(R.string.InuPeopleBlocked),
         PREMIUM(R.string.InuPeoplePremium),
+        NON_PREMIUM(R.string.InuPeopleNonPremium),
         BOTS(R.string.InuPeopleBots),
         ADMINS(R.string.InuPeopleAdmins),
         ADMIN_BOTS(R.string.InuPeopleAdminBots),
@@ -62,6 +63,7 @@ object PeopleFilter {
     private class State {
         var sort = Sort.DEFAULT
         var filter = Filter.ALL
+        var profileFilter = Filter.ALL
         var originals: List<List<TLObject>> = emptyList()
         var pool: List<TLObject> = emptyList()
     }
@@ -82,10 +84,19 @@ object PeopleFilter {
     }
 
     // entiny: the profile's own members list keeps telegram's rows and counts and is only reordered, so nothing the stock adapters expect changes; the last choice is remembered for every group
+    // entiny: lists cut down by the profile member filter; the stock adapters size the members list from these instead of the whole participant list
+    private val filteredLists = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<ArrayList<Int>, Boolean>())
+
+    @JvmStatic
+    fun shownCount(sortedUsers: ArrayList<Int>?, total: Int): Int =
+        if (sortedUsers != null && filteredLists.containsKey(sortedUsers)) sortedUsers.size else total
+
     @JvmStatic
     fun sortProfileMembers(fragment: BaseFragment, sortedUsers: ArrayList<Int>, participants: ArrayList<TLRPC.ChatParticipant>) {
         val sort = states[fragment]?.sort ?: savedProfileSort()
-        if (sort == Sort.DEFAULT || sortedUsers.isEmpty()) return
+        val filter = states[fragment]?.profileFilter ?: Filter.ALL
+        if (filter == Filter.ALL) filteredLists.remove(sortedUsers)
+        if (sort == Sort.DEFAULT && filter == Filter.ALL || sortedUsers.isEmpty()) return
         if (sortedUsers.any { it < 0 || it >= participants.size }) return
         val index = java.util.IdentityHashMap<TLObject, Int>()
         val objects = ArrayList<TLObject>(sortedUsers.size)
@@ -94,12 +105,48 @@ object PeopleFilter {
             index[p] = i
             objects.add(p)
         }
-        val arranged = arrange(fragment.currentAccount, State().also { it.sort = sort }, objects)
-        if (arranged.size != sortedUsers.size) return
+        val arranged = arrange(fragment.currentAccount, State().also { it.sort = sort; it.filter = filter }, objects)
+        if (filter == Filter.ALL && arranged.size != sortedUsers.size) return
         val reordered = ArrayList<Int>(arranged.size)
         for (o in arranged) reordered.add(index[o] ?: return)
         sortedUsers.clear()
         sortedUsers.addAll(reordered)
+        if (filter != Filter.ALL) filteredLists[sortedUsers] = true
+    }
+
+    private val PROFILE_FILTERS = listOf(Filter.ALL, Filter.ADMINS, Filter.BOTS, Filter.CONTACTS, Filter.MUTUAL, Filter.DELETED, Filter.PREMIUM, Filter.NON_PREMIUM)
+
+    @JvmStatic
+    fun profileFilterLabel(fragment: BaseFragment): String =
+        LocaleController.getString((states[fragment]?.profileFilter ?: Filter.ALL).label)
+
+    // entiny: the row under add members picks which loaded members the profile shows, filtered in place like the sort
+    @JvmStatic
+    fun showProfileFilter(fragment: org.telegram.ui.ProfileActivity) {
+        val context = fragment.parentActivity ?: return
+        val theme = fragment.resourceProvider
+        val state = states.getOrPut(fragment) { State().also { it.sort = savedProfileSort() } }
+        val builder = org.telegram.ui.ActionBar.BottomSheet.Builder(context, false, theme)
+        builder.setTitle(LocaleController.getString(R.string.InuMemberFilter), false)
+        val list = LinearLayout(context)
+        list.orientation = LinearLayout.VERTICAL
+        var sheet: org.telegram.ui.ActionBar.BottomSheet? = null
+        for (f in PROFILE_FILTERS) {
+            val cell = org.telegram.ui.Cells.RadioColorCell(context, theme)
+            cell.setPadding(AndroidUtilities.dp(4f), 0, AndroidUtilities.dp(4f), 0)
+            cell.setCheckColor(Theme.getColor(Theme.key_radioBackground, theme), Theme.getColor(Theme.key_dialogRadioBackgroundChecked, theme))
+            cell.setTextAndValue(LocaleController.getString(f.label), f == state.profileFilter)
+            cell.background = Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector, theme), Theme.RIPPLE_MASK_ALL)
+            cell.setOnClickListener {
+                state.profileFilter = f
+                sheet?.dismiss()
+                fragment.inu_resortMembers()
+            }
+            list.addView(cell)
+        }
+        builder.setCustomView(list)
+        sheet = builder.create()
+        fragment.showDialog(sheet)
     }
 
     @JvmStatic
@@ -173,6 +220,7 @@ object PeopleFilter {
             Filter.NOT_CONTACTS -> user != null && !user.contact && !user.bot && !user.self
             Filter.BLOCKED -> MessagesController.getInstance(account).blockePeers.indexOfKey(id) >= 0
             Filter.PREMIUM -> user?.premium == true
+            Filter.NON_PREMIUM -> user != null && !user.premium && !user.bot && !UserObject.isDeleted(user)
             Filter.BOTS -> user?.bot == true
             Filter.ADMINS -> isAdmin(o)
             Filter.ADMIN_BOTS -> isAdmin(o) && user?.bot == true

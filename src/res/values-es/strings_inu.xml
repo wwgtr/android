@@ -4263,4 +4263,23 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuFullWipe">Clear everything (keep login)</string>
     <string name="InuFullWipeConfirm">The app will restart and delete **all** of its internal files: media and cache, the chat database, downloads, imported fonts and icon packs, saved deleted messages and the hidden vault. **Secret chats will be lost.**\n\nYour accounts stay signed in and your settings are kept.</string>
     <string name="InuFullWipeAction">Clear and restart</string>
+    <string name="InuBotRename">✏️ Rename</string>
+    <string name="InuBotIcon">🖼 Icon</string>
+    <string name="InuBotFileGone">This file is no longer remembered, send it to the bot again</string>
+    <string name="InuBotThumbSaved">✅ Saved as the default thumbnail for your uploads</string>
+    <string name="InuBotThumbFailed">❌ Could not save this photo as the thumbnail</string>
+    <string name="InuBotThumbDeleted">Default thumbnail deleted</string>
+    <string name="InuBotThumbNone">No default thumbnail yet. Send a photo here to set one.</string>
+    <string name="InuBotThumbCaption">Your default thumbnail</string>
+    <string name="InuBotThumbSee">🏞 See thumbnail</string>
+    <string name="InuBotThumbDelete">🗑 Delete thumbnail</string>
+    <string name="InuBotSpoiler">🎆 Spoiler effect</string>
+    <string name="InuBotRenameOption">✏️ Show rename option</string>
+    <string name="InuBotAsDocument">📤 Upload as document</string>
+    <string name="InuBotOn">ON</string>
+    <string name="InuBotOff">OFF</string>
+    <string name="InuBotSettingsText">⚙️ Here you can change the bot settings\n\nSend a photo to set it as the default thumbnail.</string>
+    <string name="InuMemberFilter">Filter members</string>
+    <string name="InuPeopleNonPremium">Non-premium users</string>
+    <string name="InuTruecallerSearch">Search on Truecaller</string>
 </resources>

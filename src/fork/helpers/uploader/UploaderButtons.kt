@@ -20,6 +20,11 @@ object UploaderButtons {
         return Tap(parts[1], parts[2], parts.getOrNull(3) == "1")
     }
 
+    private fun chatData(data: ByteArray?): String? {
+        val text = data?.toString(Charsets.UTF_8) ?: return null
+        return text.takeIf { it.startsWith("f|") || it.startsWith("s|") }
+    }
+
     private fun fromUploaderBot(message: MessageObject?): Boolean {
         val botId = UploaderStore.botId()
         return message != null && botId != 0L && message.dialogId == botId
@@ -28,6 +33,7 @@ object UploaderButtons {
     @JvmStatic
     fun iconFor(message: MessageObject?, data: ByteArray?): Int {
         if (!fromUploaderBot(message)) return 0
+        chatData(data)?.let { return UploaderBotChat.iconFor(it) }
         val tap = parse(data) ?: return 0
         val c = tap.choice
         return when {
@@ -46,6 +52,7 @@ object UploaderButtons {
     @JvmStatic
     fun onCallback(message: MessageObject?, data: ByteArray?): Boolean {
         if (!fromUploaderBot(message)) return false
+        chatData(data)?.let { return UploaderBotChat.onTap(message ?: return false, it) }
         val tap = parse(data) ?: return false
         val msg = message ?: return false
         if (tap.choice == "cancel") {

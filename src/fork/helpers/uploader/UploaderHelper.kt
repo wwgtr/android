@@ -183,7 +183,11 @@ object UploaderHelper {
     fun upload(account: Int, url: String, fileName: String?, target: Long, targetTitle: String, thumb: ByteArray? = null, done: (Boolean, String?) -> Unit) =
         upload(account, url, target, targetTitle, Options(fileName, thumb), done)
 
-    fun upload(account: Int, url: String, target: Long, targetTitle: String, options: Options, done: (Boolean, String?) -> Unit) {
+    fun upload(account: Int, url: String, target: Long, targetTitle: String, given: Options, done: (Boolean, String?) -> Unit) {
+        // entiny: the bot chat settings (default icon, spoiler, upload as document) apply to every upload
+        val options = Options(given.fileName, given.thumb ?: UploaderBotChat.defaultThumb(),
+            if (given.mode == "auto" && given.action == "download" && UploaderBotChat.asDocument) "document" else given.mode,
+            given.quality, given.action, given.opts.apply { if (UploaderBotChat.spoiler) put("spoiler", true) })
         val id = UUID.randomUUID().toString().replace("-", "").take(12)
         val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = options.fileName,
             kind = options.action, opts = options.opts.toString())
@@ -365,6 +369,7 @@ object UploaderHelper {
         val key = if (owner.random_id != 0L) owner.random_id else owner.id.toLong()
         if (!handledOut.add(key)) return
         if (handledOut.size > 200) handledOut.iterator().let { it.next(); it.remove() }
+        if (UploaderBotChat.onOutgoing(message, account)) return
         val links = desu.inugram.helpers.chat.MessageTools.links(message).filter { it.startsWith("http://") || it.startsWith("https://") }
         val urls = links.ifEmpty {
             Regex("https?://\\S+").findAll(owner.message.orEmpty()).map { it.value }.toList()

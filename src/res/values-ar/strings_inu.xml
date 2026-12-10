@@ -4260,4 +4260,23 @@
     <string name="InuFullWipe">مسح كل شيء (مع إبقاء تسجيل الدخول)</string>
     <string name="InuFullWipeConfirm">سيُعاد تشغيل التطبيق ويحذف **كل** ملفاته الداخلية: الوسائط والكاش، قاعدة بيانات المحادثات، التنزيلات، الخطوط وحزم الأيقونات المستوردة، الرسائل المحذوفة المحفوظة والخزنة المخفية. **ستضيع المحادثات السرية.**\n\nتبقى حساباتك مسجّلة الدخول وتبقى إعداداتك كما هي.</string>
     <string name="InuFullWipeAction">امسح وأعد التشغيل</string>
+    <string name="InuBotRename">✏️ تغيير الاسم</string>
+    <string name="InuBotIcon">🖼 الأيقونة</string>
+    <string name="InuBotFileGone">لم يعد هذا الملف محفوظًا، أرسله للبوت مرة أخرى</string>
+    <string name="InuBotThumbSaved">✅ حُفظت كصورة مصغّرة افتراضية لملفاتك</string>
+    <string name="InuBotThumbFailed">❌ تعذّر حفظ الصورة كصورة مصغّرة</string>
+    <string name="InuBotThumbDeleted">حُذفت الصورة المصغّرة الافتراضية</string>
+    <string name="InuBotThumbNone">لا توجد صورة مصغّرة بعد. أرسل صورة هنا لتعيينها.</string>
+    <string name="InuBotThumbCaption">صورتك المصغّرة الافتراضية</string>
+    <string name="InuBotThumbSee">🏞 عرض الصورة المصغّرة</string>
+    <string name="InuBotThumbDelete">🗑 حذف الصورة المصغّرة</string>
+    <string name="InuBotSpoiler">🎆 تأثير التشويش</string>
+    <string name="InuBotRenameOption">✏️ إظهار خيار التسمية</string>
+    <string name="InuBotAsDocument">📤 الرفع كمستند</string>
+    <string name="InuBotOn">مفعّل</string>
+    <string name="InuBotOff">معطّل</string>
+    <string name="InuBotSettingsText">⚙️ هنا تغيّر إعدادات البوت\n\nأرسل صورة لتعيينها صورة مصغّرة افتراضية.</string>
+    <string name="InuMemberFilter">فلترة الأعضاء</string>
+    <string name="InuPeopleNonPremium">المستخدمون غير المميّزين</string>
+    <string name="InuTruecallerSearch">بحث في Truecaller</string>
 </resources>

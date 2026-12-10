@@ -3903,3 +3903,13 @@ message = "Send a converted svg as an animated sticker with its tag, size and th
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-10T13:50:00+03:00"
 message = "Add a clear-everything item that keeps the login to the storage usage menu."
+
+[patches."entiny/profile-member-filter.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T17:10:00+03:00"
+message = "Add a member filter row under add members in group profiles."
+
+[patches."entiny/truecaller-search.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-10T17:15:00+03:00"
+message = "Add a Truecaller search item to phone number menus."
