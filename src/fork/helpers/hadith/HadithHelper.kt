@@ -75,28 +75,77 @@ object HadithHelper {
     }
 
     private val ARABIC = Regex("[\\u0600-\\u06FF]")
-    private val MATN_KEYS = Regex("(matn|hadith|text|content|arab|متن)", RegexOption.IGNORE_CASE)
-    private val SHARH_KEYS = Regex("(sharh|sharch|explain|descriptio|bayan|tozih|tozihat|tarjom|translat|mean|شرح|بيان|ترجم)", RegexOption.IGNORE_CASE)
-    private val SOURCE_KEYS = Regex("(book|source|ketab|kitab|masdar|referenc|narrat|ravi|rawi|moalef|author|مصدر|كتاب|راوي)", RegexOption.IGNORE_CASE)
+    // entiny: the inoor hadith object uses these keys (seen in their ElasticHadithList export): text is the arabic matn, qaelTitleList the speaker, bookTitle the source, and an explanation sits under a sharh/explanation key when hasExplanation is true
+    private val SHARH_KEYS = Regex("(sharh|sharch|explanation|explain|شرح)", RegexOption.IGNORE_CASE)
     private val HTML = Regex("<[^>]+>")
 
     private data class Field(val key: String, val value: String)
 
     fun parse(body: String): Hadith? {
         val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
-        val fields = ArrayList<Field>()
-        walk("", root, fields)
-        val arabic = fields.filter { ARABIC.containsMatchIn(it.value) }
-        if (arabic.isEmpty()) return null
-        val matnField = arabic.filter { MATN_KEYS.containsMatchIn(it.key) }.maxByOrNull { it.value.length }
-            ?: arabic.maxByOrNull { it.value.length }!!
-        val sharh = arabic.filter { it !== matnField && SHARH_KEYS.containsMatchIn(it.key) }
-            .maxByOrNull { it.value.length }?.value
-            ?: arabic.filter { it !== matnField && it.value.length >= 40 && !SOURCE_KEYS.containsMatchIn(it.key) }
-                .maxByOrNull { it.value.length }?.value
-        val source = fields.filter { it !== matnField && SOURCE_KEYS.containsMatchIn(it.key) }
-            .map { it.value.trim() }.firstOrNull { it.isNotBlank() && it.length <= 120 }
-        return Hadith(clean(matnField.value), sharh?.let { clean(it) }?.takeIf { it != clean(matnField.value) }, source?.let { clean(it) })
+        // entiny: DailyHadith wraps the hadith differently from the list endpoint, so find the object that actually carries the matn
+        val obj = findHadithObject(root)
+        val matn = (obj?.let { arabicText(it) }) ?: longestArabic(root) ?: return null
+        val sharh = obj?.let { explanationOf(it) } ?: longestArabicUnder(root, SHARH_KEYS)
+        val source = obj?.let { sourceOf(it) }
+        val cleanMatn = clean(matn)
+        if (cleanMatn.isBlank() || !ARABIC.containsMatchIn(cleanMatn)) return null
+        return Hadith(cleanMatn, sharh?.let { clean(it) }?.takeIf { it.isNotBlank() && it != cleanMatn }, source?.let { clean(it) }?.takeIf { it.isNotBlank() })
+    }
+
+    // entiny: the hadith object is the one holding an arabic "text" field, wherever inoor nests it
+    private fun findHadithObject(node: Any?): JSONObject? {
+        when (node) {
+            is JSONObject -> {
+                val text = node.optString("text", "")
+                if (ARABIC.containsMatchIn(text)) return node
+                for (k in node.keys()) findHadithObject(node.opt(k))?.let { return it }
+            }
+            is JSONArray -> for (i in 0 until node.length()) findHadithObject(node.opt(i))?.let { return it }
+        }
+        return null
+    }
+
+    private fun arabicText(obj: JSONObject): String? {
+        obj.optString("text", "").takeIf { ARABIC.containsMatchIn(it) }?.let { return it }
+        val high = obj.optJSONArray("highLight")
+        if (high != null) for (i in 0 until high.length()) {
+            val h = high.optString(i, "")
+            if (ARABIC.containsMatchIn(h)) return h
+        }
+        return null
+    }
+
+    private fun explanationOf(obj: JSONObject): String? {
+        for (k in obj.keys()) if (SHARH_KEYS.containsMatchIn(k)) {
+            val v = obj.opt(k)
+            val text = when (v) {
+                is String -> v
+                is JSONArray -> (0 until v.length()).joinToString(" ") { v.optString(it, "") }
+                is JSONObject -> v.optString("text", "")
+                else -> ""
+            }
+            if (ARABIC.containsMatchIn(text)) return text
+        }
+        return null
+    }
+
+    private fun sourceOf(obj: JSONObject): String? {
+        val book = obj.optString("bookTitle", "").ifBlank { obj.optString("bookTitleShort", "") }
+        val speaker = obj.optJSONArray("qaelTitleList")?.let { arr ->
+            (0 until arr.length()).map { arr.optString(it, "") }.firstOrNull { it.isNotBlank() }
+        } ?: obj.optString("qaelTitle", "")
+        return listOf(speaker, book).filter { it.isNotBlank() }.joinToString(" — ").ifBlank { null }
+    }
+
+    private fun longestArabic(root: Any?): String? {
+        val fields = ArrayList<Field>(); walk("", root, fields)
+        return fields.map { it.value }.filter { ARABIC.containsMatchIn(it) }.maxByOrNull { it.length }
+    }
+
+    private fun longestArabicUnder(root: Any?, keys: Regex): String? {
+        val fields = ArrayList<Field>(); walk("", root, fields)
+        return fields.filter { keys.containsMatchIn(it.key) && ARABIC.containsMatchIn(it.value) }.maxByOrNull { it.value.length }?.value
     }
 
     private fun clean(text: String): String = HTML.replace(text, " ").replace("&nbsp;", " ")
