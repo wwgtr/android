@@ -1395,6 +1395,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val PHONE_COUNTRY = BoolItem("phone_country", true)
 
+    @JvmField
+    val COPY_PRIVATE_LINK = BoolItem("copy_private_link", true)
+
     // entiny: brings back the accounts list on the settings screen that customizable-settings-rows hid
     @JvmField
     val SETTINGS_SHOW_ACCOUNTS = BoolItem("settings_show_accounts", true)
@@ -2573,6 +2576,15 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     // entiny: prayer times are computed on the device, the point is picked on the map like the weather pill
     @JvmField
     val PRAYER_TIMES = BoolItem("prayer_times", false)
+
+    // entiny: a daily hadith notification 10 minutes before a chosen prayer; needs prayer times for the timing
+    val DAILY_HADITH = BoolItem("daily_hadith", false)
+
+    @JvmField
+    val HADITH_SLOT = IntItem("hadith_slot", desu.inugram.helpers.prayer.PrayerTimes.Slot.FAJR.ordinal)
+
+    @JvmField
+    val HADITH_LEAD_MINUTES = IntItem("hadith_lead_minutes", 10)
 
     @JvmField
     val PRAYER_LOCATION = StringItem("prayer_location", "")

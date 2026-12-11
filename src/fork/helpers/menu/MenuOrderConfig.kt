@@ -475,6 +475,7 @@ class MessageMenuConfig(key: String) : MenuOrderConfig<MessageMenuConfig.Item>(k
         COPY("copy", listOf(ChatActivity.OPTION_COPY), R.string.Copy, R.drawable.msg_copy),
         COPY_PHOTO("copy_photo", listOf(ChatHelper.OPTION_COPY_MEDIA), R.string.InuCopyPhoto, R.drawable.msg_copy),
         COPY_LINK("copy_link", listOf(ChatActivity.OPTION_COPY_LINK), R.string.CopyLink, R.drawable.msg_link),
+        COPY_PRIVATE_LINK("copy_private_link", listOf(ChatHelper.OPTION_COPY_PRIVATE_LINK), R.string.CopyLink, R.drawable.msg_link),
         SAVE_TO_GALLERY(
             "save_to_gallery",
             listOf(ChatActivity.OPTION_SAVE_TO_GALLERY, ChatActivity.OPTION_SAVE_TO_GALLERY2),

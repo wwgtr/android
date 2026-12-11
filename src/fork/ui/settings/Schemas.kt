@@ -194,6 +194,7 @@ object Schemas {
             }
             toggle(InuConfig.CHAT_EXPORT, R.string.InuChatExport, R.string.InuChatExportInfo, experimental = true)
             toggle(InuConfig.MEMBER_RIGHTS_MENU, R.string.InuRightsToggle, R.string.InuRightsToggleInfo)
+            toggle(InuConfig.COPY_PRIVATE_LINK, R.string.InuCopyPrivateLink, R.string.InuCopyPrivateLinkInfo)
         }
         section(R.string.InuSpellSection) {
             toggle(InuConfig.ARABIC_SPELL, R.string.InuSpellLive, R.string.InuSpellLiveInfo)

@@ -209,6 +209,7 @@ object ChatHelper {
     const val OPTION_TGS_PACK = 560
     const val OPTION_BURN = 561
     const val OPTION_MEMBER_RIGHTS = 562
+    const val OPTION_COPY_PRIVATE_LINK = 563
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -916,6 +917,19 @@ object ChatHelper {
             icons.add(R.drawable.msg_link)
         }
 
+        // entiny: private chats have no public link, so offer a tg://openmessage deep link to the exact message
+        if (InuConfig.COPY_PRIVATE_LINK.getValue() &&
+            !options.contains(ChatActivity.OPTION_COPY_LINK) &&
+            !options.contains(OPTION_COPY_PRIVATE_LINK) &&
+            !selectedObject.isEphemeral && !selectedObject.isSponsored && !activity.isInScheduleMode &&
+            activity.currentUser != null && activity.currentEncryptedChat == null &&
+            selectedObject.dialogId == dialogId && selectedObject.id > 0
+        ) {
+            items.add(LocaleController.getString(R.string.CopyLink))
+            options.add(OPTION_COPY_PRIVATE_LINK)
+            icons.add(R.drawable.msg_link)
+        }
+
         items.add(LocaleController.getString(R.string.InuMessageDetails))
         options.add(OPTION_DETAILS)
         icons.add(R.drawable.msg_info)
@@ -1575,6 +1589,12 @@ object ChatHelper {
 
             OPTION_SHARE_ONE_TIME -> {
                 MediaShareHelper.shareMessage(activity.parentActivity, activity.currentAccount, selectedObject)
+            }
+
+            OPTION_COPY_PRIVATE_LINK -> {
+                val userId = activity.currentUser?.id ?: selectedObject.dialogId
+                AndroidUtilities.addToClipboard("tg://openmessage?user_id=$userId&message_id=${selectedObject.id}")
+                BulletinFactory.of(activity).createCopyLinkBulletin().show()
             }
 
             OPTION_MARK_VIEWED -> SelfDestructHelper.markViewed(selectedObject)

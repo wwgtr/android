@@ -4280,4 +4280,14 @@
     <string name="InuPeopleNonPremium">المستخدمون غير المميّزين</string>
     <string name="InuPhoneCountry">الدولة تحت رقم الهاتف</string>
     <string name="InuPhoneCountryInfo">عند ظهور الرقم في الملف الشخصي، تظهر الدولة التي ينتمي إليها</string>
+    <string name="InuCopyPrivateLink">نسخ الرابط في المحادثات الخاصة</string>
+    <string name="InuCopyPrivateLinkInfo">إضافة خيار نسخ الرابط لرسائل المحادثات الخاصة كرابط tg://openmessage</string>
+    <string name="InuHadithSection">الحديث اليومي</string>
+    <string name="InuHadithDaily">حديث يومي</string>
+    <string name="InuHadithBefore">قبل الصلاة</string>
+    <string name="InuHadithLead">الدقائق قبلها</string>
+    <string name="InuHadithInfo">يرسل حديثًا يوميًا كإشعار قبل أذان الصلاة المختارة بعدد الدقائق المحدد. يحتاج إلى تفعيل مواقيت الصلاة.</string>
+    <string name="InuHadithTitle">حديث اليوم</string>
+    <string name="InuHadithSharh">الشرح</string>
+    <string name="InuHadithChannel">الحديث اليومي</string>
 </resources>

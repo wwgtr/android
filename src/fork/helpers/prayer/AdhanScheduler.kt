@@ -33,6 +33,8 @@ object AdhanScheduler {
     fun reschedule() {
         val context = ApplicationLoader.applicationContext ?: return
         cancel(context)
+        // entiny: the daily hadith rides on the same prayer-time refresh, and cancels itself when prayer times go off
+        desu.inugram.helpers.hadith.HadithScheduler.reschedule()
         if (!PrayerHelper.isEnabled()) return
         val next = PrayerHelper.nextUpcoming() ?: return
         val manager = alarmManager(context) ?: return

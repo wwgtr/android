@@ -4262,4 +4262,14 @@
     <string name="InuPeopleNonPremium">Non-premium users</string>
     <string name="InuPhoneCountry">Country under phone number</string>
     <string name="InuPhoneCountryInfo">When a number is shown on a profile, show which country it belongs to</string>
+    <string name="InuCopyPrivateLink">Copy link in private chats</string>
+    <string name="InuCopyPrivateLinkInfo">Add a copy link option to messages in private chats, as a tg://openmessage deep link</string>
+    <string name="InuHadithSection">Daily hadith</string>
+    <string name="InuHadithDaily">Daily hadith</string>
+    <string name="InuHadithBefore">Before prayer</string>
+    <string name="InuHadithLead">Minutes before</string>
+    <string name="InuHadithInfo">Sends a daily hadith as a notification, a set number of minutes before the chosen prayer\'s call. Needs prayer times to be on.</string>
+    <string name="InuHadithTitle">Hadith of the day</string>
+    <string name="InuHadithSharh">Explanation</string>
+    <string name="InuHadithChannel">Daily hadith</string>
 </resources>

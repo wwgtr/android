@@ -106,6 +106,14 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         }
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuRamadanInfo)))
 
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuHadithSection)))
+        items.add(UItem.asCheck(ROW_HADITH, LocaleController.getString(R.string.InuHadithDaily)).also { it.checked = InuConfig.DAILY_HADITH.value })
+        if (InuConfig.DAILY_HADITH.value) {
+            items.add(UItem.asButton(ROW_HADITH_SLOT, LocaleController.getString(R.string.InuHadithBefore), LocaleController.getString(PrayerHelper.titleRes(hadithSlot()))))
+            items.add(UItem.asButton(ROW_HADITH_LEAD, LocaleController.getString(R.string.InuHadithLead), LocaleController.formatPluralString("Minutes", InuConfig.HADITH_LEAD_MINUTES.value)))
+        }
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuHadithInfo)))
+
         if (!AdhanScheduler.canScheduleExact()) {
             items.add(UItem.asShadow(LocaleController.getString(R.string.InuPrayerExactAlarmWarning)))
         }
@@ -135,6 +143,9 @@ class PrayerSettingsActivity : SettingsPageActivity() {
             ROW_RAMADAN_OFF -> setRamadan(PrayerHelper.RAMADAN_OFF)
             ROW_RAMADAN_AUTO -> setRamadan(PrayerHelper.RAMADAN_AUTO)
             ROW_RAMADAN_ALWAYS -> setRamadan(PrayerHelper.RAMADAN_ALWAYS)
+            ROW_HADITH -> { toggle(InuConfig.DAILY_HADITH); refreshRows() }
+            ROW_HADITH_SLOT -> { cycleHadithSlot(); refreshRows() }
+            ROW_HADITH_LEAD -> step(InuConfig.HADITH_LEAD_MINUTES, intArrayOf(5, 10, 15, 20, 30))
             else -> {
                 methodIds.entries.firstOrNull { it.value == item.id }?.key?.let {
                     PrayerHelper.setMethod(it)
@@ -276,6 +287,20 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         AdhanScheduler.reschedule()
     }
 
+    private val HADITH_SLOTS = listOf(
+        PrayerTimes.Slot.FAJR, PrayerTimes.Slot.SUNRISE, PrayerTimes.Slot.DHUHR,
+        PrayerTimes.Slot.ASR, PrayerTimes.Slot.MAGHRIB, PrayerTimes.Slot.ISHA,
+    )
+
+    private fun hadithSlot(): PrayerTimes.Slot =
+        PrayerTimes.Slot.entries.getOrNull(InuConfig.HADITH_SLOT.value)?.takeIf { it in HADITH_SLOTS } ?: PrayerTimes.Slot.FAJR
+
+    private fun cycleHadithSlot() {
+        val index = HADITH_SLOTS.indexOf(hadithSlot()).takeIf { it >= 0 } ?: 0
+        InuConfig.HADITH_SLOT.value = HADITH_SLOTS[(index + 1) % HADITH_SLOTS.size].ordinal
+        AdhanScheduler.reschedule()
+    }
+
     private fun setNotifies(slot: PrayerTimes.Slot, value: Boolean) {
         when (slot) {
             PrayerTimes.Slot.FAJR -> InuConfig.PRAYER_NOTIFY_FAJR.value = value
@@ -349,6 +374,9 @@ class PrayerSettingsActivity : SettingsPageActivity() {
         private val ROW_RAMADAN_AUTO = InuUtils.generateId()
         private val ROW_RAMADAN_ALWAYS = InuUtils.generateId()
         private val ROW_SUHOOR = InuUtils.generateId()
+        private val ROW_HADITH = InuUtils.generateId()
+        private val ROW_HADITH_SLOT = InuUtils.generateId()
+        private val ROW_HADITH_LEAD = InuUtils.generateId()
 
         private val timetableIds: Map<PrayerTimes.Slot, Int> = PrayerTimes.Slot.entries.associateWith { InuUtils.generateId() }
         private val notifyIds: Map<PrayerTimes.Slot, Int> = PrayerHelper.NOTIFIABLE.associateWith { InuUtils.generateId() }

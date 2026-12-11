@@ -10,6 +10,11 @@ class AdhanReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         try {
             when (intent?.action) {
+                desu.inugram.helpers.hadith.HadithScheduler.ACTION_FIRE -> {
+                    if (desu.inugram.helpers.hadith.HadithScheduler.isEnabled()) {
+                        desu.inugram.helpers.hadith.HadithScheduler.onFire(context)
+                    }
+                }
                 AdhanScheduler.ACTION_FIRE -> {
                     val slot = intent.getStringExtra(AdhanScheduler.EXTRA_SLOT)
                         ?.let { name -> Slot.entries.firstOrNull { it.name == name } }
