@@ -918,7 +918,7 @@ object ChatHelper {
         }
 
         // entiny: private chats have no public link, so offer a tg://openmessage deep link to the exact message
-        if (InuConfig.COPY_PRIVATE_LINK.getValue() &&
+        if (InuConfig.COPY_PRIVATE_LINK.value &&
             !options.contains(ChatActivity.OPTION_COPY_LINK) &&
             !options.contains(OPTION_COPY_PRIVATE_LINK) &&
             !selectedObject.isEphemeral && !selectedObject.isSponsored && !activity.isInScheduleMode &&
