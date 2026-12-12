@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+index b705f986..c29dc3e1 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
+@@ -2172,6 +2172,7 @@ public class MessageObject {
+             if (emojiOnly != null && emojiOnly[0] > 1) {
+                 replaceEmojiToLottieFrame(messageText, emojiOnly);
+             }
++            messageText = desu.inugram.helpers.chat.DiacriticColor.colorize(messageText);
+             checkEmojiOnly(emojiOnly);
+             checkBigAnimatedEmoji();
+             setType();
+@@ -7189,6 +7190,7 @@ public class MessageObject {
+             if (emojiOnly != null && emojiOnly[0] > 1) {
+                 replaceEmojiToLottieFrame(messageText, emojiOnly);
+             }
++            messageText = desu.inugram.helpers.chat.DiacriticColor.colorize(messageText);
+             checkEmojiOnly(emojiOnly);
+             checkBigAnimatedEmoji();
+             setType();
+@@ -8062,6 +8064,7 @@ public class MessageObject {
+             if (captionLinksHidden) {
+                 removeLinks(caption);
+             }
++            caption = desu.inugram.helpers.chat.DiacriticColor.colorize(caption);
+         }
+     }
+ 

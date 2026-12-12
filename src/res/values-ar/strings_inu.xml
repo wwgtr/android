@@ -4290,4 +4290,7 @@
     <string name="InuHadithTitle">حديث اليوم</string>
     <string name="InuHadithSharh">الشرح</string>
     <string name="InuHadithChannel">الحديث اليومي</string>
+    <string name="InuHarakatColors">تلوين الحركات</string>
+    <string name="InuHarakatColorsInfo">إظهار علامات التشكيل (الفتحة والضمة والشدّة…) بلون مختلف عن النص، في الرسائل والتعليقات</string>
+    <string name="InuHarakatColor">لون الحركات</string>
 </resources>

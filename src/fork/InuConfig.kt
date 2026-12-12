@@ -2489,6 +2489,12 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val DELETED_MARK_COLOR = IntItem("deleted_mark_color", 0)
 
+    // entiny: tint arabic diacritic marks in a different color
+    val HARAKAT_COLORS = BoolItem("harakat_colors", false)
+
+    @JvmField
+    val HARAKAT_COLOR = IntItem("harakat_color", 0)
+
     class DeletedMarkStyleItem : IntItem("deleted_mark_style", TRASH_BIN) {
         companion object {
             const val NOTHING = 0

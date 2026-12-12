@@ -4257,4 +4257,7 @@
     <string name="InuHadithTitle">Hadith of the day</string>
     <string name="InuHadithSharh">Explanation</string>
     <string name="InuHadithChannel">Daily hadith</string>
+    <string name="InuHarakatColors">Color the diacritics</string>
+    <string name="InuHarakatColorsInfo">Show the tashkeel marks (fatha, damma, shadda…) in a different color from the text, in messages and captions</string>
+    <string name="InuHarakatColor">Diacritics color</string>
 </resources>

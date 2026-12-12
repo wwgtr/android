@@ -3913,3 +3913,8 @@ message = "Add a member filter row under add members in group profiles."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-10T19:15:00+03:00"
 message = "Show the country of a visible phone number under it on profiles."
+
+[patches."entiny/harakat-color.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-13T00:50:00+03:00"
+message = "Tint arabic diacritic marks in message text and captions."

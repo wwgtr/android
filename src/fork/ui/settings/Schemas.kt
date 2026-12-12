@@ -218,6 +218,15 @@ object Schemas {
                     }
                 }
             })
+            toggle(InuConfig.HARAKAT_COLORS, R.string.InuHarakatColors, R.string.InuHarakatColorsInfo, onChange = { page, _ ->
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface)
+                page.refresh()
+            })
+            custom(
+                "harakat-color", R.string.InuHarakatColor,
+                visible = { InuConfig.HARAKAT_COLORS.value },
+                build = { page, _ -> UItem.asCustom(HarakatColorCell(page.context) { NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) }) },
+            )
         }
         section(R.string.InuFormatting) {
             toggle(
