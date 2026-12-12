@@ -27,7 +27,7 @@ object DiacriticColor {
 
     @JvmStatic
     fun colorize(text: CharSequence?): CharSequence? {
-        if (text.isNullOrEmpty() || !InuConfig.HARAKAT_COLORS.getValue()) return text
+        if (text.isNullOrEmpty() || !InuConfig.HARAKAT_COLORS.value) return text
         var found = false
         for (c in text) if (isMark(c.code)) { found = true; break }
         if (!found) return text
