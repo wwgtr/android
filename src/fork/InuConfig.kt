@@ -2304,6 +2304,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     @JvmField
     val FASTER_DOWNLOADS = BoolItem("faster_downloads", false)
 
+    // entiny: show percent + loaded/total under the media progress circle
+    val TRANSFER_PROGRESS_TEXT = BoolItem("transfer_progress_text", false)
+
     @JvmField
     val TURBO_DOWNLOADS = BoolItem("turbo_downloads", false)
 

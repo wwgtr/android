@@ -4293,4 +4293,6 @@
     <string name="InuHarakatColors">تلوين الحركات</string>
     <string name="InuHarakatColorsInfo">إظهار علامات التشكيل (الفتحة والضمة والشدّة…) بلون مختلف عن النص، في الرسائل والتعليقات</string>
     <string name="InuHarakatColor">لون الحركات</string>
+    <string name="InuTransferProgressText">نص التقدّم على الوسائط</string>
+    <string name="InuTransferProgressTextInfo">إظهار النسبة والحجم المحمّل/الكلّي تحت دائرة التحميل أو الرفع على الصور والفيديو والصور المتحركة</string>
 </resources>

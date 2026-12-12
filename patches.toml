@@ -3918,3 +3918,8 @@ message = "Show the country of a visible phone number under it on profiles."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-13T00:50:00+03:00"
 message = "Tint arabic diacritic marks in message text and captions."
+
+[patches."entiny/transfer-progress.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-13T01:40:00+03:00"
+message = "Draw percentage and size under the media download/upload circle."

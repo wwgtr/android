@@ -741,6 +741,7 @@ object Schemas {
             toggle(InuConfig.SHOW_ALL_RECENT_STICKERS, R.string.InuShowAllRecentStickers)
             toggle(InuConfig.SHOW_SPOILERS_DIRECTLY, R.string.InuShowSpoilersDirectly, R.string.InuShowSpoilersDirectlyInfo)
             toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
+            toggle(InuConfig.TRANSFER_PROGRESS_TEXT, R.string.InuTransferProgressText, R.string.InuTransferProgressTextInfo, onChange = { _, _ -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) })
             toggle(InuConfig.TURBO_DOWNLOADS, R.string.InuTurboDownloads, R.string.InuTurboDownloadsInfo)
             toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
             toggle(InuConfig.TURBO_UPLOADS, R.string.InuTurboUploads, R.string.InuTurboUploadsInfo)
@@ -1420,6 +1421,7 @@ object Schemas {
                 build = { page, _ -> UItem.asCustom(RocketButton.create(page)) },
             )
             toggle(InuConfig.FASTER_DOWNLOADS, R.string.InuFasterDownloads)
+            toggle(InuConfig.TRANSFER_PROGRESS_TEXT, R.string.InuTransferProgressText, R.string.InuTransferProgressTextInfo, onChange = { _, _ -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) })
             toggle(InuConfig.TURBO_DOWNLOADS, R.string.InuTurboDownloads, R.string.InuTurboDownloadsInfo)
             toggle(InuConfig.FASTER_UPLOADS, R.string.InuFasterUploads)
             toggle(InuConfig.TURBO_UPLOADS, R.string.InuTurboUploads, R.string.InuTurboUploadsInfo)

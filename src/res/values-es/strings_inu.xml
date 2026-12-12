@@ -4296,4 +4296,6 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuHarakatColors">Color the diacritics</string>
     <string name="InuHarakatColorsInfo">Show the tashkeel marks (fatha, damma, shadda…) in a different color from the text, in messages and captions</string>
     <string name="InuHarakatColor">Diacritics color</string>
+    <string name="InuTransferProgressText">Progress text on media</string>
+    <string name="InuTransferProgressTextInfo">Show the percentage and downloaded/total size under the download or upload circle on photos, videos and gifs</string>
 </resources>
