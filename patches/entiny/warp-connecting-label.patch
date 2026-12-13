@@ -1,0 +1,28 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+index 0b6b0b9c..d0a36bc2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
+@@ -1971,7 +1971,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
+         } else if (currentConnectionState == ConnectionsManager.ConnectionStateUpdating) {
+             title = getString(R.string.Updating);
+         } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnectingToProxy) {
+-            title = getString(R.string.ConnectingToProxy);
++            title = getString(desu.inugram.helpers.proxy.WarpHelper.isActive() ? R.string.InuWarpUnblocking : R.string.ConnectingToProxy);
+         }
+         if (title == null) {
+             if (lastSubtitle != null) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+index 49f3624a..2b5ebb1a 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
+@@ -8603,6 +8603,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+         } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnectingToProxy) {
+             title = "ConnectingToProxyWithDots";
+             titleId = R.string.ConnectingToProxyWithDots;
++            if (desu.inugram.helpers.proxy.WarpHelper.isActive()) {
++                title = "InuWarpUnblocking";
++                titleId = R.string.InuWarpUnblocking;
++            }
+         } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnecting) {
+             title = "Connecting";
+             titleId = R.string.Connecting;

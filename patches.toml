@@ -3923,3 +3923,8 @@ message = "Tint arabic diacritic marks in message text and captions."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-13T01:40:00+03:00"
 message = "Draw percentage and size under the media download/upload circle."
+
+[patches."entiny/warp-connecting-label.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-13T23:30:00+03:00"
+message = "Show an unblocking label instead of the proxy one while warp is on."

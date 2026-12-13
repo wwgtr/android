@@ -4293,4 +4293,5 @@
     <string name="InuBetaExpiredTitle">Test version ended</string>
     <string name="InuBetaExpiredText">This test version has reached its end date and is no longer usable. It carried no viruses and did nothing to harm your phone. Please get the new version from the official channel, Qal\'at Al-Taqniyat.</string>
     <string name="InuBetaExpiredButton">Go to the channel</string>
+    <string name="InuWarpUnblocking">Unblocking…</string>
 </resources>
