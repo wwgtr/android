@@ -3256,7 +3256,7 @@
     <string name="InuSecretHideAllowForward">Show in forward search</string>
     <string name="InuAutoReactGhost">React in ghost mode</string>
     <string name="InuAutoReactGhostInfo">Off by default: a reaction shows you are online, so it waits while ghost mode covers the chat</string>
-    <string name="InuRoyalCard">Royal card</string>
+    <string name="InuRoyalCard">More</string>
     <string name="InuRoyalMessage">Message</string>
     <string name="InuRoyalCopyId">Copy ID</string>
     <string name="InuRoyalShare">Share account</string>

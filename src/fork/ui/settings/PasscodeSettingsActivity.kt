@@ -162,7 +162,7 @@ class PasscodeSettingsActivity : SettingsPageActivity() {
     }
 
     private fun buildSettingsLinkInfo(): CharSequence {
-        val link = "https://t.me/entinySettings/${PasscodeHelper.getSettingsKey()}"
+        val link = "https://t.me/TechCslSettings/${PasscodeHelper.getSettingsKey()}"
         val info = SpannableStringBuilder(
             AndroidUtilities.replaceTags(LocaleController.getString(R.string.InuPasscodeShowInSettingsInfo))
         )

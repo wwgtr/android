@@ -16,7 +16,7 @@ import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.LayoutHelper
 
-class InuSettingsHeader(context: Context) : LinearLayout(context) {
+class InuSettingsHeader(context: Context, private val showText: Boolean = true) : LinearLayout(context) {
 
     private val iconBg = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
@@ -65,6 +65,11 @@ class InuSettingsHeader(context: Context) : LinearLayout(context) {
             AndroidUtilities.dp(10f)
         )
         addView(icon, LayoutHelper.createLinear(56, 56))
+
+        if (!showText) {
+            updateColors()
+            return
+        }
 
         val texts = LinearLayout(context).apply {
             orientation = VERTICAL

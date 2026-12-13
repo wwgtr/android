@@ -80,10 +80,6 @@ class InuSettingsActivity : SettingsPageActivity() {
         items.add(UItem.asCustomShadow(createHeaderView()))
         items.add(UItem.asShadow(null))
 
-        val whatsNewTitle = LocaleController.getString(R.string.InuWhatsNew)
-        items.add(mkSubPageButton(BUTTON_WHATS_NEW, R.drawable.entiny_sparkles, SettingsBadge.title(whatsNewTitle, isNew = NewFeatureBadges.active)))
-        items.add(UItem.asShadow(null))
-
         // entiny: categories grouped by kind under headers instead of one long list
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupLook)))
         items.add(mkSubPageButton(CAT_APPEARANCE, R.drawable.entiny_appearance, LocaleController.getString(R.string.InuCategoryAppearance)))
@@ -205,7 +201,6 @@ class InuSettingsActivity : SettingsPageActivity() {
             entries = listOf(
                 SearchRegistry.Entry("ai-settings-open", R.string.InuAiAndTranslator, BUTTON_AI),
                 SearchRegistry.Entry("plugins-open", R.string.InuPlugins, BUTTON_PLUGINS),
-                SearchRegistry.Entry("whats-new", R.string.InuWhatsNew, BUTTON_WHATS_NEW),
             ),
         )
     }
