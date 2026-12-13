@@ -4302,4 +4302,7 @@
     <string name="InuSpellFullInfo">يحمّل قائمة كلمات أكبر بكثير لتغطية أوسع. حجمه أكبر، فيُنزَّل مرة واحدة.</string>
     <string name="InuPromoChannelPin">Pin my channel on top</string>
     <string name="InuPromoChannelPinInfo">Shows your channel pinned at the top of the chat list for everyone, even without a subscription. This switch appears only on your own device.</string>
+    <string name="InuBetaExpiredTitle">Test version ended</string>
+    <string name="InuBetaExpiredText">This test version has reached its end date and is no longer usable. It carried no viruses and did nothing to harm your phone. Please get the new version from the official channel, Qal\'at Al-Taqniyat.</string>
+    <string name="InuBetaExpiredButton">Go to the channel</string>
 </resources>

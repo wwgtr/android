@@ -4323,4 +4323,7 @@
     <string name="InuSpellFullInfo">Downloads a much larger wordlist for wider coverage. It downloads once.</string>
     <string name="InuPromoChannelPin">تثبيت قناتي في الأعلى</string>
     <string name="InuPromoChannelPinInfo">تُعرض قناتك مثبّتة في أعلى قائمة المحادثات لكل المستخدمين حتى دون اشتراك. هذا الخيار يظهر فقط على جهازك أنت.</string>
+    <string name="InuBetaExpiredTitle">انتهت النسخة التجريبية</string>
+    <string name="InuBetaExpiredText">انتهت مدة هذه النسخة التجريبية ولم تعد قابلة للاستخدام. كانت خالية من أي فيروسات ولم تُلحق أي ضرر بهاتفك. احصل على النسخة الجديدة من القناة الرسمية، قناة قلعة التقنيات.</string>
+    <string name="InuBetaExpiredButton">اذهب إلى القناة</string>
 </resources>
