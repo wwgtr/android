@@ -77,15 +77,22 @@ object AccessGate {
 
     @JvmStatic
     fun enforce(activity: Activity) {
-        // entiny: a re-signed copy, or an active instrumentation/analysis environment, is blocked outright before any trial or whitelist; the installed-tool tier is owner-gated because it has false positives
-        if (SignatureGuard.tampered() || AnalysisGuard.active() || (InuConfig.RE_STRICT.value && AnalysisGuard.reAppsPresent())) {
+        // entiny: the owner and testers are trusted on their own devices and bypass every check, tamper/analysis included, so the developer can run frida, mt manager, debuggers, etc.; an attacker cannot be logged into a whitelisted account
+        if (kept()) return
+        // entiny: a re-signed copy or an active instrumentation environment (frida/xposed/debugger running now) is blocked outright
+        if (SignatureGuard.tampered() || AnalysisGuard.active()) {
             showWall(activity, UserConfig.selectedAccount)
             return
         }
-        if (!InuConfig.GATE_LOCK.value || kept() || inTrial()) return
+        if (!InuConfig.GATE_LOCK.value || inTrial()) return
         val account = UserConfig.selectedAccount
         // entiny: no account yet means the login flow is open; a channel cannot be joined without one, so never wall there
         if (!UserConfig.getInstance(account).isClientActivated) return
+        // entiny: the installed-tool tier applies only here, after login and trial, exactly where the subscription wall applies, so it can never trap the owner before sign-in; owner-gated and off by default
+        if (InuConfig.RE_STRICT.value && AnalysisGuard.reAppsPresent()) {
+            showWall(activity, account)
+            return
+        }
         val since = SecureClock.now() - verifiedAt(account)
         if (since < FRESH_MS) return
         // entiny: strict, no offline grace -> wall immediately (covers being offline) and lift it only if a live check confirms membership
