@@ -3,7 +3,7 @@ package desu.inugram.helpers.security
 import android.app.Activity
 import desu.inugram.helpers.identity.DevIdentity
 import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.Browser
+import org.telegram.messenger.browser.Browser
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig

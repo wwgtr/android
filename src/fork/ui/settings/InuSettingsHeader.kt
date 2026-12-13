@@ -66,11 +66,7 @@ class InuSettingsHeader(context: Context, private val showText: Boolean = true) 
         )
         addView(icon, LayoutHelper.createLinear(56, 56))
 
-        if (!showText) {
-            updateColors()
-            return
-        }
-
+        if (showText) {
         val texts = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -101,6 +97,7 @@ class InuSettingsHeader(context: Context, private val showText: Boolean = true) 
                 gravity = Gravity.CENTER_VERTICAL
             }
         )
+        }
         updateColors()
     }
 
