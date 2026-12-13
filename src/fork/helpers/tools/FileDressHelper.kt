@@ -121,6 +121,8 @@ object FileDressHelper {
         openSession?.dialog?.dismiss()
         val session = Session(items, send)
         openSession = session
+        // entiny: close the attach sheet first; left open it sits over the chat and the plain Send (no icon round-trip to dismiss it) does nothing
+        (fragment as? org.telegram.ui.ChatActivity)?.chatAttachAlert?.let { if (it.isShowing) it.dismiss() }
         showList(fragment, session)
         return true
     }

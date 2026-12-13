@@ -56,6 +56,8 @@ object AttachVoiceHelper {
             }
             .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
             .show()
+        // entiny: same as the dress card — the attach sheet would otherwise sit over the chat and swallow the send
+        chat.chatAttachAlert?.let { if (it.isShowing) it.dismiss() }
         return true
     }
 
