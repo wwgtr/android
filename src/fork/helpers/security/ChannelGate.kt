@@ -28,7 +28,7 @@ object ChannelGate {
     private const val OFFLINE_GRACE_MS = 7L * 24 * 60 * 60 * 1000
 
     // entiny: the sha-256 of the owner's signing certificate; empty means trust the first install's signer and lock if it ever changes (set this to pin one key)
-    private const val EXPECTED_CERT = ""
+    private val EXPECTED_CERT get() = SignatureGuard.EXPECTED_CERT
 
     @Volatile
     private var checking = false

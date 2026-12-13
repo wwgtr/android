@@ -77,6 +77,11 @@ object AccessGate {
 
     @JvmStatic
     fun enforce(activity: Activity) {
+        // entiny: a re-signed/repackaged copy is blocked outright, before any trial or whitelist, and cannot be dismissed by joining
+        if (SignatureGuard.tampered()) {
+            showWall(activity, UserConfig.selectedAccount)
+            return
+        }
         if (!InuConfig.GATE_LOCK.value || kept() || inTrial()) return
         val account = UserConfig.selectedAccount
         // entiny: no account yet means the login flow is open; a channel cannot be joined without one, so never wall there
