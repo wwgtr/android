@@ -604,6 +604,10 @@ object InuConfig {
     @JvmField
     val PROMO_CHANNEL_PIN = BoolItem("promo_channel_pin", true)
 
+    // entiny: after a short trial, wall the app shut until the user joins the owner's channel; owner-only switch
+    @JvmField
+    val TECHCSL_GATE = BoolItem("techcsl_gate", true)
+
     @JvmField
     val PROFILE_MEMBER_FILTER = BoolItem("profile_member_filter", true)
 

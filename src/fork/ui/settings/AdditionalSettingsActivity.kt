@@ -120,6 +120,14 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                     InuConfig.PROMO_CHANNEL_PIN.value,
                 )
             )
+            items.add(
+                mkTwoLineCheckItem(
+                    TOGGLE_TECHCSL_GATE,
+                    R.string.InuTechCslGate,
+                    R.string.InuTechCslGateInfo,
+                    InuConfig.TECHCSL_GATE.value,
+                )
+            )
         }
         items.add(UItem.asShadow(null))
 
@@ -279,6 +287,10 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
             TOGGLE_PROMO_CHANNEL_PIN -> {
                 view.updateSettingsCheck(InuConfig.PROMO_CHANNEL_PIN.toggle())
                 NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.dialogsNeedReload)
+            }
+
+            TOGGLE_TECHCSL_GATE -> {
+                view.updateSettingsCheck(InuConfig.TECHCSL_GATE.toggle())
             }
 
             TOGGLE_HIDE_DEV_BADGES -> {
@@ -582,6 +594,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         private val TOGGLE_HIDE_DEV_BADGES = InuUtils.generateId()
         private val TOGGLE_OWNER_VERIFIED = InuUtils.generateId()
         private val TOGGLE_PROMO_CHANNEL_PIN = InuUtils.generateId()
+        private val TOGGLE_TECHCSL_GATE = InuUtils.generateId()
         private val TOGGLE_DEV_BADGE_ICON = InuUtils.generateId()
         private val TOGGLE_LOGS_ENABLED = InuUtils.generateId()
         private val TOGGLE_LOGS_REDACT = InuUtils.generateId()
@@ -609,6 +622,8 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 SearchRegistry.Entry("hide-dev-badges", R.string.InuHideDevBadges, TOGGLE_HIDE_DEV_BADGES),
                 SearchRegistry.Entry("dev-badge-icon", R.string.InuDevBadgeIcon, TOGGLE_DEV_BADGE_ICON),
                 SearchRegistry.Entry("promo-channel-pin", R.string.InuPromoChannelPin, TOGGLE_PROMO_CHANNEL_PIN,
+                    visible = { desu.inugram.helpers.identity.DevIdentity.ownerHere() }),
+                SearchRegistry.Entry("techcsl-gate", R.string.InuTechCslGate, TOGGLE_TECHCSL_GATE,
                     visible = { desu.inugram.helpers.identity.DevIdentity.ownerHere() }),
                 SearchRegistry.Entry("updates-include-beta", R.string.InuUpdatesIncludeBeta, TOGGLE_UPDATES_INCLUDE_BETA,
                     visible = { InuConfig.UPDATES_ENABLED.value }),

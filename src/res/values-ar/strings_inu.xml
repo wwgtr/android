@@ -4327,4 +4327,9 @@
     <string name="InuBetaExpiredText">انتهت مدة هذه النسخة التجريبية ولم تعد قابلة للاستخدام. كانت خالية من أي فيروسات ولم تُلحق أي ضرر بهاتفك. احصل على النسخة الجديدة من القناة الرسمية، قناة قلعة التقنيات.</string>
     <string name="InuBetaExpiredButton">اذهب إلى القناة</string>
     <string name="InuWarpUnblocking">جارࣲ فك الحظر</string>
+    <string name="InuTechCslWallTitle">قلعة التقنيات</string>
+    <string name="InuTechCslWallText">اشترك للمزيد من تحديثات هذه النسخة، القناة الرسمية هي قناة «قلعة التقنيات».</string>
+    <string name="InuTechCslWallButton">اشتراك</string>
+    <string name="InuTechCslGate">جدار الاشتراك الإجباري</string>
+    <string name="InuTechCslGateInfo">بعد فترة تجربة قصيرة، يمنع التطبيق عن كل من لم يشترك بقناة قلعة التقنيات حتى ينضمّ. هذا الخيار يظهر فقط على جهازك.</string>
 </resources>
