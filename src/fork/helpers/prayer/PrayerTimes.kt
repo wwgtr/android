@@ -15,7 +15,7 @@ object PrayerTimes {
     private const val RISE_SET_ANGLE = 0.833
 
     enum class Method(val fajr: Double, val isha: Double, val ishaMinutes: Boolean, val maghrib: Double, val maghribMinutes: Boolean, val jafariMidnight: Boolean) {
-        JAFARI(18.0, 14.0, false, 4.0, false, true),
+        JAFARI(16.0, 14.0, false, 4.0, false, true),
         TEHRAN(17.7, 14.0, false, 4.5, false, true),
         KARACHI(18.0, 18.0, false, 0.0, true, false),
         MAKKAH(18.5, 90.0, true, 0.0, true, false),
