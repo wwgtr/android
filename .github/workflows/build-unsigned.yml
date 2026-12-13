@@ -6,9 +6,10 @@ on:
       abi:
         description: 'ABI to build'
         required: true
-        default: 'arm64-v8a'
+        default: 'universal'
         type: choice
         options:
+          - universal
           - arm64-v8a
           - armeabi-v7a
 
@@ -149,7 +150,7 @@ jobs:
           COMMIT_ID: ${{ github.sha }}
           INU_BUILD: 1
           INU_BUILD_TYPE: release
-          ABI_FILTERS: ${{ inputs.abi }}
+          ABI_FILTERS: ${{ inputs.abi == 'universal' && 'arm64-v8a,armeabi-v7a' || inputs.abi }}
           CCACHE_COMPILERCHECK: content
           CCACHE_SLOPPINESS: time_macros,file_macro,include_file_mtime,include_file_ctime,locale,system_headers
           CCACHE_BASEDIR: ${{ github.workspace }}/worktree-pluginless
