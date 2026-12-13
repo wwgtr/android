@@ -51,8 +51,10 @@ object DialogEntriesHelper {
         // #else
         val plugins = emptyList<Entry>()
         // #endif
-        if (linked.isEmpty() && plugins.isEmpty()) return emptyList()
-        val entries = ArrayList<Entry>(linked.size + plugins.size)
+        val promo = PromoChannelHelper.getDialogs(account, dialogsType, folderId, onlySelect)
+        if (linked.isEmpty() && plugins.isEmpty() && promo.isEmpty()) return emptyList()
+        val entries = ArrayList<Entry>(linked.size + plugins.size + promo.size)
+        entries.addAll(promo)
         entries.addAll(linked)
         entries.addAll(plugins)
         entries.sortWith(Order.byPosition)
@@ -71,6 +73,7 @@ object DialogEntriesHelper {
     internal fun resetSlot(account: Int) {
         val prefix = "$account:"
         requestedDialogs.removeAll { it.startsWith(prefix) }
+        PromoChannelHelper.resetSlot(account)
     }
 
     /** ui thread; once per dialog, reloads the list when it arrives */

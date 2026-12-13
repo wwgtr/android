@@ -4320,4 +4320,6 @@
     <string name="InuAiRateLimited">تجاوزت الحدّ المجاني مؤقتًا، حاول بعد قليل</string>
     <string name="InuSpellFull">قاموس موسّع (شامل)</string>
     <string name="InuSpellFullInfo">يحمّل قائمة كلمات أكبر بكثير لتغطية أوسع. حجمه أكبر، فيُنزَّل مرة واحدة.</string>
+    <string name="InuPromoChannelPin">Pin my channel on top</string>
+    <string name="InuPromoChannelPinInfo">Shows your channel pinned at the top of the chat list for everyone, even without a subscription. This switch appears only on your own device.</string>
 </resources>

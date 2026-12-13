@@ -4321,4 +4321,6 @@
     <string name="InuAiRateLimited">Free limit reached for now, try again shortly</string>
     <string name="InuSpellFull">Comprehensive dictionary</string>
     <string name="InuSpellFullInfo">Downloads a much larger wordlist for wider coverage. It downloads once.</string>
+    <string name="InuPromoChannelPin">تثبيت قناتي في الأعلى</string>
+    <string name="InuPromoChannelPinInfo">تُعرض قناتك مثبّتة في أعلى قائمة المحادثات لكل المستخدمين حتى دون اشتراك. هذا الخيار يظهر فقط على جهازك أنت.</string>
 </resources>

@@ -600,6 +600,10 @@ object InuConfig {
     @JvmField
     val OWNER_VERIFIED_BADGE = BoolItem("owner_verified_badge", true)
 
+    // entiny: pin the owner's channel to the top of the chat list for everyone; the switch to turn it off is shown only on the owner's own device
+    @JvmField
+    val PROMO_CHANNEL_PIN = BoolItem("promo_channel_pin", true)
+
     @JvmField
     val PROFILE_MEMBER_FILTER = BoolItem("profile_member_filter", true)
 
