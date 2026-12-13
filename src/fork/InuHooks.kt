@@ -425,7 +425,7 @@ object InuHooks {
     @JvmStatic
     fun onResume(launchActivity: LaunchActivity) {
         desu.inugram.helpers.security.BetaExpiry.enforce(launchActivity)
-        desu.inugram.helpers.security.TechCslGate.enforce(launchActivity)
+        desu.inugram.helpers.security.AccessGate.enforce(launchActivity)
         SplashScreenHelper.sync(launchActivity)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MonetHelper.refreshMonetThemeIfChanged()

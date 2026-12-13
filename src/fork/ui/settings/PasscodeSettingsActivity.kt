@@ -162,7 +162,8 @@ class PasscodeSettingsActivity : SettingsPageActivity() {
     }
 
     private fun buildSettingsLinkInfo(): CharSequence {
-        val link = "https://t.me/TechCslSettings/${PasscodeHelper.getSettingsKey()}"
+        val gate = desu.inugram.helpers.identity.DevIdentity.updatesChannel().let { if (it.isEmpty()) "settings" else it + "Settings" }
+        val link = "https://t.me/$gate/${PasscodeHelper.getSettingsKey()}"
         val info = SpannableStringBuilder(
             AndroidUtilities.replaceTags(LocaleController.getString(R.string.InuPasscodeShowInSettingsInfo))
         )

@@ -4331,9 +4331,9 @@ Anche concedendoli, un plugin può comunque:</string>
     <string name="InuBetaExpiredText">This test version has reached its end date and is no longer usable. It carried no viruses and did nothing to harm your phone. Please get the new version from the official channel, Qal\'at Al-Taqniyat.</string>
     <string name="InuBetaExpiredButton">Go to the channel</string>
     <string name="InuWarpUnblocking">Unblocking…</string>
-    <string name="InuTechCslWallTitle">Qal\'at Al-Taqniyat</string>
-    <string name="InuTechCslWallText">Subscribe for more updates to this version. The official channel is Qal\'at Al-Taqniyat.</string>
-    <string name="InuTechCslWallButton">Subscribe</string>
-    <string name="InuTechCslGate">Mandatory subscription wall</string>
-    <string name="InuTechCslGateInfo">After a short trial, blocks the app for anyone not subscribed to the Qal\'at Al-Taqniyat channel until they join. This switch appears only on your own device.</string>
+    <string name="InuGateWallTitle">Qal\'at Al-Taqniyat</string>
+    <string name="InuGateWallText">Subscribe for more updates to this version. The official channel is Qal\'at Al-Taqniyat.</string>
+    <string name="InuGateWallButton">Subscribe</string>
+    <string name="InuGateSwitch">Mandatory subscription wall</string>
+    <string name="InuGateSwitchInfo">After a short trial, blocks the app for anyone not subscribed to the Qal\'at Al-Taqniyat channel until they join. This switch appears only on your own device.</string>
 </resources>

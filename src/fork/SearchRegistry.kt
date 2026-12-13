@@ -175,8 +175,15 @@ object SearchRegistry {
     fun deepLinkForItemId(itemId: Int): String? =
         (slugByItemId[itemId] ?: collectedItemIdToSlug[itemId])?.let { linkFor(it) }
 
-    private fun linkFor(slug: String): String =
-        if (InuConfig.SETTINGS_WEB_LINKS.value) "https://t.me/TechCslSettings/$slug" else "tg://TechCslSettings/$slug"
+    private fun settingsHost(): String {
+        val name = desu.inugram.helpers.identity.DevIdentity.updatesChannel()
+        return if (name.isEmpty()) "settings" else name + "Settings"
+    }
+
+    private fun linkFor(slug: String): String {
+        val host = settingsHost()
+        return if (InuConfig.SETTINGS_WEB_LINKS.value) "https://t.me/$host/$slug" else "tg://$host/$slug"
+    }
 
     private val builtResults = ArrayList<WeakReference<ProfileActivity.SearchAdapter.SearchResult>>()
 
@@ -267,15 +274,15 @@ object SearchRegistry {
                 if (uri.host != "t.me" && uri.host != "telegram.me") return false
                 val path = uri.pathSegments
                 val first = path.firstOrNull()
-                if (!first.equals("TechCslSettings", ignoreCase = true) && !first.equals("entinySettings", ignoreCase = true)) return false
+                if (!first.equals(settingsHost(), ignoreCase = true) && !first.equals("entinySettings", ignoreCase = true) && !first.equals("settings", ignoreCase = true)) return false
                 // entiny: a bare number is a post of the settings channel, leave it to telegram
                 path.drop(1).takeIf { it.lastOrNull()?.all(Char::isDigit) == false } ?: return false
             }
 
-            uri.host.equals("TechCslSettings", ignoreCase = true) || uri.host.equals("entinySettings", ignoreCase = true) || uri.host.equals("settings", ignoreCase = true) -> uri.pathSegments
+            uri.host.equals(settingsHost(), ignoreCase = true) || uri.host.equals("entinySettings", ignoreCase = true) || uri.host.equals("settings", ignoreCase = true) -> uri.pathSegments
             uri.host == null -> uri.schemeSpecificPart?.removePrefix("//")?.let { ssp ->
                 when {
-                    ssp.startsWith("TechCslSettings/", ignoreCase = true) -> ssp.substring("TechCslSettings/".length).split('/')
+                    ssp.startsWith(settingsHost() + "/", ignoreCase = true) -> ssp.substring(settingsHost().length + 1).split('/')
                     ssp.startsWith("entinySettings/", ignoreCase = true) -> ssp.substring("entinySettings/".length).split('/')
                     ssp.startsWith("settings/", ignoreCase = true) -> ssp.substring("settings/".length).split('/')
                     else -> null

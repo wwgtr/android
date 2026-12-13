@@ -184,7 +184,8 @@ object PasscodeHelper {
 
             else -> return false
         }
-        if (!host.equals("TechCslSettings", ignoreCase = true) && !host.equals("entinySettings", ignoreCase = true) && !host.equals("inusettings", ignoreCase = true)) return false
+        val gate = desu.inugram.helpers.identity.DevIdentity.updatesChannel().let { if (it.isEmpty()) "settings" else it + "Settings" }
+        if (!host.equals(gate, ignoreCase = true) && !host.equals("entinySettings", ignoreCase = true) && !host.equals("inusettings", ignoreCase = true) && !host.equals("settings", ignoreCase = true)) return false
         if (key.isNullOrEmpty() || key != getSettingsKey()) return false
         activity.actionBarLayout.presentFragment(PasscodeSettingsActivity())
         return true

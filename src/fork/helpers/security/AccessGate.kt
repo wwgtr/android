@@ -26,7 +26,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 // entiny: after a short trial the build is walled shut until the user joins the owner's channel; the username comes from the native identity, the verified state is signed with a native-derived key, and the owner and a few testers are never walled
-object TechCslGate {
+object AccessGate {
     // entiny: the first days after install stay usable so a new user can try the build before the wall appears
     private const val TRIAL_MS = 3L * 24 * 60 * 60 * 1000
     // entiny: a confirmed member is not re-checked for this short window, only to avoid the wall flashing on quick relaunches; there is no offline grace beyond it, so without a live confirmation the wall stays shut
@@ -42,7 +42,7 @@ object TechCslGate {
     @Volatile private var checkingSince = 0L
     @Volatile private var wall: Dialog? = null
 
-    private val prefs get() = ApplicationLoader.applicationContext.getSharedPreferences("wwgtr_techcsl", Context.MODE_PRIVATE)
+    private val prefs get() = ApplicationLoader.applicationContext.getSharedPreferences("wwgtr_gate", Context.MODE_PRIVATE)
 
     private fun kept(): Boolean {
         val owner = DevIdentity.devId
@@ -90,7 +90,7 @@ object TechCslGate {
 
     @JvmStatic
     fun enforce(activity: Activity) {
-        if (!InuConfig.TECHCSL_GATE.value || kept() || inTrial()) return
+        if (!InuConfig.GATE_LOCK.value || kept() || inTrial()) return
         val account = UserConfig.selectedAccount
         // entiny: no account yet means the login flow is open; a channel cannot be joined without one, so never wall there
         if (!UserConfig.getInstance(account).isClientActivated) return
@@ -164,7 +164,7 @@ object TechCslGate {
             }
         }
         val title = TextView(context).apply {
-            text = LocaleController.getString(R.string.InuTechCslWallTitle)
+            text = LocaleController.getString(R.string.InuGateWallTitle)
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17f)
             setTypeface(AndroidUtilities.bold())
             gravity = Gravity.CENTER
@@ -172,7 +172,7 @@ object TechCslGate {
             setPadding(AndroidUtilities.dp(16f), AndroidUtilities.dp(19f), AndroidUtilities.dp(16f), AndroidUtilities.dp(4f))
         }
         val body = TextView(context).apply {
-            text = LocaleController.getString(R.string.InuTechCslWallText)
+            text = LocaleController.getString(R.string.InuGateWallText)
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f)
             gravity = Gravity.CENTER
             setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
@@ -183,7 +183,7 @@ object TechCslGate {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, AndroidUtilities.dp(0.5f)))
         }
         val button = TextView(context).apply {
-            text = LocaleController.getString(R.string.InuTechCslWallButton)
+            text = LocaleController.getString(R.string.InuGateWallButton)
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17f)
             setTypeface(AndroidUtilities.bold())
             gravity = Gravity.CENTER
