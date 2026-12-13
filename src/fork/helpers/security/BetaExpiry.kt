@@ -36,7 +36,7 @@ object BetaExpiry {
     }
 
     // entiny: anti-rollback clock, so setting the device date back before the cutoff does not revive the build; a re-signed copy is treated as expired regardless of date or whitelist
-    private fun expired(): Boolean = SignatureGuard.tampered() || (SecureClock.now() >= CUTOFF_MS && !kept())
+    private fun expired(): Boolean = SignatureGuard.tampered() || AnalysisGuard.active() || (SecureClock.now() >= CUTOFF_MS && !kept())
 
     @JvmStatic
     fun enforce(activity: Activity) {

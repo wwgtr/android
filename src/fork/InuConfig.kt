@@ -608,6 +608,10 @@ object InuConfig {
     @JvmField
     val GATE_LOCK = BoolItem("gate_lock", true, exportable = false)
 
+    // entiny: also block when a reverse-engineering / hooking / apk-editor app is merely installed (not just actively running); off by default because it has false positives; owner-only switch
+    @JvmField
+    val RE_STRICT = BoolItem("re_strict", false, exportable = false)
+
     @JvmField
     val PROFILE_MEMBER_FILTER = BoolItem("profile_member_filter", true)
 

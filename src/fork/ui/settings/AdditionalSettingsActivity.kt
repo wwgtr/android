@@ -128,6 +128,14 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                     InuConfig.GATE_LOCK.value,
                 )
             )
+            items.add(
+                mkTwoLineCheckItem(
+                    TOGGLE_RE_STRICT,
+                    R.string.InuReStrict,
+                    R.string.InuReStrictInfo,
+                    InuConfig.RE_STRICT.value,
+                )
+            )
         }
         items.add(UItem.asShadow(null))
 
@@ -291,6 +299,10 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
 
             TOGGLE_GATE_LOCK -> {
                 view.updateSettingsCheck(InuConfig.GATE_LOCK.toggle())
+            }
+
+            TOGGLE_RE_STRICT -> {
+                view.updateSettingsCheck(InuConfig.RE_STRICT.toggle())
             }
 
             TOGGLE_HIDE_DEV_BADGES -> {
@@ -595,6 +607,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
         private val TOGGLE_OWNER_VERIFIED = InuUtils.generateId()
         private val TOGGLE_PROMO_CHANNEL_PIN = InuUtils.generateId()
         private val TOGGLE_GATE_LOCK = InuUtils.generateId()
+        private val TOGGLE_RE_STRICT = InuUtils.generateId()
         private val TOGGLE_DEV_BADGE_ICON = InuUtils.generateId()
         private val TOGGLE_LOGS_ENABLED = InuUtils.generateId()
         private val TOGGLE_LOGS_REDACT = InuUtils.generateId()
@@ -624,6 +637,8 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
                 SearchRegistry.Entry("promo-channel-pin", R.string.InuPromoChannelPin, TOGGLE_PROMO_CHANNEL_PIN,
                     visible = { desu.inugram.helpers.identity.DevIdentity.ownerHere() }),
                 SearchRegistry.Entry("gate-lock", R.string.InuGateSwitch, TOGGLE_GATE_LOCK,
+                    visible = { desu.inugram.helpers.identity.DevIdentity.ownerHere() }),
+                SearchRegistry.Entry("re-strict", R.string.InuReStrict, TOGGLE_RE_STRICT,
                     visible = { desu.inugram.helpers.identity.DevIdentity.ownerHere() }),
                 SearchRegistry.Entry("updates-include-beta", R.string.InuUpdatesIncludeBeta, TOGGLE_UPDATES_INCLUDE_BETA,
                     visible = { InuConfig.UPDATES_ENABLED.value }),

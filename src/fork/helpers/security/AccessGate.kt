@@ -77,8 +77,8 @@ object AccessGate {
 
     @JvmStatic
     fun enforce(activity: Activity) {
-        // entiny: a re-signed/repackaged copy is blocked outright, before any trial or whitelist, and cannot be dismissed by joining
-        if (SignatureGuard.tampered()) {
+        // entiny: a re-signed copy, or an active instrumentation/analysis environment, is blocked outright before any trial or whitelist; the installed-tool tier is owner-gated because it has false positives
+        if (SignatureGuard.tampered() || AnalysisGuard.active() || (InuConfig.RE_STRICT.value && AnalysisGuard.reAppsPresent())) {
             showWall(activity, UserConfig.selectedAccount)
             return
         }
