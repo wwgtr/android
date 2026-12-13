@@ -2202,6 +2202,7 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     val ARABIC_SPELL_SYSTEM = BoolItem("arabic_spell_system", true)
     val ARABIC_SPELL_AUTOFIX = BoolItem("arabic_spell_autofix", false)
     val ARABIC_SPELL_DICT = BoolItem("arabic_spell_dict", false)
+    val ARABIC_SPELL_FULL = BoolItem("arabic_spell_full", false)
     val ARABIC_SPELL_TYPING = BoolItem("arabic_spell_typing", false)
 
     @JvmField

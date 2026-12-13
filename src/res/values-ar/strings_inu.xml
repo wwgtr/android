@@ -4319,4 +4319,6 @@
     <string name="InuAiError">Could not reach the AI</string>
     <string name="InuAiEmpty">No response returned</string>
     <string name="InuAiRateLimited">Free limit reached for now, try again shortly</string>
+    <string name="InuSpellFull">Comprehensive dictionary</string>
+    <string name="InuSpellFullInfo">Downloads a much larger wordlist for wider coverage. It downloads once.</string>
 </resources>

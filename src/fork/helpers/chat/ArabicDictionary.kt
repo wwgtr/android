@@ -11,18 +11,32 @@ import java.net.URL
 
 // entiny: an open 50k arabic word list (FrequencyWords by Hermit Dave, CC BY-SA 4.0) downloaded once into app storage instead of shipped in the apk, so the app size does not change
 object ArabicDictionary {
-    private const val SOURCE = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/ar/ar_50k.txt"
+    private const val SOURCE_50K = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/ar/ar_50k.txt"
+    private const val SOURCE_FULL = "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/ar/ar_full.txt"
     private const val FILE_NAME = "inu_ar_words.txt"
-    private const val MAX_BYTES = 4 * 1024 * 1024
     private const val MIN_WORDS = 10000
+    // entiny: the full list is far larger, so it needs a wider cap; the 50k list stays small
+    private fun comprehensive(): Boolean = desu.inugram.InuConfig.ARABIC_SPELL_FULL.value
+    private fun source(): String = if (comprehensive()) SOURCE_FULL else SOURCE_50K
+    private fun maxBytes(): Int = if (comprehensive()) 28 * 1024 * 1024 else 4 * 1024 * 1024
     private const val LETTERS = "ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي"
+
+    // entiny: arabic keyboard neighbours, so a slip to an adjacent key ranks above a random one-letter change
+    private val ADJ: Map<Char, String> = mapOf(
+        'ض' to "صش", 'ص' to "ضثس", 'ث' to "صقي", 'ق' to "ثفب", 'ف' to "قغل", 'غ' to "فعا", 'ع' to "غهت", 'ه' to "عخن", 'خ' to "هحم", 'ح' to "خجك", 'ج' to "حدط", 'د' to "جذ", 'ذ' to "د",
+        'ش' to "ضس", 'س' to "شصي", 'ي' to "سثب", 'ب' to "يقل", 'ل' to "بفا", 'ا' to "لغت", 'ت' to "اعن", 'ن' to "تهم", 'م' to "نخك", 'ك' to "محط", 'ط' to "كج",
+        'ر' to "ىة", 'ز' to "وظ", 'ظ' to "ز", 'و' to "ةز", 'ة' to "رو", 'ى' to "ر",
+        'أ' to "إآؤئء", 'إ' to "أآؤئء", 'آ' to "أإؤئء", 'ؤ' to "ئءأإ", 'ئ' to "ؤءأإ", 'ء' to "ؤئأإ",
+    )
+
+    private fun adjacent(a: Char, b: Char): Boolean = ADJ[a]?.contains(b) == true
 
     private val ARABIC_WORD = Regex("^[ء-غف-يٱ-ۓ]{2,24}$")
     private val WORD = Regex("[ء-غف-يٱ-ۓـً-ْٰ]+")
     private val DIACRITICS = Regex("[ً-ْٰ]")
 
-    private val PREFIXES = listOf("وبال", "وال", "بال", "فال", "كال", "لل", "ال", "و", "ف", "ب", "ل", "ك", "س")
-    private val SUFFIXES = listOf("هما", "كما", "هم", "هن", "كم", "كن", "نا", "ها", "ات", "ون", "ين", "ان", "ه", "ك", "ي", "ة", "ت", "ا")
+    private val PREFIXES = listOf("فبال", "كبال", "وبال", "وال", "بال", "فال", "كال", "ولل", "فلل", "لل", "ال", "است", "سي", "ست", "سن", "لي", "لن", "لت", "و", "ف", "ب", "ل", "ك", "س")
+    private val SUFFIXES = listOf("تمونها", "هما", "كما", "تها", "تهم", "تكم", "تنا", "هم", "هن", "كم", "كن", "نا", "ها", "ات", "ون", "ين", "ان", "تم", "تن", "تين", "تان", "وا", "ية", "ته", "تك", "تي", "ه", "ك", "ي", "ة", "ت", "ا")
     private val CORE_PREFIXES = listOf("وال", "بال", "ال", "و", "ف", "ب", "ل")
 
     private const val RATIO = 15
@@ -70,7 +84,7 @@ object ArabicDictionary {
             var ok = false
             var conn: HttpURLConnection? = null
             try {
-                conn = (URL(SOURCE).openConnection() as HttpURLConnection).apply {
+                conn = (URL(source()).openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
                     readTimeout = 30000
                     instanceFollowRedirects = true
@@ -110,7 +124,7 @@ object ArabicDictionary {
             val n = input.read(buffer)
             if (n < 0) break
             total += n
-            if (total > MAX_BYTES) throw IllegalStateException("dictionary too large")
+            if (total > maxBytes()) throw IllegalStateException("dictionary too large")
             out.write(buffer, 0, n)
         }
         return out.toByteArray()
@@ -210,27 +224,41 @@ object ArabicDictionary {
         return false
     }
 
-    // entiny: every spelling one letter away (drop, swap, replace, insert), kept only if it is a real word, most common first
+    // entiny: every spelling one letter away (drop, swap, replace, insert), kept only if it is a real word; an adjacent-key slip is weighted above a random change, then by frequency
     private fun near(m: HashMap<String, Int>, word: String, limit: Int): List<String> {
         val seen = HashSet<String>()
-        val scored = ArrayList<Pair<String, Int>>()
-        fun consider(c: String) {
-            if (c.length >= 2 && c != word && seen.add(c)) m[c]?.let { scored.add(c to it) }
+        val scored = ArrayList<Pair<String, Long>>()
+        fun consider(c: String, boost: Int) {
+            if (c.length >= 2 && c != word && seen.add(c)) m[c]?.let { scored.add(c to it.toLong() * boost) }
         }
         for (i in word.indices) {
-            consider(word.removeRange(i, i + 1))
+            consider(word.removeRange(i, i + 1), 2)
             if (i + 1 < word.length) {
                 val a = word.toCharArray()
                 val t = a[i]; a[i] = a[i + 1]; a[i + 1] = t
-                consider(String(a))
+                consider(String(a), 3)
             }
             for (ch in LETTERS) {
-                consider(word.substring(0, i) + ch + word.substring(i + 1))
-                consider(word.substring(0, i) + ch + word.substring(i))
+                val boost = if (adjacent(word[i], ch)) 6 else 1
+                consider(word.substring(0, i) + ch + word.substring(i + 1), boost)
+                consider(word.substring(0, i) + ch + word.substring(i), 1)
             }
         }
-        for (ch in LETTERS) consider(word + ch)
+        for (ch in LETTERS) consider(word + ch, 2)
         return scored.sortedByDescending { it.second }.take(limit).map { it.first }
+    }
+
+    // entiny: two mistakes away, tried only when nothing is one away; bounded by removing one letter then searching one away, so double typos (اطفائيه، مستشفيات misspelt twice) still resolve
+    private fun near2(m: HashMap<String, Int>, word: String): List<String> {
+        if (word.length !in 4..14) return emptyList()
+        val best = HashMap<String, Long>()
+        for (i in word.indices) {
+            for (c in near(m, word.removeRange(i, i + 1), 6)) {
+                val f = (m[c] ?: 0).toLong()
+                if (f > (best[c] ?: 0)) best[c] = f
+            }
+        }
+        return best.entries.sortedByDescending { it.value }.take(4).map { it.key }
     }
 
     private fun suggest(m: HashMap<String, Int>, word: String): List<String> {
@@ -241,7 +269,7 @@ object ArabicDictionary {
             val core = near(m, word.substring(p.length), 4)
             if (core.isNotEmpty()) return core.map { p + it }
         }
-        return emptyList()
+        return near2(m, word)
     }
 
     // entiny: only words the offline rules left alone; an unknown word with nothing close (names, slang) stays unmarked rather than nagging

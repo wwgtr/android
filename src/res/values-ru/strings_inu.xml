@@ -4318,4 +4318,6 @@
     <string name="InuAiError">تعذّر الاتصال بالذكاء الاصطناعي</string>
     <string name="InuAiEmpty">لم يرجع أي رد</string>
     <string name="InuAiRateLimited">تجاوزت الحدّ المجاني مؤقتًا، حاول بعد قليل</string>
+    <string name="InuSpellFull">قاموس موسّع (شامل)</string>
+    <string name="InuSpellFullInfo">يحمّل قائمة كلمات أكبر بكثير لتغطية أوسع. حجمه أكبر، فيُنزَّل مرة واحدة.</string>
 </resources>

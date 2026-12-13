@@ -218,6 +218,21 @@ object Schemas {
                     }
                 }
             })
+            toggle(
+                InuConfig.ARABIC_SPELL_FULL, R.string.InuSpellFull, R.string.InuSpellFullInfo,
+                visible = { InuConfig.ARABIC_SPELL_DICT.value },
+                onChange = { page, _ ->
+                    val ctx = ApplicationLoader.applicationContext
+                    android.widget.Toast.makeText(ctx, LocaleController.getString(R.string.InuSpellDictDownloading), android.widget.Toast.LENGTH_SHORT).show()
+                    ArabicDictionary.download { ok ->
+                        if (!ok) {
+                            InuConfig.ARABIC_SPELL_FULL.value = !InuConfig.ARABIC_SPELL_FULL.value
+                            page.refresh()
+                        }
+                        android.widget.Toast.makeText(ctx, LocaleController.getString(if (ok) R.string.InuSpellDictReady else R.string.InuSpellDictFailed), android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
             toggle(InuConfig.HARAKAT_COLORS, R.string.InuHarakatColors, R.string.InuHarakatColorsInfo, onChange = { page, _ ->
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface)
                 page.refresh()
