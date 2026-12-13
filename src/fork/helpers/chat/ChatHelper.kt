@@ -210,6 +210,7 @@ object ChatHelper {
     const val OPTION_BURN = 561
     const val OPTION_MEMBER_RIGHTS = 562
     const val OPTION_COPY_PRIVATE_LINK = 563
+    const val OPTION_AI = 564
 
 
     private fun getForwardsCount(msg: MessageObject?): Int {
@@ -930,6 +931,13 @@ object ChatHelper {
             icons.add(R.drawable.msg_link)
         }
 
+        // entiny: ai actions on any message with text (needs the user's gemini key)
+        if (InuConfig.AI_ENABLED.value && !selectedObject.messageOwner?.message.isNullOrBlank()) {
+            items.add(LocaleController.getString(R.string.InuAi))
+            options.add(OPTION_AI)
+            icons.add(R.drawable.msg_bot)
+        }
+
         items.add(LocaleController.getString(R.string.InuMessageDetails))
         options.add(OPTION_DETAILS)
         icons.add(R.drawable.msg_info)
@@ -1596,6 +1604,8 @@ object ChatHelper {
                 AndroidUtilities.addToClipboard("tg://openmessage?user_id=$userId&message_id=${selectedObject.id}")
                 BulletinFactory.of(activity).createCopyLinkBulletin().show()
             }
+
+            OPTION_AI -> desu.inugram.helpers.ai.AiActionsHelper.show(activity, selectedObject.messageOwner?.message)
 
             OPTION_MARK_VIEWED -> SelfDestructHelper.markViewed(selectedObject)
 

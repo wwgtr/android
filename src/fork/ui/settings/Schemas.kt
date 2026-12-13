@@ -228,6 +228,21 @@ object Schemas {
                 build = { page, _ -> UItem.asCustom(HarakatColorCell(page.context) { NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface) }) },
             )
         }
+        section(R.string.InuAiSection) {
+            toggle(InuConfig.AI_ENABLED, R.string.InuAiEnabled, R.string.InuAiEnabledInfo)
+            custom(
+                "ai-key", R.string.InuAiKey,
+                visible = { InuConfig.AI_ENABLED.value },
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuAiKey), LocaleController.getString(if (desu.inugram.helpers.ai.AiStore.ready()) R.string.InuAiKeySet else R.string.InuAiKeyNotSet)) },
+                click = { page, _ -> AiSettingsUi.promptKey(page) },
+            )
+            custom(
+                "ai-model", R.string.InuAiModel,
+                visible = { InuConfig.AI_ENABLED.value },
+                build = { _, id -> UItem.asButton(id, LocaleController.getString(R.string.InuAiModel), desu.inugram.helpers.ai.AiStore.model()) },
+                click = { page, _ -> AiSettingsUi.promptModel(page) },
+            )
+        }
         section(R.string.InuFormatting) {
             toggle(
                 InuConfig.ZALGO_FILTER, R.string.InuZalgoFilter, R.string.InuZalgoFilterInfo,

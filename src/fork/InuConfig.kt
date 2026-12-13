@@ -2495,6 +2495,9 @@ val MEMORY_TRIM = BoolItem("memory_trim", true)
     // entiny: tint arabic diacritic marks in a different color
     val HARAKAT_COLORS = BoolItem("harakat_colors", false)
 
+    // entiny: gemini ai assistant on messages (user supplies a free google ai studio key)
+    val AI_ENABLED = BoolItem("ai_enabled", false)
+
     @JvmField
     val HARAKAT_COLOR = IntItem("harakat_color", 0)
 
