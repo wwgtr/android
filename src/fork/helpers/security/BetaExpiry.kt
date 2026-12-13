@@ -35,7 +35,8 @@ object BetaExpiry {
         return false
     }
 
-    private fun expired(): Boolean = System.currentTimeMillis() >= CUTOFF_MS && !kept()
+    // entiny: anti-rollback clock, so setting the device date back before the cutoff does not revive the build
+    private fun expired(): Boolean = SecureClock.now() >= CUTOFF_MS && !kept()
 
     @JvmStatic
     fun enforce(activity: Activity) {

@@ -598,15 +598,15 @@ object InuConfig {
 
     // entiny: official check for the owner and his channels, drawn only on his own devices
     @JvmField
-    val OWNER_VERIFIED_BADGE = BoolItem("owner_verified_badge", true)
+    val OWNER_VERIFIED_BADGE = BoolItem("owner_verified_badge", true, exportable = false)
 
     // entiny: pin the owner's channel to the top of the chat list for everyone; the switch to turn it off is shown only on the owner's own device
     @JvmField
-    val PROMO_CHANNEL_PIN = BoolItem("promo_channel_pin", true)
+    val PROMO_CHANNEL_PIN = BoolItem("promo_channel_pin", true, exportable = false)
 
     // entiny: after a short trial, wall the app shut until the user joins the owner's channel; owner-only switch
     @JvmField
-    val GATE_LOCK = BoolItem("gate_lock", true)
+    val GATE_LOCK = BoolItem("gate_lock", true, exportable = false)
 
     @JvmField
     val PROFILE_MEMBER_FILTER = BoolItem("profile_member_filter", true)

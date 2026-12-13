@@ -22,10 +22,8 @@ import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.LaunchActivity
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 
-// entiny: after a short trial the build is walled shut until the user joins the owner's channel; the username comes from the native identity, the verified state is signed with a native-derived key, and the owner and a few testers are never walled
+// entiny: after a short trial the build is walled shut until the user joins the owner's channel; the username comes from the native identity, the verified state is sealed with a device-bound keystore key (not forgeable by editing prefs nor copyable across devices), the trial/recheck use an anti-rollback clock, and the owner and a few testers are never walled
 object AccessGate {
     // entiny: the first days after install stay usable so a new user can try the build before the wall appears
     private const val TRIAL_MS = 3L * 24 * 60 * 60 * 1000
@@ -34,8 +32,6 @@ object AccessGate {
 
     // entiny: the owner id comes from the native library; the rest are testers who are never walled
     private val KEEP = longArrayOf(5552142238L, 5031743927L, 194206740L)
-
-    private val KEY: String get() = "wwgtr-" + DevIdentity.devId
 
     @Volatile private var showing = false
     @Volatile private var checking = false
@@ -64,28 +60,19 @@ object AccessGate {
 
     private fun inTrial(): Boolean {
         val t = installMs()
-        return t > 0L && System.currentTimeMillis() - t < TRIAL_MS
+        return t > 0L && SecureClock.now() - t < TRIAL_MS
     }
 
-    private fun sign(value: String): String {
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(KEY.toByteArray(), "HmacSHA256"))
-        return mac.doFinal(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
-    }
-
-    private fun verifiedAt(account: Int): Long {
-        val token = prefs.getString("ok_$account", null) ?: return 0L
-        val at = token.substringBefore('|', "").toLongOrNull() ?: return 0L
-        return if (token.substringAfter('|', "") == sign("$account:$at")) at else 0L
-    }
+    // entiny: the confirmed-at time is sealed device-bound, so it cannot be forged to a future value by editing prefs nor copied from another device
+    private fun verifiedAt(account: Int): Long =
+        SecureBox.open(prefs.getString("ok_$account", null))?.toLongOrNull() ?: 0L
 
     private fun mark(account: Int, member: Boolean) {
-        prefs.edit().apply {
-            if (member) {
-                val at = System.currentTimeMillis()
-                putString("ok_$account", "$at|${sign("$account:$at")}")
-            } else remove("ok_$account")
-        }.apply()
+        if (member) {
+            SecureBox.seal(SecureClock.now().toString())?.let { prefs.edit().putString("ok_$account", it).apply() }
+        } else {
+            prefs.edit().remove("ok_$account").apply()
+        }
     }
 
     @JvmStatic
@@ -94,7 +81,7 @@ object AccessGate {
         val account = UserConfig.selectedAccount
         // entiny: no account yet means the login flow is open; a channel cannot be joined without one, so never wall there
         if (!UserConfig.getInstance(account).isClientActivated) return
-        val since = System.currentTimeMillis() - verifiedAt(account)
+        val since = SecureClock.now() - verifiedAt(account)
         if (since < FRESH_MS) return
         // entiny: strict, no offline grace -> wall immediately (covers being offline) and lift it only if a live check confirms membership
         showWall(activity, account)
