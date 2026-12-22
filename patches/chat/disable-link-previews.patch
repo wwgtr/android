@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 97bee8dfea..b527aaa2b6 100644
+index 2f4dfd56a1..f53ca33f3a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -3650,7 +3650,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -3649,7 +3649,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
          if (message != null) {
              req.message = message;
              req.flags |= 2048;
@@ -11,7 +11,7 @@ index 97bee8dfea..b527aaa2b6 100644
          }
          if (messageObject.messageOwner != null && (messageObject.messageOwner.flags & 1073741824) != 0) {
              req.quick_reply_shortcut_id = messageObject.messageOwner.quick_reply_shortcut_id;
-@@ -4540,6 +4540,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -4539,6 +4539,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
          PollSendParams pollSendParams = sendMessageParams.pollSendParams;
          TL_iv.RichMessage richMessage = sendMessageParams.richMessage;
  
@@ -25,10 +25,10 @@ index 97bee8dfea..b527aaa2b6 100644
              peer = -sendMessageChatArguments.welcomeMessageChatId;
              user = null;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 6e3451f725..fa9b20bea0 100644
+index 6181747b14..8a3a93c6b1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -15164,6 +15164,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -15162,6 +15162,9 @@ public class ChatActivity extends BaseFragment implements
      }
  
      public void searchLinks(final CharSequence charSequence, final boolean force, final boolean inu_force) {

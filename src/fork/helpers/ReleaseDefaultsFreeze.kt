@@ -3,8 +3,8 @@ package desu.inugram.helpers
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.core.content.ContextCompat
 import desu.inugram.InuConfig
-import desu.inugram.helpers.archive.ArchiveMediaHelper
 import java.io.File
 
 object ReleaseDefaultsFreeze {
@@ -70,9 +70,6 @@ object ReleaseDefaultsFreeze {
                 }
             }
             // entiny: fresh install still writes the marker so launch 2 ignores center_title_dialogs written on launch 1
-            if (!existing && InuConfig.ARCHIVE_MEDIA_QUOTA_GB.key !in snapshot && !ArchiveMediaHelper.hasSavedArchive(context)) {
-                editor.putInt(InuConfig.ARCHIVE_MEDIA_QUOTA_GB.key, 5)
-            }
             editor.putBoolean(markerKey, true)
             if (!editor.commit()) {
                 Log.w(TAG, "commit failed, retrying on next start")
@@ -83,7 +80,7 @@ object ReleaseDefaultsFreeze {
     }
 
     private fun hasAuxiliaryForkPrefs(context: Context): Boolean {
-        val dir = context.dataDir?.let { File(it, "shared_prefs") } ?: return false
+        val dir = File(ContextCompat.getDataDir(context) ?: return false, "shared_prefs")
         return FORK_PREFS_FILES.any { File(dir, it).exists() }
     }
 }

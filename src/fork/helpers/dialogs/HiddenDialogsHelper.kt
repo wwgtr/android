@@ -7,6 +7,7 @@ import desu.inugram.helpers.InuDatabaseHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.MessagesStorage
+import org.telegram.messenger.NotificationCenter
 import org.telegram.tgnet.TLRPC
 
 // entiny: dialogs the server refuses to delete (deleted accounts) stay hidden locally so they do not return on restart
@@ -44,10 +45,7 @@ object HiddenDialogsHelper {
                 cache.put(account, HashSet(loaded))
                 loadedGenerations.put(account, generation)
             }
-            if (loaded.isNotEmpty()) AndroidUtilities.runOnUIThread {
-                if (!InuHooks.isCurrentSlot(account, generation)) return@runOnUIThread
-                MessagesController.getInstance(account)?.sortDialogs(null)
-            }
+            if (loaded.isNotEmpty()) refresh(account, generation)
         }
     }
 
@@ -65,33 +63,29 @@ object HiddenDialogsHelper {
             if (!InuHooks.isCurrentSlot(account, generation)) return@postRunnable
             storage.database?.let { InuDatabaseHelper.saveHiddenDialog(it, dialogId) }
         }
-        AndroidUtilities.runOnUIThread {
-            if (InuHooks.isCurrentSlot(account, generation)) MessagesController.getInstance(account)?.sortDialogs(null)
-        }
+        refresh(account, generation)
+    }
+
+    private fun refresh(account: Int, generation: Long) = AndroidUtilities.runOnUIThread {
+        if (!InuHooks.isCurrentSlot(account, generation)) return@runOnUIThread
+        MessagesController.getInstance(account).sortDialogs(null)
+        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload)
     }
 
     @JvmStatic
-    fun unhide(account: Int, dialogId: Long) {
+    fun unhide(account: Int, dialogId: Long): Boolean {
         // entiny: a manual hide is the user's decision and a new message must not undo it
-        if (ManualHideHelper.isHidden(account, dialogId)) return
+        if (ManualHideHelper.isHidden(account, dialogId)) return false
         val generation = InuHooks.slotGeneration(account)
-        if (!InuHooks.isSlotReady(account)) return
-        val storage = MessagesStorage.getInstance(account) ?: return
-        var removed = false
-        var loaded = true
         synchronized(cache) {
-            if (!InuHooks.isCurrentSlot(account, generation)) return
-            val set = cache.get(account)
-            if (set == null) loaded = false else removed = set.remove(dialogId)
+            if (!InuHooks.isCurrentSlot(account, generation) || !isLoaded(account, generation) || cache.get(account)?.remove(dialogId) != true) return false
         }
-        if (loaded && !removed) return
+        val storage = MessagesStorage.getInstance(account)
         storage.storageQueue.postRunnable {
             if (!InuHooks.isCurrentSlot(account, generation)) return@postRunnable
             storage.database?.let { InuDatabaseHelper.removeHiddenDialog(it, dialogId) }
         }
-        if (removed) AndroidUtilities.runOnUIThread {
-            if (InuHooks.isCurrentSlot(account, generation)) MessagesController.getInstance(account)?.sortDialogs(null)
-        }
+        return true
     }
 
     @JvmStatic

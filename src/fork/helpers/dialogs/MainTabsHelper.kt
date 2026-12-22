@@ -1,19 +1,28 @@
 package desu.inugram.helpers.dialogs
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.Drawable
-import android.os.SystemClock
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import desu.inugram.InuConfig
+import desu.inugram.helpers.chat.ChatHelper
+import desu.inugram.helpers.icons.ScaledIconDrawable
+import desu.inugram.helpers.menu.MainTabsMenuConfig
+import desu.inugram.helpers.security.PasscodeHelper
+import desu.inugram.helpers.theme.M3MainTabsHelper
+import desu.inugram.helpers.theme.MainTabsV2Helper
 import org.telegram.messenger.AndroidUtilities.dp
+import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.MessagesStorage
-import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.BaseFragment
@@ -21,21 +30,16 @@ import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.Bulletin
 import org.telegram.ui.Components.ItemOptions
+import org.telegram.ui.Components.glass.GlassTabView
 import org.telegram.ui.DialogsActivity
 import org.telegram.ui.LaunchActivity
 import org.telegram.ui.MainTabsActivity
 import org.telegram.ui.MainTabsLayout
-import org.telegram.ui.Components.glass.GlassTabView
-import desu.inugram.helpers.icons.ScaledIconDrawable
-import desu.inugram.helpers.chat.ChatHelper
-import desu.inugram.helpers.menu.MainTabsMenuConfig
-import desu.inugram.helpers.security.PasscodeHelper
-import desu.inugram.helpers.theme.M3MainTabsHelper
-import desu.inugram.helpers.theme.MainTabsV2Helper
+import java.util.WeakHashMap
+import kotlin.math.roundToInt
 // #if PLUGINS
 import desu.inugram.ui.settings.PluginsActivity
 // #endif
-
 
 object MainTabsHelper {
     const val MAIN_TABS_MARGIN_COMPACT: Int = 4
@@ -48,6 +52,7 @@ object MainTabsHelper {
     private const val TABS_INNER_PADDING: Int = 4
     private const val TABS_INNER_PADDING_IOS: Int = 6
     private const val TABS_SIDE_PADDING_EXTRA_IOS: Int = 8
+    private const val MENU_ICON_SIZE_DP = 28
 
     @JvmStatic
     val isV2: Boolean
@@ -100,13 +105,14 @@ object MainTabsHelper {
 
     @JvmStatic
     val showTitles: Boolean
-        get() = !isCompact && InuConfig.BOTTOM_TABS_SHOW_TITLES.value
+        get() = !isCompact
 
     // entiny: snapshot order for process lifetime so mid-session toggle preview does not desync ViewPager and crash
     fun configuredOrder(): List<MainTabsMenuConfig.Item> =
         InuConfig.BOTTOM_TABS_ORDER.value.filter { it.item.isFeatureOn && (it.enabled || it.item == MainTabsMenuConfig.Item.CHATS) }.map { it.item }.distinct()
 
     private val cachedEnabledOrder: List<MainTabsMenuConfig.Item> by lazy { configuredOrder() }
+    private val pagerOrder by lazy { cachedEnabledOrder.filterNot { it.isShortcut } }
 
     @JvmStatic
     fun enabledOrder(): List<MainTabsMenuConfig.Item> = cachedEnabledOrder
@@ -132,6 +138,29 @@ object MainTabsHelper {
     }
 
     @JvmStatic
+    fun canShowAddCallsTab(newsFeedAllowed: Boolean): Boolean =
+        !isHidden && !isEnabled(MainTabsMenuConfig.Item.CALLS.index) && !newsFeedAllowed
+
+    @JvmStatic
+    fun setCallsTabVisible(visible: Boolean): Boolean {
+        val index = MainTabsMenuConfig.Item.CALLS.index
+        if (visible == isEnabled(index)) return false
+        setEnabled(index, visible)
+        return true
+    }
+
+    @JvmStatic
+    fun hideTopSearchSpace(searchVisibleFactor: Float): Boolean =
+        InuConfig.BOTTOM_TABS_HIDE_TOP_SEARCH.value && searchVisibleFactor <= 0.01f
+
+    @JvmStatic
+    fun hideTopSearchField(): Boolean = InuConfig.BOTTOM_TABS_HIDE_TOP_SEARCH.value
+
+    @JvmStatic
+    fun hideTopSearchItem(hasMainTabs: Boolean): Boolean =
+        hasMainTabs && hasSearchTab() && InuConfig.BOTTOM_TABS_HIDE_TOP_SEARCH.value
+
+    @JvmStatic
     fun startPosition(): Int {
         val pos = indexToPosition(InuConfig.START_TAB.value)
         return if (pos >= 0) pos else chatsPosition()
@@ -144,15 +173,11 @@ object MainTabsHelper {
     fun indexToPosition(index: Int): Int {
         val type = MainTabsMenuConfig.Item.forIndex(index) ?: return -1
         if (type.isShortcut) return -1
-        val pos = enabledOrder().filterNot { it.isShortcut }.indexOf(type)
-        return pos
+        return pagerOrder.indexOf(type)
     }
 
     @JvmStatic
-    fun indexAtPosition(position: Int): Int {
-        val order = enabledOrder().filterNot { it.isShortcut }
-        return if (position in order.indices) order[position].index else -1
-    }
+    fun indexAtPosition(position: Int): Int = pagerOrder.getOrNull(position)?.index ?: -1
 
     @JvmStatic
     fun visualOrder(): IntArray {
@@ -195,15 +220,27 @@ object MainTabsHelper {
         get() = if (isIos) dp(TABS_SIDE_PADDING_EXTRA_IOS.toFloat()) else 0
 
     @JvmStatic
-    fun applyIosTabsLayout(tabsView: org.telegram.ui.MainTabsLayout) {
+    fun applyIosTabsLayout(tabsView: MainTabsLayout) {
         if (!isIos) return
         tabsView.inu_materialTabs = true
         tabsView.setMaxWidth(0)
     }
 
     @JvmStatic
+    fun applyTabsLayout(tabsView: MainTabsLayout, margin: Int, widthDp: Int) {
+        val paddingH = dp((margin + TAB_PADDING).toFloat())
+        val paddingV = dp(tabsInnerPaddingVertical.toFloat())
+        tabsView.setPadding(paddingH, paddingV, paddingH, paddingV)
+        tabsView.setMaxWidth(dp(widthDp.toFloat()))
+        M3MainTabsHelper.applyTabsLayout(tabsView)
+        applyIosTabsLayout(tabsView)
+        MainTabsV2Helper.applyTabsLayout(tabsView)
+        applyWidth(tabsView)
+    }
+
+    @JvmStatic
     val fragmentsCount: Int
-        get() = enabledOrder().count { !it.isShortcut }
+        get() = pagerOrder.size
 
     @JvmStatic
     val tabWidth: Int
@@ -225,6 +262,19 @@ object MainTabsHelper {
     fun applyWidth(layout: MainTabsLayout) {
         layout.inu_widthMode = if (hasCustomWidth) InuConfig.BOTTOM_TABS_WIDTH.value else 0
         if (hasCustomWidth) layout.setMaxWidth(0)
+    }
+
+    @JvmStatic
+    fun applyCustomWidth(widthMode: Int, width: Int): Int = when (widthMode) {
+        1 -> (width * 0.78f).roundToInt()
+        2 -> (width * 0.90f).roundToInt()
+        else -> width
+    }
+
+    @JvmStatic
+    fun createTabs(context: Context, provider: Theme.ResourcesProvider?, account: Int): Array<GlassTabView> {
+        val items = MainTabsMenuConfig.Item.entries
+        return Array(items.size) { i -> createTab(context, provider, account, items[i]) }
     }
 
     @JvmStatic
@@ -253,6 +303,61 @@ object MainTabsHelper {
         return tab
     }
 
+    private val searchLongPressHandled = WeakHashMap<MainTabsActivity, Boolean>()
+
+    @JvmStatic
+    @SuppressLint("ClickableViewAccessibility")
+    fun setupSearchTab(activity: MainTabsActivity, tabs: Array<GlassTabView>) {
+        val tab = tabs.getOrNull(MainTabsMenuConfig.Item.SEARCH.index) ?: return
+        tab.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                searchLongPressHandled[activity] = false
+            }
+            false
+        }
+        tab.setOnLongClickListener {
+            searchLongPressHandled[activity] = true
+            openSavedMessages(activity)
+            true
+        }
+    }
+
+    @JvmStatic
+    fun openSavedMessages(fragment: BaseFragment) {
+        fragment.presentFragment(ChatActivity(Bundle().apply {
+            putLong("user_id", UserConfig.getInstance(fragment.currentAccount).clientUserId)
+        }))
+    }
+
+    @JvmStatic
+    fun openSearch(activity: MainTabsActivity) {
+        val chatsPos = chatsPosition()
+        if (activity.viewPager.currentPosition != chatsPos) {
+            activity.selectTab(chatsPos, true)
+            activity.viewPager.scrollToPosition(chatsPos)
+        }
+        activity.dialogsActivity?.searchItem?.performClick()
+    }
+
+    @JvmStatic
+    fun handleTabClick(activity: MainTabsActivity, tabIndex: Int): Boolean {
+        if (openShortcut(activity, tabIndex)) return true
+        if (tabIndex == MainTabsMenuConfig.Item.SEARCH.index) {
+            if (searchLongPressHandled.remove(activity) == true) return true
+            openSearch(activity)
+            return true
+        }
+        return false
+    }
+
+    @JvmStatic
+    fun dispatchActivityResult(activity: MainTabsActivity, requestCode: Int, resultCode: Int, data: Intent?) {
+        val fragment = activity.currentVisibleFragment ?: return
+        if (indexAtPosition(activity.viewPager.currentPosition) == MainTabsMenuConfig.Item.PLUGINS.index) {
+            fragment.onActivityResultFragment(requestCode, resultCode, data)
+        }
+    }
+
     @JvmStatic
     fun chatsBadge(account: Int): String? {
         if (InuConfig.BOTTOM_TABS_HIDE_BADGES.value || InuConfig.FOLDERS_UNREAD_COUNTER_MODE.value == InuConfig.FoldersUnreadCounterModeItem.HIDE) return null
@@ -263,9 +368,7 @@ object MainTabsHelper {
     @JvmStatic
     fun openShortcut(fragment: BaseFragment, index: Int): Boolean {
         when (MainTabsMenuConfig.Item.forIndex(index)) {
-            MainTabsMenuConfig.Item.SAVED -> fragment.presentFragment(ChatActivity(Bundle().apply {
-                putLong("user_id", UserConfig.getInstance(fragment.currentAccount).clientUserId)
-            }))
+            MainTabsMenuConfig.Item.SAVED -> openSavedMessages(fragment)
             MainTabsMenuConfig.Item.ARCHIVE -> fragment.presentFragment(DialogsActivity(Bundle().apply { putInt("folderId", 1) }))
             else -> return false
         }
@@ -281,12 +384,10 @@ object MainTabsHelper {
         // #endif
     }
 
-
-    private const val MENU_ICON_SIZE_DP = 28
-
     @JvmStatic
     fun openChatsLongPressMenu(fragment: MainTabsActivity, button: View): ItemOptions? {
-        val filters = MessagesController.getInstance(fragment.currentAccount).dialogFilters
+        val raw = MessagesController.getInstance(fragment.currentAccount).dialogFilters
+        val filters = FolderGroupTabs.forDisplay(fragment.currentAccount, raw)
         if (filters.size <= 1) return null
 
         val context = fragment.context ?: return null
@@ -306,7 +407,7 @@ object MainTabsHelper {
             val index = i
             val icon = scaledIcon(context, FolderHelper.getTabIcon(emoticon)) ?: continue
             o.add(icon, name) {
-                fragment.inu_openChatsAtFilter(index)
+                if (filters === raw) fragment.inu_openChatsAtFilter(index) else fragment.openFolder(filter.id)
             }
         }
 

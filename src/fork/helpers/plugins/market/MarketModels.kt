@@ -16,7 +16,10 @@ class MarketEntry(
     val changelog: String? = null,
     val file: MarketFile? = null,
     val post: PluginRepoPost? = null,
+    val extera: Boolean = post?.extera == true,
 ) {
+    /** ids of the two engines are separate namespaces */
+    val key: String get() = if (extera) "extera:$id" else id
     val slug: String = id.removePrefix(OFFICIAL_PREFIX)
     val name: String get() = manifest.name
     val official: Boolean get() = source == MarketSource.OFFICIAL || id.startsWith(OFFICIAL_PREFIX)
@@ -65,6 +68,7 @@ object MarketTags {
     )
 
     private val hashtag = Regex("#([\\p{L}\\p{N}_]+)")
+    private val whitespace = Regex("\\s+")
 
     fun get(id: String): MarketTag? = byId[id]
 
@@ -77,5 +81,5 @@ object MarketTags {
         hashtag.findAll(text).mapNotNull { of(it.groupValues[1]) }.distinct().take(MAX_PER_PLUGIN).toList()
 
     fun fromHeader(raw: List<String>?): List<String> =
-        raw.orEmpty().flatMap { it.split(Regex("\\s+")) }.mapNotNull { of(it) }.distinct().take(MAX_PER_PLUGIN)
+        raw.orEmpty().flatMap { it.split(whitespace) }.mapNotNull { of(it) }.distinct().take(MAX_PER_PLUGIN)
 }

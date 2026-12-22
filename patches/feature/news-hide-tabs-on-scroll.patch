@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 29a6a89ad4..eebff8e304 100644
+index f01a8ba73a..f3c8941bab 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -14435,10 +14435,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14417,10 +14417,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              && filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE;
      }
  
@@ -16,10 +16,10 @@ index 29a6a89ad4..eebff8e304 100644
          return inu_animatorMainTabsScrollHidden.getFloatValue();
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index c5daee3949..261a7b19c2 100644
+index 37c06f79bc..b58efcc3da 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -872,8 +872,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -786,8 +786,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
              if (currentPosition != profile) {
                  dropFragmentAtPosition(profile);
              }
@@ -32,7 +32,7 @@ index c5daee3949..261a7b19c2 100644
              }
              if (pendingFolderId != null && currentPosition == MainTabsHelper.chatsPosition() && dialogsActivity != null) {
                  dialogsActivity.scrollToFolder(pendingFolderId);
-@@ -1052,6 +1054,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -963,6 +965,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          default GlassSourceRenderNode getFrostedGlassSource() {
              return null;
          }
@@ -47,7 +47,7 @@ index c5daee3949..261a7b19c2 100644
      }
  
      @Override
-@@ -1254,10 +1264,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1146,10 +1156,21 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
  
      private float inu_getTabsVisibleFactor() {
          final float visible = animatorTabsVisible.getFloatValue();
@@ -71,7 +71,7 @@ index c5daee3949..261a7b19c2 100644
      }
  
      private void inu_checkUi_tabsDivider() {
-@@ -1380,8 +1401,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1234,8 +1255,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
  
          @Override
          public void inu_onTabsScrollHiddenChanged() {
@@ -82,10 +82,10 @@ index c5daee3949..261a7b19c2 100644
      }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/NewsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/NewsActivity.java
-index 6dfa2894a5..dcd040cf65 100644
+index f843793e50..6fcfeb6d1e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/NewsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/NewsActivity.java
-@@ -207,6 +207,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
+@@ -208,6 +208,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
      // [NEWS-SETTINGS] the tab News shows (FeedSettings.open_added); a switch by the user is saved with feed.setSelectedTab
      private int shownTab;
      private boolean restoringTab, tabChosen;

@@ -27,16 +27,18 @@ data class MenuOrderEntry<I : MenuOrderItem>(val item: I, val enabled: Boolean, 
 
 abstract class MenuOrderConfig<I : MenuOrderItem>(
     key: String,
-    private val allItems: List<I>,
-    private val offByDefault: Set<I>,
+    allItems: List<I>,
+    offByDefault: Set<I>,
 ) : InuConfig.Item<List<MenuOrderEntry<I>>>(key, allItems.map { MenuOrderEntry(it, it !in offByDefault, it.isSlot) }) {
 
     override val prefType = InuConfig.PrefType.STRING
 
     protected abstract fun itemByKey(key: String): I?
 
-    override fun read(prefs: SharedPreferences): List<MenuOrderEntry<I>> {
-        val json = prefs.getString(this.key, "") ?: ""
+    override fun read(prefs: SharedPreferences): List<MenuOrderEntry<I>> =
+        readSaved(prefs.getString(key, "").orEmpty())
+
+    protected fun readSaved(json: String): List<MenuOrderEntry<I>> {
         if (json.isEmpty()) return default
         return try {
             val arr = JSONArray(json)
@@ -48,8 +50,8 @@ abstract class MenuOrderConfig<I : MenuOrderItem>(
                 if (!seen.add(item)) continue
                 out.add(MenuOrderEntry(item, obj.optBoolean("e", true), obj.optBoolean("b", false)))
             }
-            for (it in allItems) {
-                if (!seen.contains(it)) out.add(MenuOrderEntry(it, it !in offByDefault, it.isSlot))
+            for (entry in default) {
+                if (entry.item !in seen) out.add(entry)
             }
             out
         } catch (_: Exception) {
@@ -303,8 +305,8 @@ class MainTabsMenuConfig(key: String) : MenuOrderConfig<MainTabsMenuConfig.Item>
     override fun itemByKey(key: String): Item? = Item.forKey(key)
 
     override fun read(prefs: SharedPreferences): List<MenuOrderEntry<Item>> {
-        val entries = super.read(prefs)
-        val saved = prefs.getString(this.key, "") ?: ""
+        val saved = prefs.getString(key, "").orEmpty()
+        val entries = readSaved(saved)
         if (saved.isEmpty() || saved.contains("\"chats\"")) return entries
         val chats = entries.firstOrNull { it.item == Item.CHATS } ?: return entries
         return listOf(chats) + entries.filter { it !== chats }
@@ -396,6 +398,7 @@ class DialogsMenuConfig(key: String) : MenuOrderConfig<DialogsMenuConfig.Item>(k
         FEED("feed", R.string.NewsTitle, R.drawable.msg_channel),
         MY_PROFILE("my_profile", R.string.MyProfile, R.drawable.left_status_profile),
         CONTACTS("contacts", R.string.Contacts, R.drawable.msg_contacts),
+        CALLS("calls", R.string.Calls, R.drawable.msg_calls),
         ARCHIVE("archive", R.string.ArchivedChats, R.drawable.msg_archive),
         PROXY("proxy", R.string.ProxySettings, R.drawable.outline_shield_check),
         GHOST_MODE("ghost_mode", R.string.InuGhostMode, R.drawable.inu_ghost),
@@ -515,6 +518,7 @@ class MessageMenuConfig(key: String) : MenuOrderConfig<MessageMenuConfig.Item>(k
         BOOKMARK("bookmark", listOf(ChatHelper.OPTION_BOOKMARK), R.string.InuBookmarkAdd, R.drawable.msg_fave),
         LOCAL_EDIT("local_edit", listOf(ChatHelper.OPTION_LOCAL_EDIT, ChatHelper.OPTION_LOCAL_EDIT_RESET), R.string.InuLocalEditMessage, R.drawable.msg_edit),
         HIDE_MESSAGE("hide_message", listOf(ChatHelper.OPTION_HIDE_MESSAGE), R.string.InuHideMessage, R.drawable.entiny_eye_off),
+        HIDE_SENDER("hide_sender", listOf(ChatHelper.OPTION_HIDE_SENDER), R.string.InuShadowBanUser, R.drawable.entiny_user_x),
         SELECT("select", listOf(ChatHelper.OPTION_SELECT), R.string.Select, R.drawable.msg_select),
         ACTIONS("actions", listOf(ChatHelper.OPTION_PLUGIN_ACTIONS), R.string.InuActions, R.drawable.msg_settings_old),
 
@@ -528,6 +532,7 @@ class MessageMenuConfig(key: String) : MenuOrderConfig<MessageMenuConfig.Item>(k
                 ADD_FILTER -> InuConfig.REGEX_FILTER_ENABLED.value
                 BOOKMARK -> InuConfig.BOOKMARKS_ENABLED.value
                 EDIT_HISTORY -> InuConfig.SAVE_EDITED_MESSAGES.value
+                HIDE_SENDER -> InuConfig.SHADOW_BAN.value
                 SELECT -> MessageMenuGestureHelper.opensOnLongPress()
                 ACTIONS -> InuConfig.PLUGINS_ENABLED.value
                 else -> true

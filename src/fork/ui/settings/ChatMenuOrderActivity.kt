@@ -1,6 +1,7 @@
 package desu.inugram.ui.settings
 
 import desu.inugram.InuConfig
+import desu.inugram.SearchRegistry
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import desu.inugram.helpers.menu.ChatMenuConfig
@@ -41,6 +42,7 @@ class ChatMenuOrderActivity : MenuOrderActivity<ChatMenuConfig.Item>() {
         // #if PLUGINS
         fillPluginSection(items, adapter)
         // #endif
+        fillDiscoveredSection(items)
         fillResetSection(items, adapter)
     }
 
@@ -57,4 +59,14 @@ class ChatMenuOrderActivity : MenuOrderActivity<ChatMenuConfig.Item>() {
         config.value = entries
     }
 
+    companion object {
+        @JvmField
+        val PAGE = SearchRegistry.Page(
+            slug = "chat-menu-order",
+            titleRes = R.string.InuChatMenuOrder,
+            iconRes = R.drawable.entiny_options_menu,
+            factory = ::ChatMenuOrderActivity,
+            parentTitleRes = R.string.InuMenuItemsVisibility,
+        )
+    }
 }

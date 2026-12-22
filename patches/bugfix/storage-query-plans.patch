@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-index 0a7804321e..d1945fd342 100644
+index 19044cb8e4..3984c5d5c2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-@@ -5608,7 +5608,7 @@ public class MediaDataController extends BaseController {
+@@ -5617,7 +5617,7 @@ public class MediaDataController extends BaseController {
              try {
                  int lastTime = 0;
                  int lastMid = 0;
@@ -12,10 +12,10 @@ index 0a7804321e..d1945fd342 100644
                      lastMid = cursor.intValue(0);
                      lastTime = cursor.intValue(1);
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-index 1f6a4c33ba..1dc7194b65 100644
+index df164a5c5b..13648e6078 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-@@ -15993,25 +15993,25 @@ public class MessagesStorage extends BaseController {
+@@ -16004,25 +16004,25 @@ public class MessagesStorage extends BaseController {
                  for (int i = 0; i < 5; i++) {
                      if (i == 0) {
                          if (dialogId != 0) {
@@ -48,7 +48,7 @@ index 1f6a4c33ba..1dc7194b65 100644
                      }
                      TLRPC.TL_messageEmpty emptyMessage = new TLRPC.TL_messageEmpty();
                      NativeByteBuffer data = new NativeByteBuffer(emptyMessage.getObjectSize());
-@@ -16019,9 +16019,8 @@ public class MessagesStorage extends BaseController {
+@@ -16030,9 +16030,8 @@ public class MessagesStorage extends BaseController {
  
                      state.requery();
                      state.bindByteBuffer(1, data);

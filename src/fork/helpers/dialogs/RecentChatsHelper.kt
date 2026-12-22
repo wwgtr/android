@@ -16,6 +16,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import desu.inugram.InuHooks
 import desu.inugram.InuConfig
+import desu.inugram.helpers.chat.ZalgoFilter
 import desu.inugram.helpers.InuDatabaseHelper
 import desu.inugram.ui.RecentChatsActivity
 import org.telegram.messenger.AndroidUtilities
@@ -46,7 +47,8 @@ object RecentChatsHelper {
     private val cache = SparseArray<LinkedList<Long>>()
     private val listeners = ArrayList<Runnable>()
 
-    private fun limit(): Int = InuConfig.RECENT_CHATS_LIMIT.value.let { if (it <= 0) Int.MAX_VALUE else it }
+    private fun limit(configured: Int = InuConfig.RECENT_CHATS_LIMIT.value): Int =
+        if (configured <= 0) Int.MAX_VALUE else configured
 
     fun addListener(r: Runnable) { synchronized(listeners) { listeners.add(r) } }
 
@@ -62,6 +64,10 @@ object RecentChatsHelper {
 
     fun entries(account: Int): List<Long> = synchronized(cache) {
         if (InuHooks.isSlotReady(account)) ArrayList(listFor(account)) else emptyList()
+    }
+
+    internal fun count(account: Int): Int? = synchronized(cache) {
+        if (InuHooks.isSlotReady(account)) cache.get(account)?.size else null
     }
 
     internal fun resetSlot(account: Int) {
@@ -132,7 +138,8 @@ object RecentChatsHelper {
             if (!InuHooks.isCurrentSlot(account, generation)) return@postRunnable
             val db = storage.database ?: return@postRunnable
             InuDatabaseHelper.saveRecentDialog(db, dialogId, openedAt)
-            InuDatabaseHelper.trimRecentDialogs(db, limit())
+            val configuredLimit = InuConfig.RECENT_CHATS_LIMIT.value
+            if (configuredLimit != 0) InuDatabaseHelper.trimRecentDialogs(db, limit(configuredLimit))
         }
     }
 
@@ -222,7 +229,7 @@ object RecentChatsHelper {
                 canvas.save()
                 clipPath.rewind()
                 AndroidUtilities.rectTmp.set(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat())
-                clipPath.addRoundRect(AndroidUtilities.rectTmp, dp(12f).toFloat(), dp(12f).toFloat(), Path.Direction.CW)
+                clipPath.addRoundRect(AndroidUtilities.rectTmp, dp(14f).toFloat(), dp(14f).toFloat(), Path.Direction.CW)
                 canvas.clipPath(clipPath)
                 val draw = super.drawChild(canvas, child, drawingTime)
                 canvas.restore()
@@ -248,7 +255,12 @@ object RecentChatsHelper {
             scrimPopupWindowRef.getAndSet(null)?.dismiss()
             fragment.presentFragment(RecentChatsActivity())
         }
-        headerView.addView(titleTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 24, Gravity.LEFT))
+        titleTextView.gravity = LayoutHelper.getAbsoluteGravityStart() or Gravity.CENTER_VERTICAL
+        titleTextView.maxLines = 1
+        titleTextView.ellipsize = TextUtils.TruncateAt.END
+        headerView.addView(titleTextView, LayoutHelper.createFrameRelatively(
+            LayoutHelper.WRAP_CONTENT.toFloat(), 24f, Gravity.START or Gravity.CENTER_VERTICAL, 0f, 0f, 32f, 0f
+        ))
 
         val clearImageView = ImageView(context)
         clearImageView.scaleType = ImageView.ScaleType.CENTER
@@ -267,7 +279,7 @@ object RecentChatsHelper {
                 .makeRed(AlertDialog.BUTTON_POSITIVE)
                 .show()
         }
-        headerView.addView(clearImageView, LayoutHelper.createFrame(24, 24, Gravity.RIGHT or Gravity.CENTER_VERTICAL))
+        headerView.addView(clearImageView, LayoutHelper.createFrameRelatively(24f, 24f, Gravity.END or Gravity.CENTER_VERTICAL))
 
         headerView.setPadding(dp(9f), dp(8f), dp(8f), dp(8f))
         layout.addView(headerView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0f, 0f, 0f, 0f))
@@ -300,6 +312,7 @@ object RecentChatsHelper {
             titleView.setLines(1)
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
             titleView.setTextColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem))
+            titleView.gravity = LayoutHelper.getAbsoluteGravityStart() or Gravity.CENTER_VERTICAL
             titleView.ellipsize = TextUtils.TruncateAt.END
             cell.addView(titleView, LayoutHelper.createFrameRelatively(LayoutHelper.MATCH_PARENT.toFloat(), LayoutHelper.WRAP_CONTENT.toFloat(), Gravity.START or Gravity.CENTER_VERTICAL, 59f, 0f, 12f, 0f))
 
@@ -311,7 +324,7 @@ object RecentChatsHelper {
                 avatarDrawable.setInfo(chat)
                 chat.photo?.strippedBitmap?.let { thumb = it }
                 imageView.setImage(ImageLocation.getForChat(chat, ImageLocation.TYPE_SMALL), "50_50", thumb, chat)
-                titleView.text = Emoji.replaceEmoji(chat.title, titleView.paint.fontMetricsInt, false)
+                titleView.text = Emoji.replaceEmoji(ZalgoFilter.plain(chat.title), titleView.paint.fontMetricsInt, false)
             } else if (user != null) {
                 val name: String
                 user.photo?.strippedBitmap?.let { thumb = it }
@@ -328,7 +341,7 @@ object RecentChatsHelper {
                     avatarDrawable.setInfo(user)
                     imageView.setImage(ImageLocation.getForUser(user, ImageLocation.TYPE_SMALL), "50_50", thumb, user)
                 }
-                titleView.text = Emoji.replaceEmoji(name, titleView.paint.fontMetricsInt, false)
+                titleView.text = Emoji.replaceEmoji(ZalgoFilter.plain(name), titleView.paint.fontMetricsInt, false)
             }
 
             cell.background = Theme.getSelectorDrawable(Theme.getColor(Theme.key_listSelector), false)

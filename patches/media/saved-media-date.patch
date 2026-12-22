@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 5befc63083..136f92872a 100644
+index 1ff91fe5fc..8ae3364e87 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -35533,7 +35533,7 @@ public class ChatActivity extends BaseFragment implements
@@ -30,10 +30,10 @@ index 5befc63083..136f92872a 100644
                              return;
                          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-index a801198f24..2e7707bea7 100644
+index 0df32a97b7..96fca48a55 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-@@ -5069,7 +5069,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -5079,7 +5079,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                  showDownloadAlert();
                              }
                          } else if (f != null && f.exists()) {
@@ -42,7 +42,7 @@ index a801198f24..2e7707bea7 100644
                          } else {
                              showDownloadAlert();
                          }
-@@ -5127,7 +5127,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -5137,7 +5137,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                              showDownloadAlert();
                                          }
                                      } else if (f != null && f.exists()) {
@@ -51,7 +51,7 @@ index a801198f24..2e7707bea7 100644
                                      } else {
                                          showDownloadAlert();
                                      }
-@@ -5173,11 +5173,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -5183,11 +5183,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                              if (videoFileForLivePhoto != null && videoFileForLivePhoto.exists()) {
                                                  MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> AndroidUtilities.runOnUIThread(bulletin));
                                              } else {

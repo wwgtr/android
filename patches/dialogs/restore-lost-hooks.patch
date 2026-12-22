@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 2da419f42b..8e1220c237 100644
+index 67aaca7ecc..90410b3c18 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -17724,6 +17724,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -17781,6 +17781,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      dialogId = -update.peer.chat_id;
                  } else {
                      markAsReadMessagesOutbox.put(update.peer.user_id, update.max_id);
@@ -11,10 +11,10 @@ index 2da419f42b..8e1220c237 100644
                      TLRPC.User user = getUser(update.peer.user_id);
                      if (user != null && user.status != null && user.status.expires <= 0 && Math.abs(getConnectionsManager().getCurrentTime() - date) < 30) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index c78e96a7ac..288b523e89 100644
+index a93a2014e5..7ae713e403 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -25330,7 +25330,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -25280,7 +25280,7 @@ public class ChatActivity extends BaseFragment implements
                          }
                      }
                  }
@@ -23,7 +23,7 @@ index c78e96a7ac..288b523e89 100644
                      existMessageObject.setType();
                      if (chatAdapter != null) {
                          chatAdapter.updateRowWithMessageObject(existMessageObject, false, false);
-@@ -30733,7 +30733,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -30690,7 +30690,7 @@ public class ChatActivity extends BaseFragment implements
          String callLink = callLink(pinnedMessageObject);
          pinnedMessageButtonShown = botButton != null || !TextUtils.isEmpty(callLink);
          SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
@@ -33,7 +33,7 @@ index c78e96a7ac..288b523e89 100644
          } else {
              if (pinnedMessageView == null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 9594ce3b50..17d11d3230 100644
+index d705906065..c22c684c15 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 @@ -6055,6 +6055,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
@@ -124,11 +124,11 @@ index 9594ce3b50..17d11d3230 100644
              if (alert) {
                  AlertDialog.Builder builder = AlertsCreator.createContactsPermissionDialog(activity, param -> {
                      askAboutContacts = param != 0;
-@@ -14831,6 +14836,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14812,6 +14817,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
      @Override
      public void onParentScrollToTop() {
-+        if (desu.inugram.InuConfig.IOS_CHATS_TAB_RETURNS_TO_FIRST_FOLDER.getValue()
++        if (MainTabsHelper.isIos() && desu.inugram.InuConfig.IOS_CHATS_TAB_RETURNS_TO_FIRST_FOLDER.getValue()
 +                && filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE
 +                && !tabsAnimationInProgress && !filterTabsView.isAnimatingIndicator() && !startedTracking
 +                && !filterTabsView.isFirstTabSelected()

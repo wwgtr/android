@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index fa9cb2c543..798216c0ee 100644
+index fdabdb602e..17318ae8bc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 @@ -1418,7 +1418,15 @@ public class FilterTabsView extends FrameLayout {
@@ -20,10 +20,10 @@ index fa9cb2c543..798216c0ee 100644
  
      public void removeTabs() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index a255b25589..67e6ebd28e 100644
+index 40340376d4..4e9593fb98 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -13941,6 +13941,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -13938,6 +13938,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              return true;
          }
  

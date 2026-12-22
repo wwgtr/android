@@ -225,7 +225,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
             else -> LocaleController.formatDateTime(checkedAt / 1000, true)
         }
         val lastChecked = LocaleController.formatString(R.string.InuUpdateLastChecked, status)
-        if (BuildConfig.INU_BUILD_TYPE == "debug") return lastChecked
+        if (BuildConfig.INU_EXTERNAL_ENGINES || BuildConfig.INU_BUILD_TYPE == "debug") return lastChecked
         val build = LocaleController.getString(
             if (BuildConfig.INU_PLUGINLESS) R.string.InuBuildPluginless else R.string.InuBuildFull,
         )
@@ -339,7 +339,7 @@ class AdditionalSettingsActivity : SettingsPageActivity(), NotificationCenter.No
             }
 
             BUTTON_CHECK_UPDATES -> checkUpdates()
-            BUTTON_DONATE -> presentFragment(DonateActivity())
+            BUTTON_DONATE -> SupporterSheet.show(this)
 
             BUTTON_CHANNEL_LINK -> Browser.openUrl(context ?: return, "https://t.me/" + desu.inugram.helpers.identity.DevIdentity.updatesChannel())
             BUTTON_FONTS_CHANNEL -> Browser.openUrl(context ?: return, "https://t.me/" + desu.inugram.helpers.identity.DevIdentity.fontsChannel())

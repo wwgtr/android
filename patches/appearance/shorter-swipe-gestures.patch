@@ -25,10 +25,10 @@ index b7c1e6df76..be077051c7 100644
                  try {
                      performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index ae5f0ff76d..6e3451f725 100644
+index 3a86fa3e96..6181747b14 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -4808,6 +4808,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -4806,6 +4806,7 @@ public class ChatActivity extends BaseFragment implements
              private float trackAnimationProgress;
              private float endTrackingX;
              private boolean wasTrackingVibrate;
@@ -36,7 +36,7 @@ index ae5f0ff76d..6e3451f725 100644
  
              private float springMultiplier = 2000f;
  
-@@ -4982,6 +4983,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -4980,6 +4981,7 @@ public class ChatActivity extends BaseFragment implements
                  }
                  boolean result = super.onInterceptTouchEvent(e);
                  if (actionBar.isActionModeShowed() || isReport()) {
@@ -44,7 +44,7 @@ index ae5f0ff76d..6e3451f725 100644
                      return result;
                  }
                  processTouchEvent(e);
-@@ -5283,6 +5285,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -5281,6 +5283,7 @@ public class ChatActivity extends BaseFragment implements
                          }
                          startedTrackingPointerId = e.getPointerId(0);
                          maybeStartTrackingSlidingView = true;
@@ -52,7 +52,7 @@ index ae5f0ff76d..6e3451f725 100644
                          startedTrackingX = (int) e.getX();
                          startedTrackingY = (int) e.getY();
                      }
-@@ -5302,7 +5305,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -5300,7 +5303,7 @@ public class ChatActivity extends BaseFragment implements
                              getParent().requestDisallowInterceptTouchEvent(true);
                          }
                      } else if (startedTrackingSlidingView) {
@@ -61,7 +61,7 @@ index ae5f0ff76d..6e3451f725 100644
                              if (!wasTrackingVibrate) {
                                  try {
                                      performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-@@ -5323,7 +5326,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -5321,7 +5324,7 @@ public class ChatActivity extends BaseFragment implements
                          invalidate();
                      }
                  } else if (slidingView != null && (e == null || e.getPointerId(0) == startedTrackingPointerId && (e.getAction() == MotionEvent.ACTION_CANCEL || e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_POINTER_UP))) {
@@ -70,7 +70,7 @@ index ae5f0ff76d..6e3451f725 100644
                          MessageObject message = getSlidingMessageObject();
                          final boolean allowReplyOnOpenTopic = canSendMessageToTopic(message);
                          if (
-@@ -5454,6 +5457,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -5452,6 +5455,7 @@ public class ChatActivity extends BaseFragment implements
                  }
                  boolean result = super.onTouchEvent(e);
                  if (actionBar.isActionModeShowed() || isReport()) {
@@ -79,7 +79,7 @@ index ae5f0ff76d..6e3451f725 100644
                  }
                  processTouchEvent(e);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
-index 16aa739fb9..d1fbce2bc3 100644
+index cc698549b4..626240f640 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SharedMediaLayout.java
 @@ -5849,13 +5849,20 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
@@ -105,10 +105,10 @@ index 16aa739fb9..d1fbce2bc3 100644
              float dx;
              ValueAnimator invalidate = ValueAnimator.ofFloat(0, 1);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 44d3b9accb..18e341d1fe 100644
+index de39c41235..47c70683b4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -1503,14 +1503,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1505,14 +1505,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                  if (Math.abs(velX) > 1500) {
                                      backAnimation = animatingForward ? velX > 0 : velX < 0;
                                  } else {
@@ -132,7 +132,7 @@ index 44d3b9accb..18e341d1fe 100644
                              }
                          }
                          float dx;
-@@ -2727,7 +2734,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2731,7 +2738,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
          @Override
          public float getSwipeThreshold(RecyclerView.ViewHolder viewHolder) {
@@ -142,10 +142,10 @@ index 44d3b9accb..18e341d1fe 100644
  
          @Override
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-index 377fa5c54e..e7ce061a87 100644
+index 98b138df14..906774aae6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-@@ -19796,7 +19796,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -19831,7 +19831,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                  zooming = false;
                  moving = false;
              } else if (draggingDown) {

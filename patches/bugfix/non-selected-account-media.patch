@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
-index b13bb88980..cce7e7c3ff 100644
+index cb15b32494..90eba45652 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
-@@ -4327,7 +4327,7 @@ public class AndroidUtilities {
+@@ -4321,7 +4321,7 @@ public class AndroidUtilities {
              f = new File(message.messageOwner.attachPath);
          }
          if (f == null || f != null && !f.exists()) {
@@ -160,7 +160,7 @@ index a68b4919b7..f7efafa653 100644
          setChecked(false, false);
          imageReceiver.setParentView(this);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
-index 7079a25057..651c5d9b6d 100644
+index f86556dd75..d45b279134 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java
 @@ -179,6 +179,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
@@ -206,10 +206,10 @@ index d979d2ba0b..09fa8edf72 100644
  
          itemAnimator = new DefaultItemAnimator();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-index b832879959..c95c04042a 100644
+index 4b24f0a0c6..25997eab04 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-@@ -4814,7 +4814,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -4818,7 +4818,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
          Theme.createChatResources(activity, false);
          this.resourcesProvider = resourcesProvider;
          this.parentFragment = fragment;

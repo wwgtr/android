@@ -3,6 +3,7 @@ package desu.inugram.helpers
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.annotation.PluralsRes
+import desu.inugram.InuConfig
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.LocaleController
 import java.util.Locale
@@ -75,7 +76,7 @@ object LocaleHelper {
     }
 
     private fun disguiseName(key: String?): String? {
-        if (!ParanoiaHelper.isDisguised()) return null
+        if (!ParanoiaHelper.isDisguised() && !InuConfig.APP_NAME_TELEGRAM.value) return null
         return when (key) {
             "AppName" -> "Telegram"
             "AppNameBeta" -> "Telegram Beta"

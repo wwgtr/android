@@ -7,9 +7,10 @@ import java.lang.reflect.Type
 import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.tgnet.TLObject
+import org.telegram.tgnet.Vector
 
 /**
- * The live get/set path is [TlHandles]'s. Mirrored in sdk/types/common.d.ts: longs are JSON strings
+ * The live get/set path is [TlHandles]'s. Mirrored in engine/inugram/types/common.d.ts: longs are JSON strings
  * except [TlReflect.FieldInfo.isInt53] ones, and either is accepted back; a number past the safe range
  * is refused. Field types with no JSON mapping are skipped so one exotic field can't sink a snapshot.
  */
@@ -36,6 +37,8 @@ object TlJson {
         is Long -> if (int53) value else value.toString()
         is Int, is Short, is Byte, is Double, is Float, is Boolean, is String -> value
         is ByteArray -> JSONObject().put(BYTES_KEY, Base64.encodeToString(value, Base64.NO_WRAP))
+        is Vector.Int -> value.value
+        is Vector.Long -> value.value.toString()
         is TLObject -> toJson(value, policy)
         is ArrayList<*> -> {
             val arr = JSONArray()
@@ -158,7 +161,13 @@ object TlJson {
                 else -> throw IllegalArgumentException("TlJson.fromJson: unsupported generic type at '$path'")
             }
             is Class<*> -> {
-                if (TLObject::class.java.isAssignableFrom(type)) {
+                // a response vector's items have no declared type, and stock boxes its ints and longs
+                if (type == TLObject::class.java && jsonValue is Number) {
+                    Vector.Int(jsonValue.toInt())
+                } else if (type == TLObject::class.java && jsonValue is String) {
+                    val value = jsonValue.toLongOrNull() ?: throw expectedAt("long", path)
+                    Vector.Long((value shr 32).toInt(), value.toInt())
+                } else if (TLObject::class.java.isAssignableFrom(type)) {
                     val obj = jsonValue as? JSONObject ?: throw expectedAt("object", path)
                     fromJson(obj)
                 } else {

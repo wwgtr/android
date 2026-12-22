@@ -9,6 +9,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.text.Editable
 import android.text.InputType
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.style.URLSpan
 import android.util.Patterns
@@ -45,6 +46,7 @@ class MessageEditorFragment(
     private val items: List<Item>,
     private val titleRes: Int,
     private val compareFormatting: Boolean = false,
+    private val maxEditorLines: Int? = null,
     private val onResult: (Map<Int, CharSequence>?) -> Unit,
 ) : BaseFragment() {
 
@@ -61,6 +63,7 @@ class MessageEditorFragment(
     private val texts = items.map { it.initial }.toMutableList()
     private var selected = items.indexOfFirst { it.editable }.coerceAtLeast(0)
     private var finished = false
+    private var pendingResult: Map<Int, CharSequence>? = null
     private var expanded = !multi
     private var editor: EditTextCaption? = null
     private var previewHolder: FrameLayout? = null
@@ -138,7 +141,8 @@ class MessageEditorFragment(
         super.onFragmentDestroy()
         if (!finished) {
             finished = true
-            onResult(null)
+            val result = pendingResult
+            AndroidUtilities.runOnUIThread { onResult(result) }
         }
     }
 
@@ -155,6 +159,65 @@ class MessageEditorFragment(
             .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
             .setPositiveButton(LocaleController.getString(R.string.Discard)) { _, _ -> finishFragment() }
             .show()
+    }
+
+    private fun replaceText() {
+        val ctx = parentActivity ?: return
+        val fields = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20f), 0, dp(20f), 0)
+        }
+        fun field(label: Int) = android.widget.EditText(ctx).apply {
+            hint = LocaleController.getString(label)
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
+            setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, resourceProvider))
+            fields.addView(this)
+        }
+        val find = field(R.string.InuBulkFind)
+        val replacement = field(R.string.InuBulkWith)
+        AlertDialog.Builder(ctx, resourceProvider)
+            .setTitle(LocaleController.getString(R.string.InuBulkReplace))
+            .setView(fields)
+            .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+            .setPositiveButton(LocaleController.getString(R.string.Apply)) { _, _ ->
+                val needle = find.text.toString()
+                if (needle.isEmpty()) return@setPositiveButton
+                val value = replacement.text.toString()
+                val changes = mutableMapOf<Int, CharSequence>()
+                for (i in items.indices) {
+                    if (!items[i].editable) continue
+                    val source = texts[i]
+                    val matches = source.toString().indicesOfLiteral(needle)
+                    if (matches.isEmpty()) continue
+                    val controller = org.telegram.messenger.MessagesController.getInstance(currentAccount)
+                    val limit = if (items[i].isMedia) controller.captionMaxLengthLimit else controller.getMaxMessageLength()
+                    if (source.length.toLong() + matches.size.toLong() * (value.length - needle.length) > limit * 2L) {
+                        Toast.makeText(ctx, LocaleController.getString(R.string.InuForwardProInvalid), Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
+                    }
+                    val copy = SpannableStringBuilder(source)
+                    for (at in matches.asReversed()) copy.replace(at, at + needle.length, value)
+                    if ((!items[i].isMedia && copy.isBlank()) || Character.codePointCount(copy, 0, copy.length) > limit) {
+                        Toast.makeText(ctx, LocaleController.getString(R.string.InuForwardProInvalid), Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
+                    }
+                    changes[i] = copy
+                }
+                changes.forEach { (index, text) -> texts[index] = text }
+                select(selected)
+                showPreview()
+            }
+            .show()
+    }
+
+    private fun String.indicesOfLiteral(needle: String): List<Int> = buildList {
+        var start = 0
+        while (true) {
+            val at = this@indicesOfLiteral.indexOf(needle, start)
+            if (at < 0) break
+            add(at)
+            start = at + needle.length
+        }
     }
 
     private fun confirmReset() {
@@ -178,21 +241,21 @@ class MessageEditorFragment(
     }
 
     private fun done() {
-        if (hasEmptyText()) return
-        finished = true
+        if (pendingResult != null || hasEmptyText()) return
         val result = LinkedHashMap<Int, CharSequence>()
         for (i in items.indices) {
             if (items[i].editable && differs(texts[i], items[i].original)) {
                 result[items[i].resultKey] = SpannableStringBuilder(texts[i])
             }
         }
+        pendingResult = result
         finishFragment()
-        onResult(result)
     }
 
     private fun apply() {
         if (hasEmptyText()) return
         showPreview()
+        if (maxEditorLines != null) setExpanded(false)
     }
 
     private fun select(index: Int) {
@@ -229,13 +292,14 @@ class MessageEditorFragment(
     private fun createTopBar(context: Context): View {
         val bar = FrameLayout(context)
         val back = circle(context, R.drawable.ic_ab_back).apply {
+            if (LocaleController.isRTL) scaleX = -1f
             setOnClickListener { if (onBackPressed(true)) finishFragment() }
         }
-        bar.addView(back, LayoutHelper.createFrame(56, 56f, Gravity.LEFT or Gravity.CENTER_VERTICAL, 8f, 0f, 0f, 0f))
+        bar.addView(back, LayoutHelper.createFrameRelatively(56f, 56f, Gravity.START or Gravity.CENTER_VERTICAL, 8f, 0f, 0f, 0f))
 
         val title = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = LayoutHelper.getAbsoluteGravityStart() or Gravity.CENTER_VERTICAL
             setPadding(dp(16f), 0, dp(16f), 0)
             background = Theme.createRoundRectDrawable(dp(28f), Theme.getColor(Theme.key_chat_messagePanelBackground, resourceProvider))
         }
@@ -244,6 +308,8 @@ class MessageEditorFragment(
             typeface = AndroidUtilities.bold()
             setTextColor(Theme.getColor(Theme.key_chat_messagePanelText, resourceProvider))
             maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            gravity = LayoutHelper.getAbsoluteGravityStart()
             text = LocaleController.getString(titleRes)
         })
         if (multi) {
@@ -251,16 +317,18 @@ class MessageEditorFragment(
                 setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
                 setTextColor(Theme.getColor(Theme.key_chat_messagePanelHint, resourceProvider))
                 maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = LayoutHelper.getAbsoluteGravityStart()
                 text = LocaleController.formatPluralString("messages", items.size)
             })
         }
-        bar.addView(title, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 56f, Gravity.LEFT or Gravity.CENTER_VERTICAL, 68f, 0f, 0f, 0f))
+        bar.addView(title, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT.toFloat(), 56f, Gravity.START or Gravity.CENTER_VERTICAL, 68f, 0f, 68f, 0f))
 
         val action = circle(context, if (expanded) R.drawable.entiny_eye else R.drawable.msg_send).apply {
             setOnClickListener { if (expanded) apply() else done() }
         }
         trailing = action
-        bar.addView(action, LayoutHelper.createFrame(56, 56f, Gravity.RIGHT or Gravity.CENTER_VERTICAL, 0f, 0f, 8f, 0f))
+        bar.addView(action, LayoutHelper.createFrameRelatively(56f, 56f, Gravity.END or Gravity.CENTER_VERTICAL, 0f, 0f, 8f, 0f))
         return bar
     }
 
@@ -270,19 +338,29 @@ class MessageEditorFragment(
             background = Theme.createRoundRectDrawable(dp(24f), Theme.getColor(Theme.key_chat_messagePanelBackground, resourceProvider))
         }
         val accent = Theme.getColor(Theme.key_chat_messagePanelSend, resourceProvider)
-        val header = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(ImageView(context).apply {
+        val rtl = LocaleController.isRTL
+        val header = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4f), 0, dp(4f), 0)
+        }
+        fun addTool(child: View, params: LinearLayout.LayoutParams) {
+            header.addView(child, if (rtl) 0 else -1, params)
+        }
+        addTool(ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER
             setImageResource(R.drawable.msg_edit)
             colorFilter = PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN)
-        }, LayoutHelper.createLinear(44, 44, 4f, 0f, 0f, 0f))
-        header.addView(TextView(context).apply {
+        }, LayoutHelper.createLinear(44, 44))
+        addTool(TextView(context).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
             typeface = AndroidUtilities.bold()
             setTextColor(accent)
             text = LocaleController.getString(if (items[selected].isMedia) R.string.Caption else R.string.EditMessage)
+            gravity = LayoutHelper.getAbsoluteGravityStart()
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             label = this
-        }, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 4, 0, 0, 0))
+        }, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 4, 0, 4, 0))
 
         fun tool(icon: Int, click: () -> Unit) = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER
@@ -290,15 +368,30 @@ class MessageEditorFragment(
             colorFilter = PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN)
             setOnClickListener { click() }
         }
-        header.addView(tool(R.drawable.msg_retry) { confirmReset() }, LayoutHelper.createLinear(44, 44))
-        header.addView(tool(R.drawable.msg_delete) {
+        if (multi && titleRes == R.string.InuForwardProEdit && compareFormatting && desu.inugram.InuConfig.FORWARD_PRO_REPLACE.value) {
+            addTool(tool(R.drawable.msg_search) { replaceText() }.apply {
+                contentDescription = LocaleController.getString(R.string.InuBulkReplace)
+            }, LayoutHelper.createLinear(44, 44))
+        }
+        addTool(tool(R.drawable.msg_retry) { confirmReset() }, LayoutHelper.createLinear(44, 44))
+        addTool(tool(R.drawable.msg_delete) {
             editor?.setText(withoutLinks(texts[selected]))
             editor?.setSelection(editor?.text?.length ?: 0)
         }, LayoutHelper.createLinear(44, 44))
-        header.addView(tool(R.drawable.msg_close) { setExpanded(false) }, LayoutHelper.createLinear(44, 44, 0f, 0f, 4f, 0f))
+        addTool(tool(R.drawable.msg_close) { setExpanded(false) }, LayoutHelper.createLinear(44, 44))
         box.addView(header, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 46))
 
-        val edit = EditTextCaption(context, resourceProvider).apply {
+        val edit = object : EditTextCaption(context, resourceProvider) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val maxHeightSpec = if (maxEditorLines != null && View.MeasureSpec.getMode(heightMeasureSpec) == View.MeasureSpec.AT_MOST) {
+                    val availableHeight = View.MeasureSpec.getSize(heightMeasureSpec)
+                    View.MeasureSpec.makeMeasureSpec(availableHeight * 2 / 3, View.MeasureSpec.AT_MOST)
+                } else {
+                    heightMeasureSpec
+                }
+                super.onMeasure(widthMeasureSpec, maxHeightSpec)
+            }
+        }.apply {
             background = null
             setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
             setTextColor(Theme.getColor(Theme.key_chat_messagePanelText, resourceProvider))
@@ -306,12 +399,14 @@ class MessageEditorFragment(
             hint = LocaleController.getString(if (items[selected].isMedia) R.string.InuMessageEditorPlaceholder else R.string.Message)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             minLines = 1
-            maxLines = 5
-            gravity = Gravity.LEFT or Gravity.TOP
+            maxLines = maxEditorLines ?: 5
+            isVerticalScrollBarEnabled = maxEditorLines != null
+            gravity = LayoutHelper.getAbsoluteGravityStart() or Gravity.TOP
+            if (rtl) textDirection = View.TEXT_DIRECTION_FIRST_STRONG_RTL
             setCursorColor(Theme.getColor(Theme.key_chat_messagePanelCursor, resourceProvider))
             setCursorSize(dp(20f))
             setCursorWidth(1.5f)
-            setPadding(dp(16f), dp(8f), dp(8f), dp(12f))
+            setPadding(dp(if (rtl) 8f else 16f), dp(8f), dp(if (rtl) 16f else 8f), dp(12f))
             setText(texts[selected])
             setSelection(text?.length ?: 0)
             addTextChangedListener(object : TextWatcher {
@@ -333,7 +428,7 @@ class MessageEditorFragment(
         }
         val inputRow = LinearLayout(context).apply { gravity = Gravity.BOTTOM }
         inputRow.addView(edit, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f))
-        inputRow.addView(send, LayoutHelper.createLinear(38, 38, Gravity.BOTTOM, 0f, 0f, 8f, 8f))
+        inputRow.addView(send, if (rtl) 0 else -1, LayoutHelper.createLinear(38, 38, Gravity.BOTTOM, if (rtl) 8 else 0, 0, if (rtl) 0 else 8, 8))
         box.addView(inputRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         return box
     }

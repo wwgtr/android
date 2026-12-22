@@ -3,13 +3,12 @@ package desu.inugram
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.view.WindowManager
 import desu.inugram.helpers.CrashReporter
 import desu.inugram.helpers.LoginHelper
-import desu.inugram.helpers.ProxyVpnHelper
 import desu.inugram.helpers.SafeModeHelper
 import desu.inugram.helpers.ShortcutHelper
 import desu.inugram.helpers.SplashScreenHelper
-import desu.inugram.helpers.TabletModeHelper
 import desu.inugram.helpers.UrlCleanerHelper
 import desu.inugram.helpers.chat.AutoReactionHelper
 import desu.inugram.helpers.cloud.CloudSettingsHelper
@@ -36,6 +35,7 @@ import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.BuildConfig
 import org.telegram.messenger.FileLog
+import org.telegram.messenger.FlagSecureReason
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.MessageObject
 import org.telegram.messenger.MessagesController
@@ -59,9 +59,10 @@ import org.telegram.ui.LauncherIconController
 import java.util.concurrent.atomic.AtomicLongArray
 import android.widget.Toast
 import desu.inugram.helpers.archive.ArchiveCache
-import desu.inugram.helpers.archive.ArchiveMediaHelper
-import desu.inugram.helpers.archive.KeptMedia
+import desu.inugram.helpers.archive.ArchiveFiles
+import desu.inugram.helpers.archive.BurnHelper
 import desu.inugram.helpers.chat.BlockedMessagesHelper
+import desu.inugram.helpers.feed.FeedController
 import desu.inugram.helpers.chat.BookmarksHelper
 import desu.inugram.helpers.chat.ReadTimeHelper
 import desu.inugram.helpers.chat.SelfReactionWipeHelper
@@ -71,6 +72,7 @@ import desu.inugram.helpers.chat.UserInfoSaverHelper
 import desu.inugram.helpers.dialogs.DialogEntriesHelper
 import desu.inugram.helpers.dialogs.FolderMembershipHelper
 import desu.inugram.helpers.dialogs.HiddenDialogsHelper
+import desu.inugram.helpers.dialogs.JoinedChannelRepair
 import desu.inugram.helpers.dialogs.PinHelper
 import desu.inugram.helpers.dialogs.RecentChatsHelper
 import desu.inugram.helpers.media.StoryAutoSaveHelper
@@ -78,6 +80,7 @@ import desu.inugram.helpers.search.SearchFromHelper
 import desu.inugram.helpers.restrictions.RestrictedFeaturesHelper
 import desu.inugram.helpers.restrictions.RestrictedReferenceSender
 import desu.inugram.helpers.security.GhostHelper
+import desu.inugram.helpers.security.SavedLastSeen
 import desu.inugram.helpers.security.PresenceHelper
 
 
@@ -151,18 +154,19 @@ object InuHooks {
             generations.incrementAndGet(account)
             ArchiveCache.invalidateSlot(account)
         }
-        KeptMedia.invalidateSlot(account)
         PinHelper.resetSlot(account)
         HiddenDialogsHelper.resetSlot(account)
         FolderMembershipHelper.resetSlot(account)
         RecentChatsHelper.resetSlot(account)
         BookmarksHelper.resetSlot(account)
+        SavedLastSeen.resetSlot(account)
         PresenceHelper.resetSlot(account)
         ReadTimeHelper.resetSlot(account)
         UserInfoSaverHelper.resetSlot(account)
         BlockedMessagesHelper.resetSlot(account)
+        FeedController.resetSlot(account)
         DialogEntriesHelper.resetSlot(account)
-        ArchiveMediaHelper.resetSlot(account)
+        ArchiveFiles.resetSlot(account)
         TypingSpoofHelper.resetSlot(account)
         GhostHelper.resetSlot(account)
         SearchFromHelper.resetSlot(account)
@@ -180,7 +184,10 @@ object InuHooks {
 
     private val slotObserver = NotificationCenter.NotificationCenterDelegate { id, account, _ ->
         when (id) {
-            NotificationCenter.appDidLogout -> invalidateSlot(account)
+            NotificationCenter.appDidLogout -> {
+                invalidateSlot(account)
+                BurnHelper.clearAccount(account)
+            }
             NotificationCenter.onDatabaseReset -> {
                 invalidateSlot(account)
                 reloadSlot(account)
@@ -202,6 +209,7 @@ object InuHooks {
         FolderMembershipHelper.load(account)
         RecentChatsHelper.load(account)
         BookmarksHelper.load(account)
+        SavedLastSeen.load(account)
         PresenceHelper.load(account)
         storage.storageQueue.postRunnable {
             AndroidUtilities.runOnUIThread {
@@ -228,14 +236,12 @@ object InuHooks {
 
     @JvmStatic
     fun preInit(context: Context) {
+        desu.inugram.helpers.FullWipeHelper.runIfRequested(context)
         CrashReporter.install()
         InuConfig.load(context)
+        AndroidUtilities.inu_applyTabletMode(InuConfig.TABLET_MODE.value)
         SafeModeHelper.init(context)
-        // entiny: isTablet is read from AndroidUtilities' static block before the config exists, so re-apply it after loading
-        TabletModeHelper.sync()
-        AndroidUtilities.inu_resetTabletCache()
         CrashReporter.collectNativeExit(context)
-        desu.inugram.helpers.proxy.CensorshipHelper.init()
     }
 
     /**
@@ -246,6 +252,7 @@ object InuHooks {
     fun init(context: Context) {
         desu.inugram.helpers.FullWipeHelper.runIfRequested(context)
         FontHelper.init(context)
+        if (InuConfig.PILL_STACK_GHOST_UNTIL.value != 0L) desu.inugram.helpers.pillstack.PillTimers.restoreGhost()
         syncDoubleTapDelay()
         if (InuConfig.ANIMATION_SPEED.value != 1f) syncAnimationSpeed()
         syncChatInputRowHeight()
@@ -261,7 +268,6 @@ object InuHooks {
         }
         Utilities.globalQueue.postRunnable {
             CloudSettingsHelper.syncAutoSyncListener()
-            ProxyVpnHelper.init(context)
             if (InuConfig.STRIP_TRACKING_PARAMS_ON_OPEN.value || InuConfig.STRIP_TRACKING_PARAMS_ON_PASTE.value) {
                 UrlCleanerHelper.preload()
             }
@@ -303,7 +309,8 @@ object InuHooks {
         if (org.telegram.tgnet.ConnectionsManager.getInstance(acc).connectionState
             != org.telegram.tgnet.ConnectionsManager.ConnectionStateConnected
         ) return@NotificationCenterDelegate
-        desu.inugram.helpers.security.GhostHelper.syncPresence(acc)
+        GhostHelper.syncPresence(acc)
+        JoinedChannelRepair.onConnected(acc)
     }
 
     @JvmStatic
@@ -322,7 +329,7 @@ object InuHooks {
             PinHelper.load(account)
             HiddenDialogsHelper.load(account)
         }
-        desu.inugram.helpers.dialogs.JoinedChannelRepair.run(account)
+        JoinedChannelRepair.run(account)
         desu.inugram.helpers.security.GhostHelper.syncPresence(account)
         desu.inugram.helpers.badges.BadgeRegistry.init(account)
         AndroidUtilities.runOnUIThread {
@@ -339,7 +346,7 @@ object InuHooks {
         }
     }
 
-    fun onNewMessage(message: MessageObject, account: Int) {
+    private fun onNewMessage(message: MessageObject, account: Int) {
         if (message.messageOwner != null) UpdateHelper.onNewMessage(message.messageOwner)
         desu.inugram.helpers.dialogs.HiddenDialogsHelper.unhide(account, message.dialogId)
         AutoReactionHelper.onNewMessage(message, account)
@@ -364,6 +371,7 @@ object InuHooks {
     @JvmStatic
     fun onUpdate(update: TLObject?, account: Int) {
         if (update is TL_update.TL_updateUserStatus) {
+            SavedLastSeen.record(account, update.user_id, update.status)
             desu.inugram.helpers.security.PresenceHelper.onStatusUpdate(update, account)
             desu.inugram.helpers.tools.OnlineWatchHelper.onStatusUpdate(update, account)
         }
@@ -418,6 +426,7 @@ object InuHooks {
     @JvmStatic
     fun onAuthSuccess(account: Int) {
         invalidateSlot(account)
+        BurnHelper.clearAccount(account)
         PasscodeHelper.removeForAccount(account)
         desu.inugram.helpers.accounts.BotAccountHelper.ensurePolling()
     }
@@ -427,6 +436,7 @@ object InuHooks {
         desu.inugram.helpers.security.BetaExpiry.enforce(launchActivity)
         desu.inugram.helpers.security.AccessGate.enforce(launchActivity)
         SplashScreenHelper.sync(launchActivity)
+        if (InuConfig.PILL_STACK_GHOST_UNTIL.value != 0L) desu.inugram.helpers.pillstack.PillTimers.restoreGhost()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MonetHelper.refreshMonetThemeIfChanged()
         }
@@ -435,7 +445,6 @@ object InuHooks {
         CrashReporter.maybeShowReportSheet(launchActivity)
         desu.inugram.helpers.accounts.BotAccountHelper.ensurePolling()
         desu.inugram.helpers.LogsHelper.trimIfNeeded()
-        ProxyVpnHelper.reconcile()
         DrawerHelper.refreshUpdateState()
         desu.inugram.helpers.security.GhostHelper.syncPresence(org.telegram.messenger.UserConfig.selectedAccount)
         desu.inugram.helpers.tools.ToolsLifecycle.onResume(launchActivity)
@@ -455,6 +464,12 @@ object InuHooks {
         LinkedChatsHelper.onFragmentResume(fragment)
         desu.inugram.helpers.tools.UserNotesHelper.onFragmentResume(fragment)
         desu.inugram.helpers.tools.PrivacyPlusHelper.onFragmentResume(fragment)
+        if (InuConfig.ALLOW_SCREENSHOTS.value) {
+            val window = fragment.parentActivity?.window
+            if (window != null && window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
+                FlagSecureReason.inu_update(window)
+            }
+        }
     }
 
     @JvmStatic

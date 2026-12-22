@@ -21,6 +21,10 @@ internal object SlopFeatures {
     private fun openPlugin(page: SchemaPageActivity, titleRes: Int, pluginSlug: String) {
         val context = page.parentActivity ?: return
         // #if PLUGINS
+        if (BuildConfig.INU_EXTERNAL_ENGINES && !PluginManager.isSupported) {
+            page.presentFragment(PluginsActivity())
+            return
+        }
         val plugin = PluginManager.plugins().firstOrNull { it.manifest.declaredId == "entinygram.$pluginSlug" }
         if (plugin != null) {
             PluginUi.openRegisteredSettings(plugin, page) {

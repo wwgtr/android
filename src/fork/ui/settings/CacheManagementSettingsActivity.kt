@@ -12,13 +12,12 @@ import desu.inugram.helpers.CacheStatsHelper
 import desu.inugram.helpers.CacheStatsHelper.Kind
 import desu.inugram.helpers.InuUtils
 import desu.inugram.helpers.archive.ArchiveCache
-import desu.inugram.helpers.archive.ArchiveMediaHelper
+import desu.inugram.helpers.archive.ArchiveFiles
 import desu.inugram.helpers.security.PresenceHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
-import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BottomSheet
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Cells.CheckBoxCell
@@ -36,7 +35,7 @@ class CacheManagementSettingsActivity : SettingsPageActivity() {
     private var chart: CacheChart? = null
     private var loading = true
     private var request = 0
-    private var media: ArchiveMediaHelper.SavedUsage? = null
+    private var media: ArchiveFiles.Usage? = null
 
     override fun onResume() {
         super.onResume()
@@ -63,14 +62,16 @@ class CacheManagementSettingsActivity : SettingsPageActivity() {
                 val bytes = AndroidUtilities.formatFileSize(stat?.size ?: 0L)
                 val status = when {
                     loading -> LocaleController.getString(R.string.InuArchiveMediaCounting)
-                    media?.inaccessible == true && media?.accounts.isNullOrEmpty() ->
+                    media?.inaccessible == true && media?.count == 0 ->
                         LocaleController.getString(R.string.InuArchiveMediaNoAccess)
                     media?.inaccessible == true ->
                         LocaleController.formatString(R.string.InuArchiveMediaPartialAccess, bytes)
+                    media?.paused == true ->
+                        bytes + " · " + LocaleController.getString(R.string.InuArchiveQuotaPause)
                     else -> bytes
                 }
                 items.add(UItem.asButton(ROW_IDS.getValue(kind), kindIcon(kind), kindTitle(kind), status)
-                    .setEnabled(!loading && !media?.accounts.isNullOrEmpty()))
+                    .setEnabled(!loading))
                 continue
             }
             if (kind != Kind.DELETED && kind != Kind.EDITS && (stat == null || stat.count == 0 && stat.size == 0L)) continue
@@ -135,43 +136,6 @@ class CacheManagementSettingsActivity : SettingsPageActivity() {
             media = snapshot?.media
             loading = false
             listView?.adapter?.update(true)
-            showArchiveOffer()
-        }
-    }
-
-    private fun showArchiveOffer() {
-        if (InuConfig.ARCHIVE_MEDIA_SPACE_OFFER_SHOWN.value || parentLayout?.lastFragment !== this || visibleDialog != null) return
-        val largest = media?.accounts?.maxByOrNull { it.value.copyBytes } ?: return
-        if (largest.value.copyBytes <= 10L * 1024 * 1024 * 1024) return
-        val dialog = AlertDialog.Builder(parentActivity ?: return)
-            .setTitle(kindTitle(Kind.MEDIA))
-            .setMessage(LocaleController.formatString(R.string.InuArchiveMediaSpaceOffer,
-                AndroidUtilities.formatFileSize(largest.value.copyBytes)))
-            .setPositiveButton(LocaleController.getString(R.string.InuArchiveMediaReview)) { _, _ ->
-                presentFragment(ArchiveMediaActivity(largest.key))
-            }
-            .setNegativeButton(LocaleController.getString(R.string.InuArchiveMediaLater), null)
-            .setNeutralButton(LocaleController.getString(R.string.InuArchiveMediaFreeSpace)) { _, _ ->
-                presentFragment(ArchiveMediaActivity(largest.key, true))
-            }
-            .create()
-        if (showDialog(dialog) != null) InuConfig.ARCHIVE_MEDIA_SPACE_OFFER_SHOWN.value = true
-    }
-
-    private fun openArchiveMedia() {
-        if (loading) return
-        val accounts = media?.accounts?.entries?.toList().orEmpty()
-        if (accounts.size == 1) {
-            presentFragment(ArchiveMediaActivity(accounts.single().key))
-        } else if (accounts.isNotEmpty()) {
-            val labels = accounts.map { (id, size) ->
-                "${id} · ${AndroidUtilities.formatFileSize(size.bytes)}"
-            }.toTypedArray()
-            showDialog(AlertDialog.Builder(parentActivity ?: return)
-                .setTitle(kindTitle(Kind.MEDIA))
-                .setItems(labels) { _, which ->
-                    presentFragment(ArchiveMediaActivity(accounts[which].key))
-                }.create())
         }
     }
 
@@ -351,7 +315,7 @@ class CacheManagementSettingsActivity : SettingsPageActivity() {
             return
         }
         if (kind == Kind.MEDIA) {
-            openArchiveMedia()
+            presentFragment(ArchiveLimitsActivity())
             return
         }
         val stat = stats.firstOrNull { it.kind == kind } ?: return

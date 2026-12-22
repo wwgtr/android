@@ -12,18 +12,23 @@ import android.graphics.drawable.DrawableWrapper
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.os.Build
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import desu.inugram.InuConfig
 import desu.inugram.helpers.dialogs.MainTabsHelper
 import me.vkryl.android.AnimatorUtils
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.AndroidUtilities.dpf2
 import org.telegram.messenger.AndroidUtilities.lerp
 import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl
+import org.telegram.ui.Components.glass.GlassTabView
 import org.telegram.ui.MainTabsLayout
+import kotlin.math.max
 
 object M3MainTabsHelper {
     const val BAR_HEIGHT: Int = 60
@@ -68,9 +73,37 @@ object M3MainTabsHelper {
 
     private val indicatorRect = RectF()
 
+    class Indicator(view: View, initial: Float) {
+        internal val size = SpringFloat(initial) { view.invalidate() }
+        internal val opacity = SpringFloat(initial, SpringTokens.EFFECT_STIFFNESS, SpringTokens.EFFECT_DAMPING) { view.invalidate() }
+
+        fun select(selected: Boolean, animated: Boolean) {
+            val target = if (selected) 1f else 0f
+            if (animated && SpringMotion.animationsAllowed()) {
+                size.animateTo(target)
+                opacity.animateTo(target)
+            } else {
+                size.snapTo(target)
+                opacity.snapTo(target)
+            }
+        }
+    }
+
     @JvmStatic
-    fun drawIndicator(canvas: Canvas, paint: Paint, viewWidth: Float, color: Int, selectedFactor: Float) {
-        val alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor)
+    fun updateIndicator(view: View, current: Indicator?, initial: Float, selected: Boolean, animated: Boolean): Indicator? {
+        if (!InuConfig.SPRING_ANIMATIONS.value) {
+            current?.select(selected, false)
+            return null
+        }
+        return (current ?: Indicator(view, initial)).also { it.select(selected, animated && view.isAttachedToWindow) }
+    }
+
+    @JvmStatic
+    @JvmOverloads
+    fun drawIndicator(canvas: Canvas, paint: Paint, viewWidth: Float, color: Int, selectedFactor: Float, indicator: Indicator? = null) {
+        val alpha = indicator?.opacity?.value?.coerceIn(0f, 1f) ?: AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor)
+        if (alpha <= 0f) return
+        val size = indicator?.size?.value ?: selectedFactor
         val width = dpf2(INDICATOR_WIDTH)
         val height = dpf2(INDICATOR_HEIGHT)
         val cx = viewWidth / 2f
@@ -78,9 +111,52 @@ object M3MainTabsHelper {
         indicatorRect.set(cx - width / 2f, cy - height / 2f, cx + width / 2f, cy + height / 2f)
         paint.color = Theme.multAlpha(color, INDICATOR_ALPHA * alpha)
         canvas.save()
-        canvas.scale(lerp(INDICATOR_APPEAR_SCALE_X, 1f, selectedFactor), 1f, cx, cy)
+        canvas.scale(lerp(INDICATOR_APPEAR_SCALE_X, 1f, size), 1f, cx, cy)
         canvas.drawRoundRect(indicatorRect, height / 2f, height / 2f, paint)
         canvas.restore()
+    }
+
+    @JvmStatic
+    fun applyTab(tab: GlassTabView, colorSelected: Int) {
+        val iconSize = ICON_SIZE.toInt()
+        val compact = tab.textView.visibility == View.GONE
+        val iconTop = iconTopMargin
+        val lp = if (compact) {
+            LayoutHelper.createFrame(iconSize, iconSize, Gravity.CENTER)
+        } else {
+            LayoutHelper.createFrame(iconSize, iconSize.toFloat(), Gravity.CENTER_HORIZONTAL or Gravity.TOP, 0f, iconTop, 0f, 0f)
+        }
+        val avatar = tab.backupImageView
+        if (avatar != null) {
+            avatar.setRoundRadius(dp(iconSize / 2f))
+            avatar.layoutParams = lp
+        } else {
+            tab.imageView.layoutParams = lp
+        }
+        tab.textView.layoutParams = LayoutHelper.createFrame(
+            LayoutHelper.MATCH_PARENT,
+            LABEL_HEIGHT,
+            Gravity.CENTER_HORIZONTAL or Gravity.TOP,
+            0f,
+            LABEL_TOP_MARGIN,
+            0f,
+            0f,
+        )
+        applyTabRipple(tab, colorSelected)
+    }
+
+    @JvmStatic
+    fun fillEqualWidths(layout: MainTabsLayout, widths: FloatArray, maxTotalWidth: Int, visibleChildCount: Int) {
+        val count = max(1, visibleChildCount)
+        val equalWidth = maxTotalWidth / count
+        var remainder = maxTotalWidth - equalWidth * visibleChildCount
+        for (a in 0 until layout.childCount) {
+            if (!layout.isViewVisible(layout.getChildAt(a))) {
+                widths[a] = 0f
+                continue
+            }
+            widths[a] = (equalWidth + if (remainder-- > 0) 1 else 0).toFloat()
+        }
     }
 
     @JvmStatic

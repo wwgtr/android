@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 532b0de193..b664a72a8b 100644
+index ac482e462a..5adb1f817e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 @@ -8460,6 +8460,9 @@ public class MessagesController extends BaseController implements NotificationCe
@@ -12,7 +12,7 @@ index 532b0de193..b664a72a8b 100644
                      if (error == null) {
                          TLRPC.TL_messages_affectedHistory res = (TLRPC.TL_messages_affectedHistory) response;
                          if (res.offset > 0) {
-@@ -20668,6 +20671,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -20703,6 +20706,7 @@ public class MessagesController extends BaseController implements NotificationCe
          try {
              Collections.sort(allDialogs, dialogComparator);
          } catch (Exception e) {}

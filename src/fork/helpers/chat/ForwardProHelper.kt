@@ -1,7 +1,7 @@
 package desu.inugram.helpers.chat
 
+import android.widget.Toast
 import android.content.Context
-import android.content.res.ColorStateList
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.util.Patterns
@@ -9,37 +9,45 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.HorizontalScrollView
-import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import desu.inugram.InuConfig
 import desu.inugram.InuHooks
+import desu.inugram.helpers.dialogs.FolderHelper
+import desu.inugram.helpers.feed.FeedMessageUtils
 import desu.inugram.helpers.restrictions.RestrictedFeaturesHelper
 import desu.inugram.helpers.vibration.VibrationHelper
 import desu.inugram.ui.MessageEditorFragment
+import org.telegram.messenger.AccountInstance
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.DialogObject
+import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.MediaDataController
 import org.telegram.messenger.MessageObject
+import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
 import org.telegram.messenger.SendMessagesHelper
 import org.telegram.tgnet.SerializedData
 import org.telegram.tgnet.TLRPC
+import org.telegram.tgnet.tl.TL_iv
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.AlertsCreator
+import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.ShareAlert
+import org.telegram.ui.Components.TextStyleSpan
 import org.telegram.ui.Components.URLSpanReplacement
+import org.telegram.ui.iv.RichEditor
 
 object ForwardProHelper {
     enum class Entry(val setting: InuConfig.BoolItem) {
+        SIDE(InuConfig.FORWARD_PRO_ENABLED),
         MENU(InuConfig.FORWARD_PRO_MENU),
         SELECTION_BOTTOM(InuConfig.FORWARD_PRO_SELECTION_BOTTOM),
         SELECTION_TOP(InuConfig.FORWARD_PRO_SELECTION_TOP),
@@ -48,7 +56,26 @@ object ForwardProHelper {
     }
 
     @JvmStatic
+    fun canSchedule(account: Int, did: Long, hasTopic: Boolean): Boolean {
+        if (!InuConfig.FORWARD_PRO_ENABLED.value || !InuHooks.isSlotReady(account)) return false
+        val controller = MessagesController.getInstance(account)
+        if (DialogObject.isEncryptedDialog(did) || controller.isMonoForum(did) || controller.isForum(did) && !hasTopic) return false
+        if (controller.getSendPaidMessagesStars(did) > 0 || DialogObject.getMessagesStarsPrice(controller.isUserContactBlocked(did)) > 0) return false
+        if (DialogObject.isUserDialog(did)) return controller.getUser(did)?.bot == false
+        val chat = controller.getChat(-did) ?: return false
+        return ChatObject.canWriteToChat(chat)
+    }
+
+    @JvmStatic
     fun enabled(entry: Entry) = InuConfig.FORWARD_PRO_ENABLED.value && entry.setting.value
+
+    // entiny: the stock shared media hook passes a fixed false, so its No-Quote entry raises this flag around the call
+    @JvmField
+    var hideAuthorNext = false
+
+    // entiny: counts opened sheets, so a caller can tell whether its forward went to the sheet or to the classic picker
+    @JvmField
+    var openCount = 0
 
     @JvmStatic
     fun open(
@@ -58,6 +85,8 @@ object ForwardProHelper {
         hideAuthor: Boolean,
         onSend: Runnable?,
     ): Boolean {
+        val hide = hideAuthor || hideAuthorNext
+        hideAuthorNext = false
         if (!enabled(entry) || messages.isEmpty()) return false
         val controller = owner.messagesController
         val context = owner.context ?: return false
@@ -66,24 +95,20 @@ object ForwardProHelper {
                     DialogObject.isEncryptedDialog(it.dialogId) || (it.messageOwner.media?.ttl_seconds ?: 0) != 0 ||
                     (!InuConfig.ALLOW_FORWARD_RESTRICTED.value && RestrictedFeaturesHelper.isSourceNoForwards(controller, it))
             }) return false
-        val units = messages.sortedWith(compareBy<MessageObject>({ it.messageOwner.date }, { it.dialogId }, { it.id }))
+        val sources = if (owner is ChatActivity && owner.isFeedSearch()) {
+            ArrayList(messages).also { FeedMessageUtils.resolveForForward(owner.currentAccount, it) }
+        } else messages
+        val units = sources.sortedWith(compareBy<MessageObject>({ it.messageOwner.date }, { it.dialogId }, { it.id }))
             .groupBy { Triple(it.dialogId, it.groupId, if (it.groupId == 0L) it.id else 0) }
         val ordered = ArrayList(units.values.flatten())
-        val state = Sheet(owner, ordered, hideAuthor, onSend)
+        val state = Sheet(owner, ordered, hide, onSend)
         val alert = ShareAlert(
             context, owner as? ChatActivity, ordered, null, null, false,
             null, null, false, false, false, null, owner.resourceProvider, state,
         )
-        return owner.showDialog(alert) != null
-    }
-
-    private enum class Category(val title: Int) {
-        RECENT(R.string.InuForwardProRecent),
-        PEOPLE(R.string.InuForwardProPeople),
-        CONTACTS(R.string.InuForwardProContacts),
-        GROUPS(R.string.InuForwardProGroups),
-        CHANNELS(R.string.InuForwardProChannels),
-        BOTS(R.string.InuForwardProBots),
+        val shown = owner.showDialog(alert) != null
+        if (shown) openCount++
+        return shown
     }
 
     class Sheet(
@@ -94,19 +119,29 @@ object ForwardProHelper {
     ) {
         val account = owner.currentAccount
         private val generation = InuHooks.slotGeneration(account)
+        private var sendCommentLast = false
+        val commentAfter get() = sendCommentLast && InuConfig.FORWARD_PRO_COMMENT_ORDER.value
         private val edits = HashMap<Int, CharSequence>()
-        private var category = Category.RECENT
+        private val folders = owner.messagesController.getDialogFilters().filterNot { it.isDefault || it.locked }
+        private var folder: MessagesController.DialogFilter? = null
+        private var contactsOnly = false
+        private val showSendRow = InuConfig.FORWARD_PRO_SEND_BUTTONS.value
+        private var refreshSender: (() -> Unit)? = null
         private var silent = false
         private var hideCaption = false
         private var stripLinks = false
+        private var refreshEditButton: (() -> Unit)? = null
         private val controller get() = owner.messagesController
-        private val canEdit = messages.any { editable(it) }
-        private val showToggles = InuConfig.FORWARD_PRO_SENDER.value || InuConfig.FORWARD_PRO_CAPTION.value ||
+        // entiny: a single rich post has no text to edit, so it opens the rich editor and goes out as a copy
+        private val richSource = messages.singleOrNull()?.takeIf { it.messageOwner?.rich_message != null }
+        private var richEdit: TL_iv.RichMessage? = null
+        private val canEdit = richSource != null || messages.any { editable(it) }
+        private val hasButtons =
+            InuConfig.FORWARD_PRO_SENDER.value || InuConfig.FORWARD_PRO_CAPTION.value ||
             InuConfig.FORWARD_PRO_LINKS.value || InuConfig.FORWARD_PRO_SILENT.value ||
+            InuConfig.FORWARD_PRO_COMMENT_ORDER.value || InuConfig.FORWARD_PRO_COMMENT_FORMAT.value ||
             InuConfig.FORWARD_PRO_EDIT.value && canEdit
-        private val showSendRow = InuConfig.FORWARD_PRO_SEND_BUTTONS.value
-        val headerHeight = 48 + (if (showSendRow) SEND_ROW else 0) + (if (showToggles) 48 else 0)
-        private var refreshSender: (() -> Unit)? = null
+        val headerHeight = 48 + (if (showSendRow) SEND_ROW else 0) + (if (hasButtons) 48 else 0)
 
         fun controls(alert: ShareAlert, refreshDialogs: Runnable): View {
             val context = alert.context
@@ -116,35 +151,39 @@ object ForwardProHelper {
             val activeBackground = (accent and 0x00ffffff) or 0x24000000
             val controls = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             val tabs = row(context, controls)
-            val tabViews = LinkedHashMap<Category, TextView>()
-            for (tab in Category.entries) {
-                val view = TextView(context).apply {
-                    text = getString(tab.title)
+            fun styleTab(tab: TextView, selected: Boolean) {
+                tab.isSelected = selected
+                tab.setTextColor(if (selected) accent else textColor)
+                tab.background = if (selected) Theme.createRoundRectDrawable(dp(18f), activeBackground) else null
+            }
+            var selectedTab: TextView? = null
+            fun addTab(title: CharSequence, filter: MessagesController.DialogFilter?, contacts: Boolean) {
+                val tab = TextView(context).apply {
+                    text = title
                     textSize = 14f
                     gravity = Gravity.CENTER
+                    setSingleLine()
                     setPadding(dp(12f), 0, dp(12f), 0)
-                    background = Theme.createRoundRectDrawable(dp(18f), activeBackground)
+                    styleTab(this, filter == folder && contacts == contactsOnly)
+                    if (isSelected) selectedTab = this
                     setOnClickListener {
-                        if (category != tab) {
-                            category = tab
-                            haptic(this)
-                            for ((key, label) in tabViews) {
-                                label.isSelected = key == tab
-                                label.setTextColor(if (label.isSelected) accent else textColor)
-                                label.background.alpha = if (label.isSelected) 255 else 0
-                            }
-                            refreshDialogs.run()
-                        }
+                        if (folder == filter && contactsOnly == contacts) return@setOnClickListener
+                        folder = filter
+                        contactsOnly = contacts
+                        haptic(this)
+                        selectedTab?.let { styleTab(it, false) }
+                        selectedTab = this
+                        styleTab(this, true)
+                        refreshDialogs.run()
                     }
-                    isSelected = tab == category
-                    setTextColor(if (isSelected) accent else textColor)
-                    background.alpha = if (isSelected) 255 else 0
                 }
-                tabViews[tab] = view
-                tabs.addView(view, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36))
+                tabs.addView(tab, if (LocaleController.isRTL) 0 else -1, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36))
             }
-            if (showSendRow) controls.addView(sendRow(alert, accent, textColor, activeBackground), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, SEND_ROW))
-            if (!showToggles) return controls
+            addTab(getString(R.string.FilterAllChats), null, false)
+            addTab(getString(R.string.InuForwardProContacts), null, true)
+            for (filter in folders) addTab(FolderHelper.getTabInfo(filter).first, filter, false)
+            if (showSendRow) controls.addView(sendRow(alert, accent, activeBackground), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, SEND_ROW))
+            if (!hasButtons) return controls
             val buttons = row(context, controls)
             fun button(
                 visible: Boolean,
@@ -152,40 +191,56 @@ object ForwardProHelper {
                 icon: Int,
                 active: () -> Boolean,
                 toggle: () -> Unit,
-            ) {
-                if (!visible) return
-                val button = ImageButton(context).apply {
-                    contentDescription = getString(label)
-                    setImageResource(icon)
-                    scaleType = android.widget.ImageView.ScaleType.CENTER
-                    setOnClickListener {
-                        haptic(this)
-                        toggle()
-                        isSelected = active()
-                        imageTintList = ColorStateList.valueOf(if (isSelected) accent else textColor)
-                        background = Theme.createCircleDrawable(dp(40f), if (isSelected) activeBackground else 0)
-                    }
-                    isSelected = active()
-                    imageTintList = ColorStateList.valueOf(if (isSelected) accent else textColor)
-                    background = Theme.createCircleDrawable(dp(40f), if (isSelected) activeBackground else 0)
+            ): (() -> Unit)? {
+                if (!visible) return null
+                val glyph = context.getDrawable(icon)?.mutate()?.apply {
+                    setBounds(0, 0, dp(20f), dp(20f))
                 }
-                if (label == R.string.InuForwardProSender) refreshSender = {
+                val button = TextView(context).apply {
+                    text = getString(label)
+                    textSize = 14f
+                    gravity = Gravity.CENTER
+                    setSingleLine()
+                    includeFontPadding = false
+                    setPadding(dp(12f), 0, dp(12f), 0)
+                    compoundDrawablePadding = dp(6f)
+                    if (LocaleController.isRTL) setCompoundDrawables(null, null, glyph, null)
+                    else setCompoundDrawables(glyph, null, null, null)
+                }
+                val refreshState = {
                     button.isSelected = active()
-                    button.imageTintList = ColorStateList.valueOf(if (button.isSelected) accent else textColor)
-                    button.background = Theme.createCircleDrawable(dp(40f), if (button.isSelected) activeBackground else 0)
+                    val color = if (button.isSelected) accent else textColor
+                    glyph?.setTint(color)
+                    button.setTextColor(color)
+                    val fill = if (button.isSelected) activeBackground else ((textColor and 0x00ffffff) or 0x10000000)
+                    button.background = Theme.createRoundRectDrawable(dp(18f), fill)
                 }
-                buttons.addView(button, LayoutHelper.createLinear(48, 48))
+                button.setOnClickListener {
+                    haptic(button)
+                    toggle()
+                    refreshState()
+                }
+                refreshState()
+                buttons.addView(button, if (LocaleController.isRTL) 0 else -1, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36, 3f, 0f, 3f, 0f))
+                return refreshState
             }
-            button(InuConfig.FORWARD_PRO_SENDER.value, R.string.InuForwardProSender, R.drawable.msg_contact, { hideAuthor }) { hideAuthor = !hideAuthor }
+
+            button(InuConfig.FORWARD_PRO_COMMENT_ORDER.value, R.string.InuForwardProCommentLast, R.drawable.msg_forward, { commentAfter }) {
+                sendCommentLast = !commentAfter
+            }
+            button(InuConfig.FORWARD_PRO_COMMENT_FORMAT.value, R.string.InuForwardProCommentFormat, R.drawable.msg_text_outlined, { false }) {
+                formatComment(alert)
+            }
+            refreshSender = button(InuConfig.FORWARD_PRO_SENDER.value, R.string.InuForwardProSender, R.drawable.msg_contact, { hideAuthor }) { hideAuthor = !hideAuthor }
             button(InuConfig.FORWARD_PRO_CAPTION.value, R.string.InuForwardProCaption, R.drawable.msg_photos, { hideCaption }) { hideCaption = !hideCaption }
-            button(InuConfig.FORWARD_PRO_EDIT.value && canEdit, R.string.InuForwardProEdit, R.drawable.msg_edit, { edits.isNotEmpty() }) { edit(alert) }
+            refreshEditButton = button(InuConfig.FORWARD_PRO_EDIT.value && canEdit, R.string.InuForwardProEdit, R.drawable.msg_edit, { edits.isNotEmpty() || richEdit != null }) { edit(alert) }
             button(InuConfig.FORWARD_PRO_LINKS.value, R.string.InuForwardProLinks, R.drawable.msg_link, { stripLinks }) { stripLinks = !stripLinks }
             button(InuConfig.FORWARD_PRO_SILENT.value, R.string.InuForwardProSilent, R.drawable.msg_mute, { silent }) { silent = !silent }
             return controls
         }
 
         // entiny: two ways to send in one tap: the content alone as if written here, or a normal forward that names where it came from
-        private fun sendRow(alert: ShareAlert, accent: Int, textColor: Int, activeBackground: Int): View {
+        private fun sendRow(alert: ShareAlert, accent: Int, activeBackground: Int): View {
             val context = alert.context
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -224,28 +279,73 @@ object ForwardProHelper {
             return row
         }
 
+        private fun formatComment(alert: ShareAlert) {
+            val field = alert.inu_commentEditor() ?: return
+            val editable = field.text ?: return
+            val original = editable.toString()
+            if (original.isBlank()) {
+                android.widget.Toast.makeText(alert.context, getString(R.string.InuForwardProCommentHint), android.widget.Toast.LENGTH_SHORT).show()
+                field.requestFocus()
+                return
+            }
+            val a = field.selectionStart
+            val b = field.selectionEnd
+            if (a !in 0..original.length || b !in 0..original.length) return
+            val selected = a != b
+            val start = if (selected) minOf(a, b) else 0
+            val end = if (selected) maxOf(a, b) else original.length
+            val styles = listOf(
+                R.string.Bold to TextStyleSpan.FLAG_STYLE_BOLD,
+                R.string.Italic to TextStyleSpan.FLAG_STYLE_ITALIC,
+                R.string.Underline to TextStyleSpan.FLAG_STYLE_UNDERLINE,
+                R.string.Strike to TextStyleSpan.FLAG_STYLE_STRIKE,
+                R.string.Mono to TextStyleSpan.FLAG_STYLE_MONO,
+                R.string.Spoiler to TextStyleSpan.FLAG_STYLE_SPOILER,
+                R.string.InuForwardProCommentClear to 0,
+            )
+            AlertDialog.Builder(alert.context, owner.resourceProvider)
+                .setTitle(getString(if (selected) R.string.InuForwardProCommentSelection else R.string.InuForwardProCommentWhole))
+                .setItems(styles.map { getString(it.first) }.toTypedArray()) { _, index ->
+                    if (!alert.isShowing || !field.isAttachedToWindow || field.text !== editable ||
+                        editable.toString() != original || !InuConfig.FORWARD_PRO_ENABLED.value ||
+                        !InuConfig.FORWARD_PRO_COMMENT_FORMAT.value ||
+                        !InuHooks.isCurrentSlot(account, generation)) return@setItems
+                    val flag = styles.getOrNull(index)?.second ?: return@setItems
+                    if (flag == 0) {
+                        val mask = styles.fold(0) { bits, style -> bits or style.second }
+                        field.removeStyle(mask, start, end)
+                    } else {
+                        field.setSelection(start, end)
+                        field.toggleStyleForSelection(flag)
+                    }
+                    if (field.text === editable && end <= editable.length) field.setSelection(a, b)
+                }
+                .show()
+        }
+
         private fun row(context: Context, controls: LinearLayout): LinearLayout {
             val content = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
+                gravity = LayoutHelper.getAbsoluteGravityStart() or Gravity.CENTER_VERTICAL
                 setPadding(dp(8f), 0, dp(8f), 0)
             }
             val scroll = HorizontalScrollView(context).apply {
                 isHorizontalScrollBarEnabled = false
+                isFillViewport = true
                 addView(content)
+                if (LocaleController.isRTL) post { scrollTo(content.width - width, 0) }
             }
             controls.addView(scroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48))
             return content
         }
 
         fun filter(dialogs: MutableList<TLRPC.Dialog>) {
-            when (category) {
-                Category.RECENT -> dialogs.sortByDescending { it.last_message_date }
-                Category.PEOPLE -> dialogs.retainAll { DialogObject.isUserDialog(it.id) && controller.getUser(it.id)?.bot == false }
-                Category.CONTACTS -> dialogs.retainAll { DialogObject.isUserDialog(it.id) && controller.getUser(it.id)?.let { u -> u.contact && !u.bot } == true }
-                Category.BOTS -> dialogs.retainAll { DialogObject.isUserDialog(it.id) && controller.getUser(it.id)?.bot == true }
-                Category.GROUPS -> dialogs.retainAll { DialogObject.isChatDialog(it.id) && controller.getChat(-it.id)?.let { chat -> !ChatObject.isChannel(chat) || chat.megagroup } == true }
-                Category.CHANNELS -> dialogs.retainAll { DialogObject.isChatDialog(it.id) && controller.getChat(-it.id)?.let { chat -> ChatObject.isChannel(chat) && !chat.megagroup } == true }
+            if (contactsOnly) {
+                dialogs.retainAll { DialogObject.isUserDialog(it.id) && owner.messagesController.getUser(it.id)?.let { u -> u.contact && !u.bot } == true }
+                return
             }
+            val selected = folder ?: return
+            val instance = AccountInstance.getInstance(account)
+            dialogs.retainAll { selected.includesDialog(instance, it.id, it) }
         }
 
         fun notify(default: Boolean): Boolean = default && !silent
@@ -254,7 +354,9 @@ object ForwardProHelper {
             onSend?.run()
             haptic(view, HapticFeedbackConstants.LONG_PRESS)
             if (InuConfig.FORWARD_PRO_NOTICE.value) {
-                Toast.makeText(view.context, getString(R.string.InuForwardProQueued), Toast.LENGTH_SHORT).show()
+                BulletinFactory.of(owner).createSimpleBulletin(R.raw.forward, getString(R.string.InuForwardProQueued))
+                    .hideAfterBottomSheet(false)
+                    .show()
             }
         }
 
@@ -262,26 +364,58 @@ object ForwardProHelper {
             if (InuConfig.FORWARD_PRO_HAPTICS.value && !VibrationHelper.blocked()) view.performHapticFeedback(effect)
         }
 
+        private fun editRich(alert: ShareAlert, source: MessageObject) {
+            val fragment = RichEditor(richEdit ?: source.messageOwner.rich_message)
+                .setChatActivity(owner as? ChatActivity)
+                .setForwardCopyResult { result ->
+                    richEdit = result
+                    refreshEditButton?.invoke()
+                }
+                .setOnEditorClosed {
+                    AndroidUtilities.runOnUIThread {
+                        if (InuHooks.isCurrentSlot(account, generation) && InuConfig.FORWARD_PRO_ENABLED.value &&
+                            owner.isLastFragment && owner.parentActivity != null && owner.visibleDialog == null && !alert.isDismissed()) {
+                            owner.setVisibleDialog(alert)
+                            alert.show()
+                        } else {
+                            alert.dismiss()
+                        }
+                    }
+                }
+            fragment.setCurrentAccount(account)
+            owner.setVisibleDialog(null)
+            alert.hide()
+            if (!owner.presentFragment(fragment)) {
+                owner.setVisibleDialog(alert)
+                alert.show()
+            }
+        }
+
         private fun edit(alert: ShareAlert) {
+            richSource?.let { return editRich(alert, it) }
             val items = messages.mapIndexedNotNull { index, message ->
                 if (!editable(message)) return@mapIndexedNotNull null
                 val original = editorText(message)
                 MessageEditorFragment.Item(message, true, original, edits[index] ?: original, hasMedia(message), index)
             }
             if (items.isEmpty()) return
-            val fragment = MessageEditorFragment(items, R.string.InuForwardProEdit, compareFormatting = true) { result ->
+            val fragment = MessageEditorFragment(
+                items,
+                R.string.InuForwardProEdit,
+                compareFormatting = true,
+                maxEditorLines = InuConfig.FORWARD_PRO_EDITOR_MAX_LINES.value.coerceIn(3, 24),
+            ) { result ->
                 if (result != null) {
                     edits.clear()
                     edits.putAll(result)
+                    refreshEditButton?.invoke()
                 }
-                AndroidUtilities.runOnUIThread {
-                    if (InuHooks.isCurrentSlot(account, generation) && InuConfig.FORWARD_PRO_ENABLED.value &&
-                        owner.isLastFragment && owner.parentActivity != null && owner.visibleDialog == null && !alert.isDismissed()) {
-                        owner.setVisibleDialog(alert)
-                        alert.show()
-                    } else {
-                        alert.dismiss()
-                    }
+                if (InuHooks.isCurrentSlot(account, generation) && InuConfig.FORWARD_PRO_ENABLED.value &&
+                    owner.isLastFragment && owner.parentActivity != null && owner.visibleDialog == null && !alert.isDismissed()) {
+                    owner.setVisibleDialog(alert)
+                    alert.show()
+                } else {
+                    alert.dismiss()
                 }
             }
             fragment.setCurrentAccount(account)
@@ -297,6 +431,14 @@ object ForwardProHelper {
             if (!InuHooks.isCurrentSlot(account, generation) || !InuConfig.FORWARD_PRO_ENABLED.value) return null
             val note = comment?.let { readContent(it) }
             val preparedNote = if (stripLinks && note != null) withoutLinks(note) ?: return invalid() else note
+            val richEdited = richSource?.let { source -> richEdit?.takeUnless { hideCaption && RichCopyHelper.hasRichMedia(source) } }
+            if (richSource != null && richEdited != null) {
+                if (stripLinks) return invalid()
+                return Payload(
+                    account, generation, listOf(Batch(arrayListOf(richSource), false, richEdited)), hideAuthor || hideCaption, hideCaption, owner,
+                    preparedNote?.takeIf { it.text.isNotBlank() }, !stripLinks,
+                )
+            }
             val batches = ArrayList<Batch>()
             var index = 0
             while (index < messages.size) {
@@ -366,7 +508,7 @@ object ForwardProHelper {
 
     private const val SEND_ROW = 52
 
-    class Batch(val messages: ArrayList<MessageObject>, val copy: Boolean)
+    class Batch(val messages: ArrayList<MessageObject>, val copy: Boolean, val rich: TL_iv.RichMessage? = null)
 
     class CopyList(source: Collection<MessageObject>) : ArrayList<MessageObject>(source)
 
@@ -404,11 +546,20 @@ object ForwardProHelper {
             return true
         }
 
-        fun send(did: Long, notify: Boolean, topic: MessageObject?, timestamp: Int, stars: Long, mono: Long): Int {
+        @JvmOverloads
+        fun send(
+            did: Long, notify: Boolean, topic: MessageObject?, timestamp: Int, stars: Long, mono: Long,
+            scheduleDate: Int = 0, repeat: Int = 0,
+        ): Int {
             val sender = SendMessagesHelper.getInstance(account)
             for (batch in batches) {
+                val rich = batch.rich
+                if (rich != null) {
+                    RichCopyHelper.sendEdited(account, rich, batch.messages[0], did, topic, notify, scheduleDate, mono)
+                    continue
+                }
                 val outgoing = if (batch.copy) CopyList(batch.messages) else batch.messages
-                val result = sender.sendMessage(outgoing, did, hideAuthor, hideCaption, notify, 0, 0, topic, timestamp, stars, mono, null)
+                val result = sender.sendMessage(outgoing, did, hideAuthor, hideCaption, notify, scheduleDate, repeat, topic, timestamp, stars, mono, null)
                 if (result != 0) return result
             }
             return 0

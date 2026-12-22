@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 0e241d49bd..2d3dd9a792 100644
+index a7f7d704b3..d64b7f73db 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -535,6 +535,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -541,6 +541,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      private int undoViewIndex;
      private UndoView[] undoView = new UndoView[2];
      public FilterTabsView filterTabsView;
@@ -10,7 +10,7 @@ index 0e241d49bd..2d3dd9a792 100644
      private boolean askingForPermissions;
      private int searchViewPagerIndex;
      @Nullable
-@@ -3157,6 +3158,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3164,6 +3165,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
      @Override
      public ActionBar createActionBar(Context context) {
          ActionBar actionBar = new ActionBar(context, resourceProvider) {

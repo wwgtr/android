@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 8a5a91c591..e098632e76 100644
+index 6016d703ff..a7f7d704b3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -4163,7 +4163,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -4166,7 +4166,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      }
                      updateVisibleRows(MessagesController.UPDATE_MASK_SELECT_DIALOG);
                      updateCounters(false);

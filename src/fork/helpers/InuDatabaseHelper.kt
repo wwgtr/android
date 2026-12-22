@@ -1,24 +1,29 @@
 package desu.inugram.helpers
 
+import desu.inugram.helpers.archive.ArchiveDatabase
+import org.telegram.SQLite.SQLiteCursor
 import org.telegram.SQLite.SQLiteDatabase
 import org.telegram.messenger.MessagesStorage
 
+// Stay below SQLite's legacy 999-variable limit, including fixed parameters.
+// Deduplicate before splitting so an IN query never returns a row twice.
+internal fun <T> Collection<T>.sqlIdBatches(): List<List<T>> =
+    if (size <= 500) listOfNotNull(toList().takeIf { it.isNotEmpty() }) else distinct().chunked(500)
+
 object InuDatabaseHelper {
     @JvmStatic
-    fun migrate(messagesStorage: MessagesStorage) {
-        EntinyDatabase.sync(messagesStorage)
+    fun migrate(messagesStorage: MessagesStorage, account: Int) {
+        try {
+            EntinyDatabase.sync(messagesStorage)
+        } finally {
+            ArchiveDatabase.bind(account, messagesStorage)
+        }
     }
 
-    fun loadBookmarks(db: SQLiteDatabase): List<Pair<Long, Int>> {
-        val list = ArrayList<Pair<Long, Int>>()
-        val cursor = db.queryFinalized("SELECT dialog_id, msg_id FROM inu_bookmarks ORDER BY added_at, msg_id")
-        try {
-            while (cursor.next()) list.add(cursor.longValue(0) to cursor.intValue(1))
-        } finally {
-            cursor.dispose()
+    fun loadBookmarks(db: SQLiteDatabase): List<Pair<Long, Int>> =
+        db.readList("SELECT dialog_id, msg_id FROM inu_bookmarks ORDER BY added_at, msg_id") { cursor ->
+            cursor.longValue(0) to cursor.intValue(1)
         }
-        return list
-    }
 
     fun addBookmarks(db: SQLiteDatabase, dialogId: Long, msgIds: List<Int>) {
         val now = (System.currentTimeMillis() / 1000).toInt()
@@ -26,7 +31,11 @@ object InuDatabaseHelper {
     }
 
     fun removeBookmarks(db: SQLiteDatabase, dialogId: Long, msgIds: List<Int>) {
-        db.exec("DELETE FROM inu_bookmarks WHERE dialog_id = $dialogId AND msg_id IN (${msgIds.joinToString(",")})")
+        if (msgIds.isEmpty()) return
+        for (batch in msgIds.sqlIdBatches()) {
+            val placeholders = batch.joinToString(",") { "?" }
+            db.exec("DELETE FROM inu_bookmarks WHERE dialog_id = ? AND msg_id IN ($placeholders)", dialogId, *batch.toTypedArray())
+        }
     }
 
     fun clearBookmarks(db: SQLiteDatabase) {
@@ -52,10 +61,20 @@ object InuDatabaseHelper {
         db.exec("INSERT INTO inu_contact_changes(user_id, field, old_value, new_value, date) VALUES(?, ?, ?, ?, ?)", userId, field, oldValue, newValue, date)
     }
 
+    fun trimContactPhotos(db: SQLiteDatabase, userId: Long) {
+        db.exec(
+            """UPDATE inu_contact_changes SET old_value = NULL WHERE rowid IN (
+                SELECT rowid FROM inu_contact_changes WHERE user_id = ? AND field = 'photo' AND old_value IS NOT NULL
+                ORDER BY rowid DESC LIMIT -1 OFFSET 10
+            )""",
+            userId,
+        )
+    }
+
     fun loadContactChanges(db: SQLiteDatabase, userId: Long, limit: Int = 200): List<ContactChangeRow> {
         val list = ArrayList<ContactChangeRow>()
         val cursor = db.queryFinalized(
-            "SELECT field, old_value, new_value, date FROM inu_contact_changes WHERE user_id = ? ORDER BY date DESC LIMIT ?",
+            "SELECT field, old_value, new_value, date FROM inu_contact_changes WHERE user_id = ? ORDER BY date DESC, rowid DESC LIMIT ?",
             userId, limit,
         )
         try {
@@ -147,7 +166,10 @@ object InuDatabaseHelper {
         if (userIds == null) {
             db.exec("DELETE FROM inu_presence_logs")
         } else if (userIds.isNotEmpty()) {
-            db.exec("DELETE FROM inu_presence_logs WHERE user_id IN (${userIds.joinToString(",")})")
+            for (batch in userIds.sqlIdBatches()) {
+                val placeholders = batch.joinToString(",") { "?" }
+                db.exec("DELETE FROM inu_presence_logs WHERE user_id IN ($placeholders)", *batch.toTypedArray())
+            }
         }
     }
 
@@ -156,6 +178,8 @@ object InuDatabaseHelper {
     }
 
     fun getTableStat(db: SQLiteDatabase, table: String, textColumn: String?, rowBytes: Long): DialogCacheStat {
+        require(table.matches(Regex("^[a-zA-Z0-9_]+$"))) { "Invalid input" }
+        require(textColumn == null || textColumn.matches(Regex("^[a-zA-Z0-9_]+$"))) { "Invalid input" }
         val sum = if (textColumn != null) "SUM(LENGTH($textColumn))" else "0"
         val cursor = db.queryFinalized("SELECT COUNT(*), $sum FROM $table")
         try {
@@ -229,28 +253,12 @@ object InuDatabaseHelper {
         db.exec("DELETE FROM inu_recent_dialogs")
     }
 
-    fun loadRecentDialogs(db: SQLiteDatabase): List<Long> {
-        val list = ArrayList<Long>()
-        val cursor = db.queryFinalized("SELECT dialog_id FROM inu_recent_dialogs ORDER BY opened_at DESC")
-        try {
-            while (cursor.next()) {
-                list.add(cursor.longValue(0))
-            }
-        } finally {
-            cursor.dispose()
+    fun loadRecentDialogs(db: SQLiteDatabase): List<Long> =
+        db.readList("SELECT dialog_id FROM inu_recent_dialogs ORDER BY opened_at DESC") { cursor ->
+            cursor.longValue(0)
         }
-        return list
-    }
 
-    data class DialogCacheStat(
-        val dialogId: Long,
-        val count: Int,
-        val estimatedSize: Long,
-        val mediaSize: Long = 0L,
-        val lastDate: Long = 0L,
-        val preview: String = "",
-        val latestFromId: Long = 0L,
-    )
+    data class DialogCacheStat(val dialogId: Long, val count: Int, val estimatedSize: Long)
 
     fun readKv(db: SQLiteDatabase, key: String): String? {
         val cursor = db.queryFinalized("select value from inu_kv where key = ?", key);
@@ -281,3 +289,13 @@ object InuDatabaseHelper {
         db.exec("INSERT OR REPLACE INTO inu_kv(key, value) VALUES(?, ?)", key, value)
     }
 }
+
+internal inline fun <T> SQLiteCursor.useCursor(block: (SQLiteCursor) -> T): T =
+    try { block(this) } finally { dispose() }
+
+internal inline fun <T> SQLiteDatabase.readList(sql: String, vararg args: Any?, readRow: (SQLiteCursor) -> T): List<T> =
+    queryFinalized(sql, *args).useCursor { cursor ->
+        val list = ArrayList<T>()
+        while (cursor.next()) list.add(readRow(cursor))
+        list
+    }

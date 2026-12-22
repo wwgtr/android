@@ -15,14 +15,21 @@ import desu.inugram.ui.settings.CacheManagementSettingsActivity
 import desu.inugram.ui.settings.CameraSoundSettingsActivity
 import desu.inugram.ui.settings.Schemas
 import desu.inugram.ui.settings.ChatHeaderSettingsActivity
+import desu.inugram.ui.settings.ChatMenuOrderActivity
+import desu.inugram.ui.settings.DebugSettingsActivity
+import desu.inugram.ui.settings.DialogsMenuOrderActivity
+import desu.inugram.ui.settings.FeedExcludedChannelsSettingsActivity
 import desu.inugram.ui.settings.GhostModeSettingsActivity
 import desu.inugram.ui.settings.InuSettingsActivity
 import desu.inugram.ui.settings.IosStyleSettingsActivity
 import desu.inugram.ui.settings.Material3SettingsActivity
 import desu.inugram.ui.settings.MessageDesignSettingsActivity
+import desu.inugram.ui.settings.MessageMenuOrderActivity
 import desu.inugram.ui.settings.DrawerMenuOrderActivity
 import desu.inugram.ui.settings.PillStackSettingsActivity
 import desu.inugram.ui.settings.ParanoiaActivity
+import desu.inugram.ui.settings.ProfileInfoMenuOrderActivity
+import desu.inugram.ui.settings.ProfileSettingsMenuOrderActivity
 import desu.inugram.ui.settings.RegexFilterSettingsActivity
 import desu.inugram.ui.settings.SettingsPageActivity
 import desu.inugram.ui.settings.TranslatorSettingsActivity
@@ -131,6 +138,12 @@ object SearchRegistry {
             RegexFilterSettingsActivity.PAGE,
             TranslatorSettingsActivity.PAGE,
             ParanoiaActivity.PAGE,
+            DialogsMenuOrderActivity.PAGE,
+            FeedExcludedChannelsSettingsActivity.PAGE,
+            ChatMenuOrderActivity.PAGE,
+            MessageMenuOrderActivity.PAGE,
+            ProfileInfoMenuOrderActivity.PAGE,
+            ProfileSettingsMenuOrderActivity.PAGE,
             BackupSettingsActivity.PAGE,
         )
     }

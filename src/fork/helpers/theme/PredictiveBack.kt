@@ -1,14 +1,20 @@
 package desu.inugram.helpers.theme
 
 import android.os.Build
+import android.view.View
 import android.view.ViewGroup
 import android.window.BackEvent
 import android.window.OnBackAnimationCallback
 import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import androidx.annotation.RequiresApi
 import desu.inugram.InuConfig
+import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.BottomSheetTabDialog
+import org.telegram.ui.Components.GroupCallPip
 import org.telegram.ui.LaunchActivity
+import org.telegram.ui.PhotoViewer
 import org.telegram.ui.ViewPagerActivity
 
 interface PredictiveBackSheet {
@@ -45,14 +51,55 @@ object PredictiveBack {
 
     @JvmStatic
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    fun createCallback(target: PredictiveBackTarget, invoke: Runnable): OnBackInvokedCallback =
-        if (isEnabled()) TargetCallback(target, invoke) else OnBackInvokedCallback { invoke.run() }
+    fun createCallback(target: PredictiveBackTarget, invoke: Runnable): OnBackInvokedCallback {
+        val callback: OnBackInvokedCallback =
+            if (isEnabled()) TargetCallback(target, invoke) else OnBackInvokedCallback { invoke.run() }
+        if (target is PhotoViewer) {
+            val window = target.windowView
+            val previous = window.getTag(R.id.inu_viewer_back_listener) as? ViewerBackListener
+            if (previous != null) window.removeOnAttachStateChangeListener(previous)
+            val listener = ViewerBackListener(callback)
+            window.setTag(R.id.inu_viewer_back_listener, listener)
+            window.addOnAttachStateChangeListener(listener)
+        }
+        return callback
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private class ViewerBackListener(private val callback: OnBackInvokedCallback) : View.OnAttachStateChangeListener {
+        private var detached = false
+
+        override fun onViewDetachedFromWindow(view: View) {
+            detached = true
+        }
+
+        override fun onViewAttachedToWindow(view: View) {
+            // entiny: PhotoViewer registers on first open, but PiP reattaches the same view to a new dispatcher.
+            if (!detached) return
+            detached = false
+            view.findOnBackInvokedDispatcher()?.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback,
+            )
+        }
+    }
 
     /** Sheets attached to a fragment share the activity window, so its callback must route to them. */
     @JvmStatic
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     fun wrapAttachedSheets(activity: LaunchActivity, inner: OnBackAnimationCallback): OnBackAnimationCallback =
         AttachedSheetCallback(activity, inner)
+
+    @JvmStatic
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    fun registerTabDialog(dialog: BottomSheetTabDialog) {
+        if (!isEnabled()) return
+        val sheet = dialog.sheet as? BaseFragment.AttachedSheet ?: return
+        val target = sheet as? PredictiveBackTarget ?: return
+        dialog.onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            TargetCallback(target) { sheet.onAttachedBackPressed() },
+        )
+    }
 
     private fun findAttachedSheet(activity: LaunchActivity): BaseFragment.AttachedSheet? {
         val layout = activity.actionBarLayout ?: return null
@@ -71,9 +118,12 @@ object PredictiveBack {
         private var latched: TargetCallback? = null
 
         override fun onBackStarted(backEvent: BackEvent) {
-            val target = findAttachedSheet(activity) as? PredictiveBackTarget
+            val sheet = findAttachedSheet(activity)
+            val target = sheet as? PredictiveBackTarget
             latched = if (target != null && activity.onBackPressed(false) && target.inu_canPredictiveBack()) {
-                TargetCallback(target) { activity.onBackPressed() }
+                TargetCallback(target) {
+                    if (activity.onBackPressed(true) && !GroupCallPip.onBackPressed() && sheet.isShown) sheet.onAttachedBackPressed()
+                }
             } else null
             (latched ?: inner).onBackStarted(backEvent)
         }
