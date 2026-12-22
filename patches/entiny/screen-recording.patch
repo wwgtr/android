@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
-index 6bafbd0..3462df5 100755
+index ec10ce31b431b05fb03bf4d50f9c3224f77ab0a4..ef986074bc6c779efa3b5d817f4d8ee1ca023835 100755
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
 @@ -1330,6 +1330,11 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
@@ -15,7 +15,7 @@ index 6bafbd0..3462df5 100755
  		if (screencast) {
  			gotMediaProjection = true;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
-index 6b74d1c..5f7f47b 100644
+index 41681600fe5e24c2d5a0daf5c3f1a4e98a1bf326..743cc75c50e34b0f06e81a97d3e74508f484e75d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
 @@ -237,6 +237,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
@@ -23,31 +23,31 @@ index 6b74d1c..5f7f47b 100644
      private static final int user_item = 8;
      private static final int screen_capture_item = 9;
 +    private static final int inu_screen_record_item = 9901;
+     private static final int inu_call_info_item = 9902;
      private static final int sound_item = 10;
      private static final int noise_item = 11;
-     private static final int comments_enable_item = 12;
 @@ -2009,6 +2010,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
+                     if (button != null) {
                          ThemeBind.textColor(button, Theme.key_voipgroup_leaveCallMenu);
                      }
-                     dialog.setTextColor(Theme.getColor(Theme.key_voipgroup_actionBarItems));
 +                } else if (id == inu_screen_record_item) {
 +                    desu.inugram.helpers.calls.ScreenRecorder.toggle(parentActivity);
-                 } else if (id == screen_capture_item) {
-                     screenShareItem.callOnClick();
-                 } else if (id == start_record_item) {
+                     dialog.setTextColor(Theme.getColor(Theme.key_voipgroup_actionBarItems));
+                 } else if (id == inu_call_info_item) {
+                     desu.inugram.helpers.calls.CallInsights.showLive(parentActivity);
 @@ -4782,6 +4785,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
+         editTitleItem = otherItem.addSubItem(edit_item, R.drawable.msg_edit, recordCallDrawable, ChatObject.isChannelOrGiga(currentChat) ? getString(R.string.VoipChannelEditTitle) : getString(R.string.VoipGroupEditTitle), true, false);
+         permissionItem = otherItem.addSubItem(permission_item, R.drawable.msg_permissions, recordCallDrawable, getString(R.string.VoipGroupEditPermissions), false, false);
+         inviteItem = otherItem.addSubItem(share_invite_link_item, R.drawable.msg_link, getString(R.string.VoipGroupShareInviteLink));
++        if (desu.inugram.InuConfig.SCREEN_RECORDING.getValue()) otherItem.addSubItem(inu_screen_record_item, R.drawable.msg_screencast, getString(R.string.InuScreenRecordToggle));
          recordCallDrawable = new RecordCallDrawable();
          screenItem = otherItem.addSubItem(screen_capture_item, R.drawable.msg_screencast, getString(R.string.VoipChatStartScreenCapture));
          recordItem = otherItem.addSubItem(start_record_item, 0, recordCallDrawable, getString(R.string.VoipGroupRecordCall), true, false);
-+        if (desu.inugram.InuConfig.SCREEN_RECORDING.getValue()) otherItem.addSubItem(inu_screen_record_item, R.drawable.msg_screencast, getString(R.string.InuScreenRecordToggle));
-         recordCallDrawable.setParentView(recordItem.getImageView());
- 
-         enableComments = otherItem.addSubItem(comments_enable_item, R.drawable.menu_stream_comments_24, getString(R.string.VoipChannelEnableComments));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index 4d4321a..1d81554 100644
+index b02bb373694b2e67331b64042f04d6ca722d3fd7..a82ecba539ef0af4fe38286c9e8e11b74b87ddac 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -6882,6 +6882,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -6884,6 +6884,10 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
  
      @Override
      protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -59,10 +59,10 @@ index 4d4321a..1d81554 100644
              SharedConfig.lastPauseTime = 0;
              if (BuildVars.LOGS_ENABLED) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java
-index b2652ff..4d7e402 100644
+index f9aee5950f0393d02fbf9e757a78135c2324b361..09b693faaa59da5ab05dc8f71ff9dddb22fef69e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java
-@@ -1203,6 +1203,11 @@ public class VoIPFragment implements
+@@ -1208,6 +1208,11 @@ public class VoIPFragment implements
              if (lockOnScreen) return;
              onBackPressed();
          });

@@ -4050,4 +4050,27 @@
     <string name="InuGuardPinned">Locked to one key</string>
     <string name="InuGuardUnpinned">Not locked yet</string>
     <string name="InuGuardSignatureInfo">This is the SHA-256 of the key that signed this install. To lock the app to your key so a repackaged copy is rejected, set it once on GitHub: Settings → Secrets and variables → Actions → Variables → New variable named INU_SIG_SHA with this value. Builds after that reject any other signer.</string>
+    <string name="InuAutoDisableProxyOnVpn">VPN etkin olduğunda proxy\'yi devre dışı bırak</string>
+    <string name="InuConnectProxyImmediately">Hemen bağlan</string>
+    <string name="InuDownloadsAndNetwork">İndirmeler ve ağ</string>
+    <string name="InuIosSettings">iOS ayarları</string>
+    <string name="InuLeakGuard">Doğrudan bağlantıları engelle</string>
+    <string name="InuLeakGuardInfo">Ek istekler yalnızca SOCKS5 proxy\'nizden geçer. Medya, önizleme ve güncellemelerin yüklenmesini bozabilir, bir şey yüklenmezse kapatın</string>
+    <string name="InuProxyAggressiveRotation">Agresif rotasyon</string>
+    <string name="InuProxyAggressiveRotationInfo">Bağlanırken, kontroller bitmeden bile her rotasyon zaman aşımında sonraki proxy\'ye geçer. Proxy listesinde rotasyonun açık olması gerekir</string>
+    <string name="InuProxyConnectChoice">Bağlan veya sadece kaydet</string>
+    <string name="InuProxyConnectChoiceInfo">Proxy\'yi elle eklerken Hemen bağlan anahtarı, bağlanmadan kaydetmeni sağlar</string>
+    <string name="InuProxyDisclaimer">Uyarı: bu sayfadaki her şey deneysel. Açıkçası aşağı yukarı yarı yarıya çalışıyor. Bir şey çalışmazsa, yavaş yüklenirse veya sohbetler ve medya yüklenmeyi bırakırsa özelliği kapatman yeterli. Senin ağında çalışıp çalışmadığını bilmiyorum. Bu özellikler hata bildirimlerinden sonra bir kez kaldırıldı ve şimdi test için geri geldi, o yüzden lütfen sorunları bildir.</string>
+    <string name="InuProxyLinkAlert">Özel proxy bağlantı penceresi</string>
+    <string name="InuProxyLinkAlertInfo">Bir proxy bağlantısı açıldığında kopyala, kaydet ve bağlan düğmelerini gösterir ve standart uyarı olmadan proxy\'ye hemen ping atar</string>
+    <string name="InuProxyLinksHeader">Proxy bağlantıları</string>
+    <string name="InuProxyListHeader">Proxy listesi</string>
+    <string name="InuProxyListTools">Tümüne ping ve başarısızları sil</string>
+    <string name="InuProxyListToolsInfo">Proxy listesine Tüm proxy\'lere ping at ve Kullanılamayan proxy\'leri sil satırlarını ekler</string>
+    <string name="InuProxyPage">Vekil sunucu</string>
+    <string name="InuProxyRelatedHeader">İlgili ayarlar</string>
+    <string name="InuProxyRotationHeader">Rotasyon</string>
+    <string name="InuProxyTunnelHeader">Tünel</string>
+    <string name="InuWsTunnel">WebSocket tüneli</string>
+    <string name="InuWsTunnelInfo">Telegram Web uç noktaları üzerinden bağlanır, üçüncü taraf sunucu yok. Açıkken proxy\'nizin yerine geçer</string>
 </resources>

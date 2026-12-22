@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagePreviewParams.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagePreviewParams.java
-index 2adb915261..0ec7bf94b1 100644
+index 2adb9152611540b74849d0419c24515e8dfb7bf2..0ec7bf94b121ded581347cd1fae78b1946a25749 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagePreviewParams.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagePreviewParams.java
 @@ -390,7 +390,7 @@ public class MessagePreviewParams {
@@ -12,11 +12,11 @@ index 2adb915261..0ec7bf94b1 100644
                  }
                  if (!isSecret) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 3e49c04609..b9ab9a4480 100644
+index e8359785115b24eb9348d444e9c9ac39f371d7a8..de1651dfc48dcbd57075d6d64044f4b0c6945110 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -2258,6 +2258,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
-         if (desu.inugram.helpers.plugins.telegram.PluginCompose.interceptForward(this, currentAccount, messages, peer, forwardFromMyName, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams)) {
+@@ -2255,6 +2255,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+         if (messages == null || messages.isEmpty()) {
              return 0;
          }
 +        if (desu.inugram.helpers.chat.RichCopyHelper.interceptForward(currentAccount, messages, peer, forwardFromMyName, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams)) {
@@ -25,7 +25,7 @@ index 3e49c04609..b9ab9a4480 100644
          int sendResult = 0;
          if (scheduleDate == 0) {
              final int inu_date = desu.inugram.helpers.security.GhostScheduleHelper.forwardDate(currentAccount, peer, scheduleDate, scheduleRepeatPeriod, payStars, monoForumPeerId, suggestionParams);
-@@ -2371,6 +2374,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -2368,6 +2371,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                      }
                      continue;
                  }
@@ -35,7 +35,7 @@ index 3e49c04609..b9ab9a4480 100644
                  boolean mediaIsSticker = (msgObj.isSticker() || msgObj.isAnimatedSticker() || msgObj.isGif() || msgObj.isGame());
                  if (!canSendStickers && mediaIsSticker) {
                      if (sendResult == 0) {
-@@ -9979,7 +9985,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9962,7 +9968,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
          accountInstance.getSendMessagesHelper().editRichMessage(editingMessageObject, rich, users, fragment, false);
      }
  
@@ -45,7 +45,7 @@ index 3e49c04609..b9ab9a4480 100644
          if (rich == null) {
              return out;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java
-index 0fb0a8c59e..13266d534c 100644
+index 0fb0a8c59e1efbe00ff6f7991e2d5ffcfdbc1041..13266d534c232ff05c99e9ba2ea65e81717dd71b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MessagePreviewView.java
 @@ -1038,6 +1038,8 @@ public class MessagePreviewView extends FrameLayout {
@@ -58,7 +58,7 @@ index 0fb0a8c59e..13266d534c 100644
                  changeRecipientView.setOnClickListener(view -> selectAnotherChat(true));
                  changeRecipientView.setTextAndIcon(LocaleController.getString(R.string.ChangeRecipient), R.drawable.msg_forward_replace);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditor.java b/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditor.java
-index ca14531ea1..3403ebd5cc 100644
+index ca14531ea1eb6816479fdb07128106ba50865208..3403ebd5cc0f587899aab60b9a8ffa689a73df62 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditor.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/iv/RichEditor.java
 @@ -284,6 +284,8 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif

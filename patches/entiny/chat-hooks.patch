@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
-index 5b2533a..3decc83 100644
+index 5b2533a28a947abab774499e419f728a639a1f4b..3decc830b5b4f6ea8b6ee1e765270c8d18c94e0b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatThemeController.java
 @@ -324,6 +324,9 @@ public class ChatThemeController extends BaseController {
@@ -13,7 +13,7 @@ index 5b2533a..3decc83 100644
          if (themeKey == null) {
              themeKey = ThemeKey.fromSavedString(getEmojiSharedPreferences().getString("chatTheme_" + currentAccount + "_" + dialogId, null));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java
-index e4b01d7..dbde1ea 100644
+index 3800a72411091034511587a6ef392697c5f2b23b..97c356fccb3462ace7796dea30fc152d6f03dad7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatActionCell.java
 @@ -595,7 +595,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
@@ -26,10 +26,10 @@ index e4b01d7..dbde1ea 100644
          customDate = date;
          if (customText != null && TextUtils.equals(newText, customText)) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 919c767..d07e4f1 100644
+index 519c04df5c7d20bd5ea594a1284b5e8314928d98..0c37cb4a56fcac4215e0a871d47a82191ef312ca 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -9901,7 +9901,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -9886,7 +9886,7 @@ public class ChatActivity extends BaseFragment implements
  
      private void putFilteredDate(int index, MessageObject baseMsg) {
          TLRPC.Message dateMsg = new TLRPC.TL_message();
@@ -38,7 +38,7 @@ index 919c767..d07e4f1 100644
          dateMsg.id = 0;
          Calendar calendar = Calendar.getInstance();
          calendar.setTimeInMillis(((long) baseMsg.messageOwner.date) * 1000);
-@@ -23161,7 +23161,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -23198,7 +23198,7 @@ public class ChatActivity extends BaseFragment implements
                              dateMsg.message = LocaleController.formatString(R.string.MessageScheduledOn, LocaleController.formatDateChat(obj.messageOwner.date, true));
                          }
                      } else {
@@ -47,7 +47,7 @@ index 919c767..d07e4f1 100644
                      }
                      dateMsg.id = 0;
                      if (chatMode == MODE_SCHEDULED && obj.messageOwner.date == 0x7ffffffe) {
-@@ -28172,7 +28172,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -28220,7 +28220,7 @@ public class ChatActivity extends BaseFragment implements
                                  dateMsg.message = LocaleController.formatString(R.string.MessageScheduledOn, LocaleController.formatDateChat(obj.messageOwner.date, true));
                              }
                          } else {
@@ -56,7 +56,7 @@ index 919c767..d07e4f1 100644
                          }
                          dateMsg.id = 0;
                          Calendar calendar = Calendar.getInstance();
-@@ -28445,7 +28445,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -28493,7 +28493,7 @@ public class ChatActivity extends BaseFragment implements
          obj.stableId = lastStableId++;
  
          TLRPC.Message dateMsg = new TLRPC.TL_message();
@@ -66,10 +66,10 @@ index 919c767..d07e4f1 100644
          Calendar calendar = Calendar.getInstance();
          calendar.setTimeInMillis(((long) obj.messageOwner.date) * 1000);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index 74a8e09..651d522 100644
+index 8eeab9d4211b32fdf9ab0e62dd2c022b05796eb1..9ed875654f69b3fd8b195f961f4f49766a8c1759 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-@@ -12193,6 +12193,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -12067,6 +12067,9 @@ public class ChatActivityEnterView extends FrameLayout implements
      }
  
      protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
@@ -77,5 +77,5 @@ index 74a8e09..651d522 100644
 +        CharSequence inu_quick = desu.inugram.helpers.chat.QuickReplyHelper.expandShortcut(currentAccount, dialog_id, inu_field);
 +        if (inu_quick != inu_field) setFieldText(inu_quick);
          final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
+         final boolean alreadyTranslated = inu_aiTranslated;
  
-         final Runnable send = () -> {

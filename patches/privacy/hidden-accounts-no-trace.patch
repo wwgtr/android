@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
-index 5c6640a3da..cbe838710e 100644
+index 5c6640a3da1e830269a4e998d3083c37b2b85ae6..cbe838710e8f82c24453267810105a841a2f54bc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ChatsWidgetService.java
 @@ -384,7 +384,7 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
@@ -12,7 +12,7 @@ index 5c6640a3da..cbe838710e 100644
          }
          ArrayList<TLRPC.User> users = new ArrayList<>();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-index 0090206d44..d123cd4fdd 100644
+index 1ab10b235a8a3a741a1110a2d03cb99b27525df0..3f26126a071eb0e2dbf0b28e87dc9a11ebf8048f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 @@ -401,7 +401,7 @@ public class ContactsController extends BaseController {
@@ -31,7 +31,7 @@ index 0090206d44..d123cd4fdd 100644
 -                if (systemAccount == null) {
 +                if (systemAccount == null && !desu.inugram.helpers.security.SystemAccountHelper.isHidden(currentAccount)) {
                      try {
-                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "ua.entaytion.entinygram");
+                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "com.me.wwgtr");
                          am.addAccountExplicitly(systemAccount, "", null);
 @@ -447,7 +447,7 @@ public class ContactsController extends BaseController {
                  boolean found = false;
@@ -45,14 +45,14 @@ index 0090206d44..d123cd4fdd 100644
 @@ -536,7 +536,7 @@ public class ContactsController extends BaseController {
                      }
                      try {
-                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "ua.entaytion.entinygram");
+                         systemAccount = new Account("" + getUserConfig().getClientUserId(), "com.me.wwgtr");
 -                        if (desu.inugram.helpers.security.SystemAccountHelper.isHidden()) systemAccount = null; else am.addAccountExplicitly(systemAccount, "", null);
 +                        if (desu.inugram.helpers.security.SystemAccountHelper.isHidden(currentAccount)) systemAccount = null; else am.addAccountExplicitly(systemAccount, "", null);
                      } catch (Exception ignore) {
  
                      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
-index f6036b3b4c..875f1ffb56 100644
+index f6036b3b4cb5e8fc003bcdf13c08dd249cb4bb0a..875f1ffb56fce7cfd081a9c0c4322530267558e9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsWidgetService.java
 @@ -230,7 +230,7 @@ class ContactsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactor
@@ -65,7 +65,7 @@ index f6036b3b4c..875f1ffb56 100644
          }
          ArrayList<TLRPC.User> users = new ArrayList<>();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/FeedWidgetService.java b/TMessagesProj/src/main/java/org/telegram/messenger/FeedWidgetService.java
-index 81fa663549..8fb8a84972 100644
+index 81fa6635497e55843d939eed8bd55ea2060c6276..8fb8a8497229d62309d055a89c97728836717f61 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/FeedWidgetService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/FeedWidgetService.java
 @@ -136,7 +136,7 @@ class FeedRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory, N
@@ -78,7 +78,7 @@ index 81fa663549..8fb8a84972 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 9666975bdb..fec928341c 100644
+index 9666975bdbcf9bb2a40d22b849483b98ad61ac2f..fec928341cee5252c05dad81f3bdfa6dd3b3ad09 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 @@ -215,6 +215,9 @@ public class NotificationsController extends BaseController implements Notificat
@@ -150,7 +150,7 @@ index 9666975bdb..fec928341c 100644
                          detailText = UserObject.getFirstName(getUserConfig().getCurrentUser());
                      } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPGroupNotification.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPGroupNotification.java
-index c2775dad12..503cf93c36 100644
+index c2775dad12bdd06653b294ded84c7e2b4fff83fe..503cf93c36e2359a47d45ef2086c288ce15d3588 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPGroupNotification.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPGroupNotification.java
 @@ -144,7 +144,7 @@ public class VoIPGroupNotification {
@@ -163,7 +163,7 @@ index c2775dad12..503cf93c36 100644
              return;
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
-index f85b9538b8..f0fc4d4f27 100755
+index f85b9538b8a5c096505e8444dcb86f97a3492647..f0fc4d4f2780124548cdf184774dc9833efbdff9 100755
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/voip/VoIPService.java
 @@ -5652,7 +5652,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
@@ -176,7 +176,7 @@ index f85b9538b8..f0fc4d4f27 100755
  				customView.setTextViewText(R.id.title, video ? LocaleController.formatString("VoipInVideoCallBrandingWithName", R.string.VoipInVideoCallBrandingWithName, ContactsController.formatName(self.first_name, self.last_name)) : LocaleController.formatString("VoipInCallBrandingWithName", R.string.VoipInCallBrandingWithName, ContactsController.formatName(self.first_name, self.last_name)));
  			} else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
-index 765b8ae858..b8363c53cf 100644
+index 765b8ae858c338e6260951bd595a4b6f9bfb35ef..b8363c53cf9b98af94d5a0b0fcf956b29928e543 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LoginActivity.java
 @@ -2983,6 +2983,10 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No

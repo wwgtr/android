@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-index 5b6ca29324..0090206d44 100644
+index b80fcb187af466ad4676c13a81c09a9507e60bf6..1ab10b235a8a3a741a1110a2d03cb99b27525df0 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
 @@ -2907,6 +2907,7 @@ public class ContactsController extends BaseController {
@@ -11,10 +11,10 @@ index 5b6ca29324..0090206d44 100644
              case PRIVACY_RULES_TYPE_LASTSEEN:
                  lastseenPrivacyRules = rules;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
-index 1ebf101b23..7197d8252e 100644
+index d1fdd10f7da50744829d140ed55522fba31ac201..e2e509fa0c4f7a68cf853294275b18404aa63e32 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocaleController.java
-@@ -2981,6 +2981,12 @@ public class LocaleController {
+@@ -2976,6 +2976,12 @@ public class LocaleController {
      }
  
      public static String formatUserStatus(int currentAccount, TLRPC.User user, boolean[] isOnline, boolean[] madeShorter) {
@@ -28,7 +28,7 @@ index 1ebf101b23..7197d8252e 100644
              if (user.status instanceof TLRPC.TL_userStatusRecently) {
                  user.status.expires = user.status.by_me ? -1000 : -100;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
-index 6f24de9ac1..55186912bd 100644
+index 6f24de9ac180e360082a38db65767ecdf75afb39..55186912bd4f41e7cfc0f8b2a29a607643f0b1fb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/LocationController.java
 @@ -958,6 +958,7 @@ public class LocationController extends BaseController implements NotificationCe
@@ -40,7 +40,7 @@ index 6f24de9ac1..55186912bd 100644
          }
          getConnectionsManager().sendRequest(request, (response, error) -> {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index e914e901e5..ef3918ec68 100644
+index 0598e39f94a1897c5a33e47c5142758803688ada..20d1d186aa415be89ee1cfafde72e0b5c1de1ba8 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 @@ -2019,6 +2019,7 @@ public class MessagesController extends BaseController implements NotificationCe
@@ -51,7 +51,7 @@ index e914e901e5..ef3918ec68 100644
                  if (d.id == 0) {
                      continue;
                  }
-@@ -11818,6 +11819,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -11817,6 +11818,7 @@ public class MessagesController extends BaseController implements NotificationCe
              for (int a = 0; a < dialogsRes.dialogs.size(); a++) {
                  TLRPC.Dialog d = dialogsRes.dialogs.get(a);
                  DialogObject.initDialog(d);
@@ -59,7 +59,7 @@ index e914e901e5..ef3918ec68 100644
                  if (d.id == 0) {
                      continue;
                  }
-@@ -12495,6 +12497,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -12494,6 +12496,7 @@ public class MessagesController extends BaseController implements NotificationCe
              for (int a = 0; a < dialogsRes.dialogs.size(); a++) {
                  TLRPC.Dialog d = dialogsRes.dialogs.get(a);
                  DialogObject.initDialog(d);
@@ -67,7 +67,7 @@ index e914e901e5..ef3918ec68 100644
                  if (promoDialogId == 0 || promoDialogId != d.id) {
                      if (DialogObject.isChannel(d)) {
                          TLRPC.Chat chat = chatsDict.get(-d.id);
-@@ -12834,6 +12837,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -12833,6 +12836,7 @@ public class MessagesController extends BaseController implements NotificationCe
              } else {
                  TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
                  req.id.add(messageObject.getId());
@@ -75,7 +75,7 @@ index e914e901e5..ef3918ec68 100644
                  getConnectionsManager().sendRequest(req, (response, error) -> {
                      if (error == null) {
                          TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
-@@ -12862,6 +12866,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -12861,6 +12865,7 @@ public class MessagesController extends BaseController implements NotificationCe
          } else {
              TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
              req.id.add(mid);
@@ -83,7 +83,7 @@ index e914e901e5..ef3918ec68 100644
              getConnectionsManager().sendRequest(req, (response, error) -> {
                  if (error == null) {
                      TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
-@@ -12957,6 +12962,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -12956,6 +12961,7 @@ public class MessagesController extends BaseController implements NotificationCe
          } else {
              TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
              req.id.add(messageId);
@@ -91,7 +91,7 @@ index e914e901e5..ef3918ec68 100644
              request = req;
          }
          final String key = dialogId + "_" + messageId;
-@@ -13371,6 +13377,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -13370,6 +13376,7 @@ public class MessagesController extends BaseController implements NotificationCe
          } else {
              TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
              req.id.add(mid);
@@ -99,7 +99,7 @@ index e914e901e5..ef3918ec68 100644
              getConnectionsManager().sendRequest(req, (response, error) -> {
                  if (error == null) {
                      TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
-@@ -13523,6 +13530,10 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -13522,6 +13529,10 @@ public class MessagesController extends BaseController implements NotificationCe
      }
  
      public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
@@ -110,7 +110,7 @@ index e914e901e5..ef3918ec68 100644
          boolean createReadTask;
  
          if (threadId != 0) {
-@@ -16309,6 +16320,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -16300,6 +16311,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      TLRPC.Dialog d = newPinnedDialogs.get(a);
                      d.pinned = true;
                      DialogObject.initDialog(d);
@@ -119,7 +119,7 @@ index e914e901e5..ef3918ec68 100644
                          TLRPC.Chat chat = chatsDict.get(-d.id);
                          if (chat != null && chat.left) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TopicsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/TopicsController.java
-index 22d58b7a4c..14eb6a4584 100644
+index 22d58b7a4c6bb58ac92cbec9187668129284e515..14eb6a4584e94bb0b5a6aa3725d87cba14a75df1 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/TopicsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/TopicsController.java
 @@ -282,6 +282,7 @@ public class TopicsController extends BaseController {
@@ -147,32 +147,32 @@ index 22d58b7a4c..14eb6a4584 100644
                      }
                      if (topic != null && update.checkForDelete) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-index ce5a32792a..23d26bcd7a 100644
+index 6f1f69805ad162b975992ed414aa9430aa72150f..ea05e8b838eacf77460168fa409010a448b79d11 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 +++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-@@ -459,6 +459,9 @@ public class ConnectionsManager extends BaseController {
-         if (desu.inugram.helpers.ai.AiComposeHelper.maybeCompose(currentAccount, requestToken, object, onComplete, onCompleteTimestamp)) {
-             return;
+@@ -1189,6 +1189,9 @@ public class ConnectionsManager extends BaseController {
+                 FileLog.e(e);
+             }
          }
 +        if (desu.inugram.helpers.security.GhostHelper.processSendRequest(object, currentAccount, onComplete, onCompleteTimestamp)) {
 +            return;
 +        }
          try {
-             NativeByteBuffer buffer = new NativeByteBuffer(object.getObjectSize());
-             object.serializeToStream(buffer);
-@@ -518,6 +521,7 @@ public class ConnectionsManager extends BaseController {
-                     final TLObject finalResponse = resp;
-                     final TLRPC.TL_error finalError = error;
-                     Utilities.stageQueue.postRunnable(() -> {
+             NetworkInterface networkInterface;
+             Enumeration<NetworkInterface> networkInterfaces = NetworkInterface.getNetworkInterfaces();
+@@ -1248,6 +1251,7 @@ public class ConnectionsManager extends BaseController {
+         }
+ 
+         public void addAddress(long address) {
 +                        desu.inugram.helpers.security.GhostHelper.onResponse(object, currentAccount, finalError, finalResponse);
-                         if (onComplete != null) {
-                             onComplete.run(finalResponse, finalError);
-                         } else if (onCompleteTimestamp != null) {
+             if (addresses.contains(address)) {
+                 return;
+             }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index c2855c4765..e4e408d3bf 100644
+index c8efc21c897d9f79c144c253b02885c2604b2890..7f138e99af5e8fc8232af5a24684e65391aac08d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -17063,7 +17063,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -17016,7 +17016,7 @@ public class ChatActivity extends BaseFragment implements
              return null;
          }
          if (desu.inugram.helpers.security.SelfDestructHelper.shouldAllowMediaViewRead(dialog_id, messageObject)) {
@@ -181,7 +181,7 @@ index c2855c4765..e4e408d3bf 100644
          }
          if (readNow) {
              final boolean delete = messageObject.messageOwner.ttl != 0x7FFFFFFF;
-@@ -24080,7 +24080,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -24019,7 +24019,7 @@ public class ChatActivity extends BaseFragment implements
              long did = (Long) args[0];
              ArrayList<MessageObject> arr = (ArrayList<MessageObject>) args[1];
              if (isInsideContainer) return;
@@ -190,7 +190,7 @@ index c2855c4765..e4e408d3bf 100644
              if (did == dialog_id) {
                  boolean scheduled = (Boolean) args[2];
                  int mode = (Integer) args[3];
-@@ -49787,7 +49787,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -49676,7 +49676,7 @@ public class ChatActivity extends BaseFragment implements
              onRead = () -> {
                  for (int a = 0; a < messages.size(); a++) {
                      MessageObject messageObject = messages.get(a);
@@ -200,7 +200,7 @@ index c2855c4765..e4e408d3bf 100644
                      }
                  }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index cd09b7ba1f..396483dcb4 100644
+index cd09b7ba1f46c4eaf586729c224a77f5a0765c25..396483dcb4006763cc40b2b1c03365805446d774 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 @@ -2947,6 +2947,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
@@ -221,7 +221,7 @@ index cd09b7ba1f..396483dcb4 100644
              Integer mask = (Integer) args[0];
              updateVisibleRows(mask);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index ef84854046..b36c9b500f 100644
+index ef84854046006a1cede5b3cbfea4bbdfe459b632..b36c9b500f6153bcf1848bccb15fe97dd6a37b71 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 @@ -12750,7 +12750,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.

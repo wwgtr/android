@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/proguard-rules.pro b/TMessagesProj/proguard-rules.pro
-index 00a3e16..d424070 100644
+index 00a3e169077a3ff23242d3af4afb4af25316c5bc..d4240702e54475619ad6052096bdc09109013bca 100644
 --- a/TMessagesProj/proguard-rules.pro
 +++ b/TMessagesProj/proguard-rules.pro
 @@ -125,4 +125,9 @@
@@ -15,10 +15,10 @@ index 00a3e16..d424070 100644
 +-dontwarn inuwarp.**
 +-dontwarn go.**
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-index 33e6fc4..a280722 100644
+index 689808679157db3118030a39a6961abdc3cebcc9..c9fe6434b43d9dafb5404312b9f4d7cb37593ff5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 +++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-@@ -741,7 +741,7 @@ public class ConnectionsManager extends BaseController {
+@@ -731,7 +731,7 @@ public class ConnectionsManager extends BaseController {
              }
          }
          if (desu.inugram.helpers.proxy.CensorshipHelper.isTunnelActive()) {
@@ -28,12 +28,12 @@ index 33e6fc4..a280722 100644
          String installer = "";
          try {
 diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
-index d3eb236..2f1ec33 100644
+index 2da6b870322c5f0f3d37e4be3937c61fc595780e..8396a8d70e84f8bf4655474e56f1e882115de29a 100644
 --- a/TMessagesProj_App/build.gradle
 +++ b/TMessagesProj_App/build.gradle
-@@ -22,6 +22,8 @@ configurations {
- dependencies {
+@@ -26,6 +26,8 @@ dependencies {
      implementation project(':TMessagesProj')
+     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
      implementation files('../TMessagesProj/libs/libgsaverification-client.aar')
 +    // entiny: the in-app warp tunnel, built from warp/ by CI; the build works without it and the feature reports itself missing
 +    implementation fileTree(dir: 'libs', include: ['inuwarp*.aar'])

@@ -4073,4 +4073,27 @@
     <string name="InuGuardPinned">Locked to one key</string>
     <string name="InuGuardUnpinned">Not locked yet</string>
     <string name="InuGuardSignatureInfo">This is the SHA-256 of the key that signed this install. To lock the app to your key so a repackaged copy is rejected, set it once on GitHub: Settings → Secrets and variables → Actions → Variables → New variable named INU_SIG_SHA with this value. Builds after that reject any other signer.</string>
+    <string name="InuAutoDisableProxyOnVpn">Вимикати проксі, коли активний VPN</string>
+    <string name="InuConnectProxyImmediately">Підключитися одразу</string>
+    <string name="InuDownloadsAndNetwork">Завантаження і мережа</string>
+    <string name="InuIosSettings">Налаштування iOS</string>
+    <string name="InuLeakGuard">Блокувати прямі з\'єднання</string>
+    <string name="InuLeakGuardInfo">Додаткові запити йдуть лише через ваш SOCKS5-проксі. Може зламати завантаження медіа, прев\'ю та оновлень, тож вимкніть, якщо щось не вантажиться</string>
+    <string name="InuProxyAggressiveRotation">Агресивна ротація</string>
+    <string name="InuProxyAggressiveRotationInfo">Поки триває підключення, перемикає на наступний проксі за кожним тайм-аутом ротації, не чекаючи перевірок. Потрібна увімкнена ротація у списку проксі</string>
+    <string name="InuProxyConnectChoice">Підключатися чи просто зберігати</string>
+    <string name="InuProxyConnectChoiceInfo">Під час ручного додавання проксі з\'являється перемикач «Підключитися одразу», щоб зберегти проксі без підключення</string>
+    <string name="InuProxyDisclaimer">Чесно попереджаю: усе на цій сторінці експериментальне й працює десь у половині випадків. Якщо щось не працює, довго вантажиться або перестали завантажуватися чати й медіа, просто вимкніть функцію. Я не знаю, чи запрацює це у вашій мережі. Ці функції вже прибирали після скарг на баги, зараз вони повернулися для тестування, тож пишіть про проблеми.</string>
+    <string name="InuProxyLinkAlert">Власне вікно для посилань на проксі</string>
+    <string name="InuProxyLinkAlertInfo">Під час відкриття посилання на проксі показує кнопки копіювання, збереження й підключення та одразу пінгує проксі, без стандартного попередження</string>
+    <string name="InuProxyLinksHeader">Посилання на проксі</string>
+    <string name="InuProxyListHeader">Список проксі</string>
+    <string name="InuProxyListTools">Пінг усіх і видалення недоступних</string>
+    <string name="InuProxyListToolsInfo">Додає до списку проксі кнопки «Пінг усіх проксі» та «Видалити недоступні проксі»</string>
+    <string name="InuProxyPage">Проксі</string>
+    <string name="InuProxyRelatedHeader">Пов\'язані налаштування</string>
+    <string name="InuProxyRotationHeader">Ротація</string>
+    <string name="InuProxyTunnelHeader">Тунель</string>
+    <string name="InuWsTunnel">WebSocket-тунель</string>
+    <string name="InuWsTunnelInfo">Підключається через вузли Telegram Web, без сторонніх серверів. Замінює ваш проксі, поки увімкнено</string>
 </resources>

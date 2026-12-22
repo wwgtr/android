@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index b0d025a..f6de835 100644
+index b57ef160a5f980e571d7bb5cc95afa5647f931b1..52cdd68e25c1ef32e37b57f81901de1c1c492801 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -5700,7 +5700,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5734,7 +5734,7 @@ public class NotificationsController extends BaseController implements Notificat
                                  } else {
                                      blurredAttach = null;
                                  }
@@ -11,7 +11,7 @@ index b0d025a..f6de835 100644
                                  String mimeType = messageObject.isSticker() ? "image/webp" : "image/jpeg";
                                  Uri uri;
                                  if (attach.exists()) {
-@@ -5750,7 +5750,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5784,7 +5784,7 @@ public class NotificationsController extends BaseController implements Notificat
                              }
                          }
                          if (!setPhoto) {
@@ -20,7 +20,7 @@ index b0d025a..f6de835 100644
                          }
                          if (preview[0] && !waitingForPasscode && messageObject.isVoice()) {
                              List<NotificationCompat.MessagingStyle.Message> messages = messagingStyle.getMessages();
-@@ -5781,7 +5781,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -5815,7 +5815,7 @@ public class NotificationsController extends BaseController implements Notificat
                              }
                          }
                      } else {
@@ -29,8 +29,8 @@ index b0d025a..f6de835 100644
                      }
  
                      if (dialogId == 777000 && messageObject.messageOwner.reply_markup instanceof TLRPC.TL_replyInlineMarkup) {
-@@ -5879,7 +5879,7 @@ public class NotificationsController extends BaseController implements Notificat
-                     .setContentText(text.toString())
+@@ -5913,7 +5913,7 @@ public class NotificationsController extends BaseController implements Notificat
+                     .setContentText(desu.inugram.helpers.chat.ZalgoFilter.display(text.toString()))
                      .setAutoCancel(true)
                      .setNumber(dialogKey.story ? storyPushMessages.size() : messageObjects.size())
 -                    .setColor(0xff11acfa)
@@ -38,7 +38,7 @@ index b0d025a..f6de835 100644
                      .setGroupSummary(false)
                      .setWhen(date)
                      .setShowWhen(true)
-@@ -6162,7 +6162,7 @@ public class NotificationsController extends BaseController implements Notificat
+@@ -6199,7 +6199,7 @@ public class NotificationsController extends BaseController implements Notificat
                          return PixelFormat.TRANSLUCENT;
                      });
                  });

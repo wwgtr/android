@@ -4053,4 +4053,27 @@
     <string name="InuGuardPinned">Locked to one key</string>
     <string name="InuGuardUnpinned">Not locked yet</string>
     <string name="InuGuardSignatureInfo">This is the SHA-256 of the key that signed this install. To lock the app to your key so a repackaged copy is rejected, set it once on GitHub: Settings → Secrets and variables → Actions → Variables → New variable named INU_SIG_SHA with this value. Builds after that reject any other signer.</string>
+    <string name="InuAutoDisableProxyOnVpn">Disable proxy when VPN is active</string>
+    <string name="InuConnectProxyImmediately">Connect immediately</string>
+    <string name="InuDownloadsAndNetwork">Downloads and network</string>
+    <string name="InuIosSettings">iOS settings</string>
+    <string name="InuLeakGuard">Block direct connections</string>
+    <string name="InuLeakGuardInfo">Extra requests go only through your SOCKS5 proxy. Can break loading of media, previews and updates, so turn it off if something does not load</string>
+    <string name="InuProxyAggressiveRotation">Aggressive rotation</string>
+    <string name="InuProxyAggressiveRotationInfo">While connecting, switches to the next proxy on every rotation timeout, even before checks finish. Needs proxy rotation on in the proxy list</string>
+    <string name="InuProxyConnectChoice">Connect or just save</string>
+    <string name="InuProxyConnectChoiceInfo">When you add a proxy by hand, a Connect immediately switch lets you save it without connecting</string>
+    <string name="InuProxyDisclaimer">Heads up: everything on this page is experimental. Honestly, it works in maybe half of the cases. If something does not work, loads slowly, or chats and media stop loading, just switch the feature off. I don\'t know whether it works on your network or not. These features were removed once after bug reports and are back now for testing, so please report any problems.</string>
+    <string name="InuProxyLinkAlert">Custom proxy link sheet</string>
+    <string name="InuProxyLinkAlertInfo">Opening a proxy link shows copy, save and connect buttons and pings the proxy right away, without the stock warning</string>
+    <string name="InuProxyLinksHeader">Proxy links</string>
+    <string name="InuProxyListHeader">Proxy list</string>
+    <string name="InuProxyListTools">Ping all and delete failed</string>
+    <string name="InuProxyListToolsInfo">Adds Ping all proxies and Delete failed proxies rows to the proxy list</string>
+    <string name="InuProxyPage">Proxy</string>
+    <string name="InuProxyRelatedHeader">Related settings</string>
+    <string name="InuProxyRotationHeader">Rotation</string>
+    <string name="InuProxyTunnelHeader">Tunnel</string>
+    <string name="InuWsTunnel">WebSocket tunnel</string>
+    <string name="InuWsTunnelInfo">Connects through Telegram Web endpoints, no third-party servers. Replaces your proxy while on</string>
 </resources>

@@ -4041,4 +4041,27 @@
     <string name="InuGuardPinned">Locked to one key</string>
     <string name="InuGuardUnpinned">Not locked yet</string>
     <string name="InuGuardSignatureInfo">This is the SHA-256 of the key that signed this install. To lock the app to your key so a repackaged copy is rejected, set it once on GitHub: Settings → Secrets and variables → Actions → Variables → New variable named INU_SIG_SHA with this value. Builds after that reject any other signer.</string>
+    <string name="InuAutoDisableProxyOnVpn">VPN 激活时禁用代理</string>
+    <string name="InuConnectProxyImmediately">立即连接</string>
+    <string name="InuDownloadsAndNetwork">下载与网络</string>
+    <string name="InuIosSettings">iOS 设置</string>
+    <string name="InuLeakGuard">阻止直接连接</string>
+    <string name="InuLeakGuardInfo">额外请求只经由你的 SOCKS5 代理发送。可能导致媒体、预览和更新无法加载，如有内容加载不出来请关闭</string>
+    <string name="InuProxyAggressiveRotation">激进轮换</string>
+    <string name="InuProxyAggressiveRotationInfo">连接过程中，每到轮换超时就切换到下一个代理，即使检测尚未完成。需要在代理列表中开启代理轮换</string>
+    <string name="InuProxyConnectChoice">连接或仅保存</string>
+    <string name="InuProxyConnectChoiceInfo">手动添加代理时显示“立即连接”开关，可以只保存而不连接</string>
+    <string name="InuProxyDisclaimer">提醒：本页的所有功能都是实验性的，说实话大概只有一半的情况能用。如果某项功能不起作用、加载很慢，或者聊天和媒体不再加载，直接关掉它就行。我不知道它在你的网络上能不能用。这些功能曾因错误反馈被移除过一次，现在重新加回来用于测试，有问题请反馈。</string>
+    <string name="InuProxyLinkAlert">自定义代理链接面板</string>
+    <string name="InuProxyLinkAlertInfo">打开代理链接时显示复制、保存和连接按钮，并立即 Ping 该代理，不再显示默认警告</string>
+    <string name="InuProxyLinksHeader">代理链接</string>
+    <string name="InuProxyListHeader">代理列表</string>
+    <string name="InuProxyListTools">全部 Ping 并删除失效代理</string>
+    <string name="InuProxyListToolsInfo">在代理列表中添加“Ping 所有代理”和“删除失效代理”两项</string>
+    <string name="InuProxyPage">代理</string>
+    <string name="InuProxyRelatedHeader">相关设置</string>
+    <string name="InuProxyRotationHeader">轮换</string>
+    <string name="InuProxyTunnelHeader">隧道</string>
+    <string name="InuWsTunnel">WebSocket 隧道</string>
+    <string name="InuWsTunnelInfo">通过 Telegram Web 端点连接，不使用第三方服务器。启用时会替代你的代理。</string>
 </resources>
