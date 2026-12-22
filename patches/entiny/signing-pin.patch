@@ -1,0 +1,13 @@
+diff --git a/TMessagesProj_App/build.gradle b/TMessagesProj_App/build.gradle
+index 2f1ec33..d088628 100644
+--- a/TMessagesProj_App/build.gradle
++++ b/TMessagesProj_App/build.gradle
+@@ -131,6 +131,8 @@ android {
+ 
+     defaultConfig {
+         buildConfigField "boolean", "INU_PLUGINLESS", rootProject.ext.inuPluginless.toString()
++        // entiny: owner signing certificate sha-256, set with: gh variable set INU_SIG_SHA --body <hash>; empty falls back to trust-on-first-use
++        buildConfigField "String", "INU_SIG_SHA", "\"" + (System.getenv('INU_SIG_SHA') ?: '') + "\""
+         minSdk 26
+         targetSdk 37
+         versionName rootProject.ext.verName

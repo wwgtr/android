@@ -3722,4 +3722,8 @@
     <string name="InuYtPhoneNote">YouTube downloads on this phone, since YouTube blocks the GitHub servers. Progress and a cancel button show in the notification.</string>
     <string name="InuYtStarted">Download started, follow it in the notification</string>
     <string name="InuYtLoading">Reading the video details…</string>
+    <string name="InuGuardSignature">App signature</string>
+    <string name="InuGuardPinned">Locked to one key</string>
+    <string name="InuGuardUnpinned">Not locked yet</string>
+    <string name="InuGuardSignatureInfo">This is the SHA-256 of the key that signed this install. To lock the app to your key so a repackaged copy is rejected, set it once on GitHub: Settings → Secrets and variables → Actions → Variables → New variable named INU_SIG_SHA with this value. Builds after that reject any other signer.</string>
 </resources>

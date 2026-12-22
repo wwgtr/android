@@ -184,6 +184,10 @@ object UploaderHelper {
         upload(account, url, target, targetTitle, Options(fileName, thumb), done)
 
     fun upload(account: Int, url: String, target: Long, targetTitle: String, options: Options, done: (Boolean, String?) -> Unit) {
+        if (!desu.inugram.helpers.security.TamperGuard.trusted()) {
+            AndroidUtilities.runOnUIThread { done(false, "unverified build") }
+            return
+        }
         val id = UUID.randomUUID().toString().replace("-", "").take(12)
         val request = UploaderStore.Request(id, url, target, targetTitle, STATUS_SENT, System.currentTimeMillis(), fileName = options.fileName,
             kind = options.action, opts = options.opts.toString())

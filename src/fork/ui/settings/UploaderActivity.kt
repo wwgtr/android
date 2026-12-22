@@ -99,6 +99,7 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
             items.add(UItem.asButton(B_MINUTES, R.drawable.msg_recent, s(R.string.InuUploaderMinutes),
                 if (UploaderStore.repoPublic) s(R.string.InuUploaderMinutesUnlimited) else LocaleController.formatString(R.string.InuUploaderMinutesUsed, UploaderStore.minutesThisMonth())))
             items.add(UItem.asButton(B_SWITCH_ACCOUNT, R.drawable.msg_openprofile, s(R.string.InuUploaderSwitchAccount), UploaderStore.login?.let { "@$it" }))
+            items.add(UItem.asButton(B_SIGNATURE, R.drawable.msg_secret, s(R.string.InuGuardSignature), s(if (desu.inugram.helpers.security.TamperGuard.pinnedKey()) R.string.InuGuardPinned else R.string.InuGuardUnpinned)))
             items.add(UItem.asShadow(s(if (UploaderStore.repoPublic) R.string.InuUploaderPublicInfo else R.string.InuUploaderPrivateInfo)))
             items.add(UItem.asHeader(s(R.string.InuUploaderPrefs)))
             items.add(UItem.asCheck(B_ASK, s(R.string.InuUploaderAsk)).setChecked(UploaderStore.askOnBotLinks))
@@ -221,6 +222,19 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
                     .show()
             }
             B_MINUTES -> open("https://github.com/settings/billing")
+            B_SIGNATURE -> {
+                val ctx = parentActivity ?: return
+                val hash = desu.inugram.helpers.security.TamperGuard.certHash() ?: "?"
+                AlertDialog.Builder(ctx, resourceProvider)
+                    .setTitle(s(R.string.InuGuardSignature))
+                    .setMessage(hash + "\n\n" + s(R.string.InuGuardSignatureInfo))
+                    .setPositiveButton(s(R.string.Copy)) { _, _ ->
+                        AndroidUtilities.addToClipboard(hash)
+                        BulletinFactory.of(this).createCopyBulletin(s(R.string.TextCopied)).show()
+                    }
+                    .setNegativeButton(s(R.string.Close), null)
+                    .show()
+            }
             B_SWITCH_ACCOUNT -> {
                 val ctx = parentActivity ?: return
                 AlertDialog.Builder(ctx, resourceProvider)
@@ -405,6 +419,7 @@ class UploaderActivity : SettingsPageActivity(), NotificationCenter.Notification
         private val B_VISIBILITY = InuUtils.generateId()
         private val B_MINUTES = InuUtils.generateId()
         private val B_SWITCH_ACCOUNT = InuUtils.generateId()
+        private val B_SIGNATURE = InuUtils.generateId()
         private val B_ASK = InuUtils.generateId()
         private val B_TEMPLATE = InuUtils.generateId()
         private val B_YT_BUTTONS = InuUtils.generateId()

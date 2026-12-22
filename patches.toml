@@ -3714,3 +3714,8 @@ message = "Trim stacked combining marks before layout and play high frame rate s
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-07T16:45:00+03:00"
 message = "Open markdown and plain text files in the in-app viewer."
+
+[patches."entiny/signing-pin.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-07T23:55:00+03:00"
+message = "Expose the owner signing certificate hash from a build variable for tamper checks."

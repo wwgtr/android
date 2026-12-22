@@ -133,6 +133,7 @@ jobs:
           COMMIT_ID: ${{ github.sha }}
           INU_BUILD: 1
           INU_BUILD_TYPE: release
+          INU_SIG_SHA: ${{ vars.INU_SIG_SHA }}
           ABI_FILTERS: ${{ inputs.abi }}
           CCACHE_COMPILERCHECK: content
           CCACHE_SLOPPINESS: time_macros,file_macro,include_file_mtime,include_file_ctime,locale,system_headers

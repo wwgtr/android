@@ -3755,4 +3755,8 @@
     <string name="InuYtPhoneNote">يوتيوب ينزل على هذا الهاتف لأن يوتيوب يحظر خوادم GitHub. التقدم وزر الإلغاء يظهرون بالإشعار.</string>
     <string name="InuYtStarted">بدأ التنزيل، تابعه من الإشعار</string>
     <string name="InuYtLoading">جارٍ قراءة تفاصيل الفيديو…</string>
+    <string name="InuGuardSignature">توقيع التطبيق</string>
+    <string name="InuGuardPinned">مقفل على مفتاح واحد</string>
+    <string name="InuGuardUnpinned">غير مقفل بعد</string>
+    <string name="InuGuardSignatureInfo">هذا هو SHA-256 للمفتاح اللي وقّع هذا التثبيت. حتى تقفل التطبيق على مفتاحك فترفض أي نسخة معاد تغليفها، عيّنه مرة وحدة على GitHub: Settings ثم Secrets and variables ثم Actions ثم Variables ثم New variable باسم INU_SIG_SHA وبهذه القيمة. البناءات بعدها ترفض أي موقّع ثاني.</string>
 </resources>

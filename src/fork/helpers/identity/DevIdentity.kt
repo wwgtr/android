@@ -59,7 +59,7 @@ object DevIdentity {
     fun fontsLabel(): String = localized(TEXT_FONTS_AR, TEXT_FONTS_EN)
 
     @JvmStatic
-    fun isDev(userId: Long): Boolean = userId != 0L && userId == devId
+    fun isDev(userId: Long): Boolean = userId != 0L && userId == devId && desu.inugram.helpers.security.TamperGuard.trusted()
 
     private fun channelLabel(username: String?): String? {
         if (username.isNullOrEmpty()) return null

@@ -1,8 +1,6 @@
 package desu.inugram.helpers.security
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.ChatObject
@@ -15,8 +13,6 @@ import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.LaunchActivity
 import java.security.MessageDigest
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
 
 // entiny: the build's settings open only for members of the owner's channel; the username is stored scrambled and checked against its hash, so an edited name locks the settings instead of moving them to another channel
 object ChannelGate {
@@ -26,51 +22,13 @@ object ChannelGate {
     private const val FRESH_MS = 6L * 60 * 60 * 1000
     private const val OFFLINE_GRACE_MS = 7L * 24 * 60 * 60 * 1000
 
-    // entiny: the sha-256 of the owner's signing certificate; empty means trust the first install's signer and lock if it ever changes (set this to pin one key)
-    private const val EXPECTED_CERT = ""
-
     @Volatile
     private var checking = false
 
     private val prefs get() = ApplicationLoader.applicationContext.getSharedPreferences("wwgtr_gate", Context.MODE_PRIVATE)
 
-    // entiny: the certificate that signed this install; a reverse-engineer who edits the app must resign it with another key, which changes this value
-    private fun certHash(): String? {
-        return try {
-            val ctx = ApplicationLoader.applicationContext
-            val pm = ctx.packageManager
-            val signatures = if (Build.VERSION.SDK_INT >= 28) {
-                val info = pm.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-                info.signingInfo?.apkContentsSigners
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(ctx.packageName, PackageManager.GET_SIGNATURES).signatures
-            }
-            val first = signatures?.firstOrNull() ?: return null
-            MessageDigest.getInstance("SHA-256").digest(first.toByteArray()).joinToString("") { "%02x".format(it) }
-        } catch (e: Throwable) {
-            null
-        }
-    }
-
-    // entiny: the settings open only on the signer this install was built with; a repacked copy signed by someone else is locked out
-    private fun signatureOk(): Boolean {
-        val cert = certHash() ?: return false
-        if (EXPECTED_CERT.isNotEmpty()) return cert.equals(EXPECTED_CERT, ignoreCase = true)
-        val pinned = prefs.getString("cert", null)
-        if (pinned == null) {
-            prefs.edit().putString("cert", cert).apply()
-            return true
-        }
-        return pinned.equals(cert, ignoreCase = true)
-    }
-
-    // entiny: the cached membership is signed with a key tied to the cert, so a resigned build cannot carry a verified state across
-    private fun sign(value: String): String {
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(((certHash() ?: "x") + KEY).toByteArray(), "HmacSHA256"))
-        return mac.doFinal(value.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
-    }
+    // entiny: the cached membership is bound to this install's signer, so a resigned build cannot carry a verified state across
+    private fun sign(value: String): String = TamperGuard.bind("$KEY:$value")
 
     private fun username(): String? {
         val name = String(CharArray(SCRAMBLED.size) { i -> (SCRAMBLED[i] xor KEY[i % KEY.length].code).toChar() })
@@ -98,7 +56,7 @@ object ChannelGate {
     fun allow(fragment: BaseFragment?): Boolean {
         val account = fragment?.currentAccount ?: UserConfig.selectedAccount
         val name = username()
-        if (name == null || !signatureOk()) {
+        if (name == null || !TamperGuard.trusted()) {
             AndroidUtilities.runOnUIThread { tampered() }
             return false
         }
