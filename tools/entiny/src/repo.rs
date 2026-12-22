@@ -14,6 +14,15 @@ pub fn root() -> Result<PathBuf> {
         .ok_or_else(|| "run inside the repository: patches.toml not found".into())
 }
 
+pub fn hex(bytes: &[u8]) -> String {
+    use std::fmt::Write;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(out, "{byte:02x}").unwrap();
+    }
+    out
+}
+
 pub fn read(path: &Path) -> Result<String> {
     let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(match String::from_utf8(bytes) {
@@ -90,9 +99,14 @@ pub fn step(message: &str) {
 }
 
 pub fn pinned_upstream(root: &Path) -> Result<String> {
-    let value = read(&root.join("upstream-commit"))?.trim().to_owned();
+    let table = read(&root.join("patches.toml"))?.parse::<toml::Table>()?;
+    let value = table
+        .get("upstream")
+        .and_then(toml::Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
     if !(7..=40).contains(&value.len()) || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("Set upstream-commit to a real commit hash first".into());
+        return Err("Set upstream in patches.toml to a real commit hash first".into());
     }
     Ok(value)
 }

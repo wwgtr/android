@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.FrameLayout
+import androidx.core.graphics.scale
 import desu.inugram.InuConfig
 import desu.inugram.helpers.InuUtils
 import org.telegram.messenger.AndroidUtilities
@@ -34,6 +35,23 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 object PhotoViewerHelper {
+    private var orientationBeforeViewer: Int? = null
+
+    @JvmStatic
+    fun forceRotation(activity: android.app.Activity?) {
+        if (activity == null || !InuConfig.VIEWER_FORCE_ROTATION.value || orientationBeforeViewer != null) return
+        orientationBeforeViewer = activity.requestedOrientation
+        activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    }
+
+    @JvmStatic
+    fun restoreRotation(activity: android.app.Activity?): Boolean {
+        val previous = orientationBeforeViewer ?: return false
+        orientationBeforeViewer = null
+        activity?.requestedOrientation = previous
+        return activity != null
+    }
+
     private const val MENU_COPY_PHOTO = 100
     private const val MENU_COPY_FRAME = 101
     private const val MENU_FOOTER = 102
@@ -101,6 +119,7 @@ object PhotoViewerHelper {
     }
 
     private fun setHdrMode(viewer: PhotoViewer, enabled: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val params = viewer.windowLayoutParams ?: return
         if (enabled) {
             if (params.colorMode == ActivityInfo.COLOR_MODE_HDR) return
@@ -385,7 +404,6 @@ object PhotoViewerHelper {
     @JvmStatic
     fun renderHighQualityCrop(entry: MediaController.MediaEditState): Bitmap? {
         val cropState = entry.cropState ?: return null
-        if (entry.paintPath != null) return null
         val path = getEditSourcePath(entry)
         if (path.isNullOrEmpty() || !File(path).exists()) return null
 
@@ -420,10 +438,20 @@ object PhotoViewerHelper {
         } catch (e: OutOfMemoryError) {
             null
         } ?: return null
+        val cropped = PhotoViewer.createCroppedBitmap(bitmap, cropState, orientation, true)
+        bitmap.recycle()
+        if (cropped == null || maxOf(cropped.width, cropped.height) <= target) return cropped
+
+        val scale = target / maxOf(cropped.width, cropped.height).toFloat()
         return try {
-            PhotoViewer.createCroppedBitmap(bitmap, cropState, orientation, true)
+            cropped.scale(
+                (cropped.width * scale).toInt().coerceAtLeast(1),
+                (cropped.height * scale).toInt().coerceAtLeast(1),
+            )
+        } catch (e: OutOfMemoryError) {
+            null
         } finally {
-            bitmap.recycle()
+            cropped.recycle()
         }
     }
 }

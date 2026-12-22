@@ -1,6 +1,7 @@
 package desu.inugram.helpers.plugins
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import desu.inugram.InuConfig
 import desu.inugram.core.plugins.FsQuota
@@ -52,6 +53,8 @@ import desu.inugram.ui.settings.findGrantsBeyond
 import desu.inugram.ui.settings.sortedGrants
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
+import desu.inugram.helpers.update.InuExternalRuntime
+import org.telegram.messenger.BuildConfig
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.NotificationCenter
@@ -119,8 +122,15 @@ object PluginManager {
     // the plugins page and an info page can be mounted at once, and the revealed fragment resumes before the other pauses
     private val changeListeners = CopyOnWriteArrayList<() -> Unit>()
 
+    // entiny: the engine needs android 8 classes, older devices run without it
+    private val supportsAndroid: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+    val isSupported: Boolean get() = supportsAndroid &&
+        (!BuildConfig.INU_EXTERNAL_ENGINES || InuExternalRuntime.hasCandidate())
+
     fun init(context: Context) {
+        if (!supportsAndroid && InuConfig.PLUGINS_ENABLED.value) InuConfig.PLUGINS_ENABLED.toggle()
         if (!isEngineEnabled()) return
+        if (BuildConfig.INU_EXTERNAL_ENGINES) ExternalEngines.restoreInu()
         startHosting(context)
     }
 
@@ -139,7 +149,7 @@ object PluginManager {
 
     /** the plugins page needs this with the engine disabled too */
     fun ensureLoaded() {
-        if (loaded) return
+        if (loaded || !isSupported) return
         loaded = true
         val stored = PluginStore.load()
         plugins.addAll(stored.orEmpty())
@@ -161,7 +171,7 @@ object PluginManager {
         PluginNotifications.sweepOrphans(live)
     }
 
-    fun isEngineEnabled(): Boolean = InuConfig.PLUGINS_ENABLED.value
+    fun isEngineEnabled(): Boolean = isSupported && InuConfig.PLUGINS_ENABLED.value
 
     fun plugins(): List<Plugin> = snapshot
 
@@ -249,8 +259,20 @@ object PluginManager {
     }
 
     fun toggleEngine(): Boolean {
+        if (!isSupported) return false
         val enabled = InuConfig.PLUGINS_ENABLED.toggle()
         ApplicationLoader.applicationContext?.let { ShortcutHelper.sync(it) }
+        applyEngineState(enabled)
+        return enabled
+    }
+
+    internal fun enableInstalledEngine() {
+        check(isSupported)
+        if (!InuConfig.PLUGINS_ENABLED.value) toggleEngine()
+        else if (!hosting) applyEngineState(true)
+    }
+
+    private fun applyEngineState(enabled: Boolean) {
         if (enabled) ApplicationLoader.applicationContext?.let { startHosting(it) }
         if (enabled && !safeMode) {
             for (plugin in plugins) if (plugin.enabled) {
@@ -261,7 +283,6 @@ object PluginManager {
             for (plugin in plugins) stop(plugin)
             scratch?.let { stop(it) }
         }
-        return enabled
     }
 
     fun setEnabled(plugin: Plugin, enabled: Boolean) {
@@ -432,8 +453,9 @@ object PluginManager {
         plugin.file.delete()
         plugins.remove(plugin)
         PluginStore.persist(plugins)
-        PluginActions.retainInstalls(PluginStore.installIds(plugins))
-        PluginTranslation.retainInstalls(PluginStore.installIds(plugins))
+        val live = PluginStore.installIds(plugins)
+        PluginActions.retainInstalls(live)
+        PluginTranslation.retainInstalls(live)
         republishOrder()
         stopUnmet()
         notifyChanged()
@@ -460,6 +482,8 @@ object PluginManager {
     /** also the install flow's gate. `@plugin-api` reads like minSdkVersion: a shipped level never breaks */
     @JvmOverloads
     fun incompatibility(manifest: PluginManifest, checkDependencies: Boolean = true): String? {
+        if (!isSupported) return getString(if (BuildConfig.INU_EXTERNAL_ENGINES && supportsAndroid)
+            R.string.InuExternalEnginePending else R.string.InuPluginsErrorAndroidVersion)
         val wanted = manifest.pluginApi
         if (wanted != null && wanted > PLUGIN_API_VERSION) {
             return formatString(R.string.InuPluginsErrorApiVersion, wanted, PLUGIN_API_VERSION)
@@ -521,9 +545,8 @@ object PluginManager {
 
     private fun run(plugin: Plugin, after: () -> Unit = {}) {
         EngineDispatch.scheduler.postRunnable {
-            val pending = stopping[plugin]
-            if (pending != null) pending.add { start(plugin); after() }
-            else { start(plugin); after() }
+            val action = { start(plugin); after() }
+            stopping[plugin]?.add(action) ?: action()
         }
     }
 

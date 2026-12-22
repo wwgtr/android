@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryBlurView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryBlurView.java
-index 362edf85c4..5150709244 100644
+index ac1b84f43b..724ff22bc6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryBlurView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ProfileGalleryBlurView.java
-@@ -173,6 +173,7 @@ public class ProfileGalleryBlurView extends View {
+@@ -172,6 +172,7 @@ public class ProfileGalleryBlurView extends View {
      public void setSize(int size) {
          if (this.actionSize != size) {
              invalidate();
@@ -11,10 +11,10 @@ index 362edf85c4..5150709244 100644
          this.actionSize = size;
          this.size = (int) (dp(64) * 1.5f);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 49f129c2eb..ba1f09f936 100644
+index f5f45ee02e..43e5b00285 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -1301,6 +1301,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -1692,6 +1692,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                  color1Animated.set(color1, true);
                  color2Animated.set(color2, true);
              }
@@ -23,9 +23,9 @@ index 49f129c2eb..ba1f09f936 100644
 +                    - 21 * AndroidUtilities.density
 +                    + actionBar.getTranslationY();
              invalidate();
+             updateContentLight(animated);
          }
- 
-@@ -3250,12 +3254,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -3726,12 +3730,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                          layout = true;
                      } else if (invalidateScroll || currentPaddingTop != paddingTop) {
                          if (savedScrollPosition >= 0) {
@@ -50,7 +50,7 @@ index 49f129c2eb..ba1f09f936 100644
                              layout = true;
                          } else {
                              layoutManager.scrollToPositionWithOffset(0, getHeaderExtraHeight() - paddingTop);
-@@ -4283,7 +4296,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4759,7 +4772,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              public int scrollVerticallyBy(int dy, RecyclerView.Recycler recycler, RecyclerView.State state) {
                  final View view = layoutManager.findViewByPosition(0);
                  if (view != null && !openingAvatar) {
@@ -59,7 +59,7 @@ index 49f129c2eb..ba1f09f936 100644
                      if (!allowPullingDown && canScroll > dy) {
                          dy = canScroll;
                          if (avatarsViewPager.hasImages() && avatarImage.getImageReceiver().hasNotThumb() && !AndroidUtilities.isAccessibilityScreenReaderEnabled() && (!isInLandscapeMode && !AndroidUtilities.isTablet() || hasMainTabs)) {
-@@ -8399,7 +8412,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -9023,7 +9036,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              }
          }
          RecyclerListView.Holder holder = child == null ? null : (RecyclerListView.Holder) listView.findContainingViewHolder(child);
@@ -68,7 +68,7 @@ index 49f129c2eb..ba1f09f936 100644
          int adapterPosition = holder != null ? holder.getAdapterPosition() : RecyclerView.NO_POSITION;
          if (top >= 0 && adapterPosition == 0) {
              newOffset = top;
-@@ -11550,6 +11563,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -12203,6 +12216,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              musicView.invalidate();
              balanceView.invalidate();
          }
@@ -78,7 +78,7 @@ index 49f129c2eb..ba1f09f936 100644
 +        if (avatarsViewPager != null) {
 +            avatarsViewPager.setPadding(0, 0, 0, getActionsExtraHeight());
 +        }
-+        if (isPulledDown && listView != null) {
++        if (isPulledDown && listView != null && actionBar != null) {
 +            final int abh = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
 +            final int target = listView.getMeasuredWidth() + getActionsExtraHeight() - abh;
 +            if (target > 0 && extraHeight != target) {
@@ -91,7 +91,7 @@ index 49f129c2eb..ba1f09f936 100644
      }
  
      private Drawable getScamDrawable(int type) {
-@@ -15732,37 +15761,58 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -16390,37 +16419,58 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              listAdapter.notifyDataSetChanged();
          }
          if (savedScrollPosition >= 0) {

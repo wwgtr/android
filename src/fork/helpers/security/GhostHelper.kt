@@ -3,12 +3,14 @@ package desu.inugram.helpers.security
 import desu.inugram.InuHooks
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.drawable.Drawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import androidx.core.content.ContextCompat
 import desu.inugram.InuConfig
 import desu.inugram.ui.settings.RadioDialogBuilder
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.ChatObject
 import org.telegram.messenger.DialogObject
 import org.telegram.messenger.LocaleController
@@ -24,6 +26,7 @@ import org.telegram.tgnet.RequestDelegateTimestamp
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
 import org.telegram.tgnet.tl.TL_account
+import org.telegram.tgnet.tl.TL_feed
 import org.telegram.tgnet.tl.TL_phone
 import org.telegram.tgnet.tl.TL_stories
 import org.telegram.ui.ActionBar.AlertDialog
@@ -35,7 +38,6 @@ import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.ColoredImageSpan
 import java.util.Collections
 import java.util.IdentityHashMap
-import java.util.concurrent.ConcurrentHashMap
 
 enum class SuppressKind {
     READ,
@@ -48,23 +50,56 @@ enum class SuppressKind {
 
 object GhostHelper {
 
-    private val temporarilyAllowedDialogs: MutableSet<Long> = Collections.newSetFromMap(ConcurrentHashMap())
+    // Only the synchronous local update can bypass the read gate. Network requests never inherit it.
+    private val localReadBypass = ThreadLocal<Pair<Int, Long>>()
+    private class PendingRead(val dialogId: Long, var maxId: Int = 0)
+    private val pendingReads = Collections.synchronizedMap(java.util.WeakHashMap<TLObject, PendingRead>())
     private val allowedRequests: MutableSet<TLObject> = Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap()))
+    private val pendingBackgroundOffline = HashMap<Int, Runnable>()
     private val pendingOffline = HashMap<Int, Runnable>()
     private val responseGenerations = Collections.synchronizedMap(java.util.WeakHashMap<TLObject, Long>())
+    private val ghostTitleDrawables = java.util.WeakHashMap<SimpleTextView, Drawable>()
+    private val readContentDialogs = Collections.synchronizedMap(java.util.WeakHashMap<TLObject, Long>())
 
     internal fun resetSlot(account: Int) {
-        synchronized(pendingOffline) { pendingOffline.remove(account)?.let(Utilities.stageQueue::cancelRunnable) }
+        GhostScheduleHelper.resetSlot(account)
+        LiveGhostHelper.resetSlot(account)
+        synchronized(allowedReadContents) {
+            allowedReadContents.keys.removeAll { it.first == account }
+        }
+        synchronized(pendingOffline) {
+            pendingOffline.remove(account)?.let(Utilities.stageQueue::cancelRunnable)
+            pendingBackgroundOffline.remove(account)?.let(Utilities.stageQueue::cancelRunnable)
+        }
     }
-    private val allowedReadContents = ConcurrentHashMap<Int, Long>()
+    private val allowedReadContents = HashMap<Triple<Int, Long, Int>, Long>()
 
     // entiny: one-time photo/video view reports are read receipts, not "played" voice markers
     @JvmStatic
-    fun allowReadContents(mid: Int) {
-        if (mid == 0) return
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (allowedReadContents.size > 32) allowedReadContents.entries.removeAll { now - it.value > 60_000L }
-        allowedReadContents[mid] = now
+    fun allowReadContents(account: Int, dialogId: Long, mid: Int) {
+        if (mid == 0 || dialogId == 0L) return
+        synchronized(allowedReadContents) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (allowedReadContents.size > 32) allowedReadContents.entries.removeAll { now - it.value >= 60_000L }
+            allowedReadContents[Triple(account, dialogId, mid)] = now
+        }
+    }
+
+    private fun consumeMediaViews(account: Int, dialogId: Long, ids: List<Int>): Boolean {
+        if (ids.isEmpty() || dialogId == 0L) return false
+        synchronized(allowedReadContents) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            val keys = ids.map { Triple(account, dialogId, it) }
+            if (!keys.all { key -> allowedReadContents[key]?.let { now - it in 0L until 60_000L } == true }) return false
+            keys.forEach { allowedReadContents.remove(it) }
+            return true
+        }
+    }
+
+    // entiny: a private or basic group content read carries no peer, so the sender names the chat
+    @JvmStatic
+    fun tagReadContents(request: TLObject, dialogId: Long) {
+        readContentDialogs[request] = dialogId
     }
 
     @JvmStatic
@@ -72,11 +107,20 @@ object GhostHelper {
 
     @JvmStatic
     fun setGhostMode(enabled: Boolean) {
+        if (InuConfig.PILL_STACK_GHOST_UNTIL.value != 0L) desu.inugram.helpers.pillstack.PillTimers.cancelGhostDeadline()
         InuConfig.GHOST_MODE_ENABLED.value = enabled
-        syncPresence(UserConfig.selectedAccount)
+        syncPresenceAll()
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.mainUserInfoChanged)
         // entiny: dialogs list rows only rebind their ghost badge on updateInterfaces, not mainUserInfoChanged
-        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL)
+        postInterfacesUpdate()
+    }
+
+    private fun postInterfacesUpdate() {
+        for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            if (UserConfig.getInstance(a).isClientActivated) {
+                NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL)
+            }
+        }
     }
 
     @JvmStatic
@@ -100,34 +144,49 @@ object GhostHelper {
     // entiny: per-chat icons follow what is hidden in that chat; account-wide presence stays on the main title icon
     @JvmStatic
     fun isHidingActivityForDialog(dialogId: Long): Boolean {
-        if (dialogId == 0L || !isGhostActiveForDialog(dialogId) || temporarilyAllowedDialogs.contains(dialogId)) return false
+        if (dialogId == 0L) return false
+        if (dialogId == UserConfig.getInstance(UserConfig.selectedAccount).clientUserId) return false
         val o = getChatOverride(dialogId)
         val isChat = dialogId < 0 && !DialogObject.isEncryptedDialog(dialogId)
         if (o.read == OVERRIDE_ALWAYS || o.typing == OVERRIDE_ALWAYS) return true
-        if (isChat && shouldHideLive(dialogId)) return true
-        if (!isGhostActive() || !isInGlobalScope(dialogId)) return false
+        if (isChat && o.live == OVERRIDE_ALWAYS) return true
+        if (!isGhostActive()) return false
+        val chat = if (isChat) findChat(-dialogId) else null
+        val isChannel = chat != null && ChatObject.isChannelAndNotMegaGroup(chat)
+        val inScope = when {
+            !isChat -> InuConfig.GHOST_SCOPE_USERS.value
+            isChannel -> InuConfig.GHOST_SCOPE_CHANNELS.value
+            else -> InuConfig.GHOST_SCOPE_GROUPS.value
+        }
+        if (!inScope) return false
+        val hideLive = o.live != OVERRIDE_NEVER && InuConfig.GHOST_LIVE_ANONYMOUS.value
+        if (isChat && hideLive) return true
         if (o.read != OVERRIDE_NEVER && (InuConfig.GHOST_HIDE_READ.value || InuConfig.GHOST_HIDE_VOICE_READ.value)) return true
         if (o.typing != OVERRIDE_NEVER && InuConfig.GHOST_HIDE_TYPING.value) return true
-        if (isChat && InuConfig.GHOST_HIDE_POST_VIEWS.value) {
-            val chat = findChat(-dialogId)
-            if (chat != null && ChatObject.isChannelAndNotMegaGroup(chat)) return true
-        }
-        return false
+        return isChannel && InuConfig.GHOST_HIDE_POST_VIEWS.value
     }
 
     @JvmStatic
     fun applyChatTitleGhost(parentFragment: ChatActivity?, titleTextView: SimpleTextView?) {
         if (titleTextView == null) return
+        val current = titleTextView.leftDrawable
+        val owned = ghostTitleDrawables[titleTextView]
+        if (current != null && current !== owned) return
         val dialogId = parentFragment?.dialogId ?: 0L
         if (dialogId != 0L && !InuConfig.GHOST_HIDE_APP_BAR_ICON.value && isHidingActivityForDialog(dialogId)) {
-            val ghost = ContextCompat.getDrawable(titleTextView.context, R.drawable.inu_ghost_filled)?.mutate()
+            val ghost = owned ?: ContextCompat.getDrawable(titleTextView.context, R.drawable.inu_ghost_filled)?.mutate()?.also {
+                it.setBounds(0, 0, AndroidUtilities.dp(15f), AndroidUtilities.dp(15f))
+                ghostTitleDrawables[titleTextView] = it
+            }
             if (ghost != null) {
-                ghost.setBounds(0, 0, AndroidUtilities.dp(15f), AndroidUtilities.dp(15f))
                 val color = Theme.getColor(Theme.key_actionBarDefaultSubtitle, parentFragment?.resourceProvider)
                 ghost.setColorFilter(PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN))
+            } else {
+                ghostTitleDrawables.remove(titleTextView)
             }
-            titleTextView.setLeftDrawable(ghost)
-        } else {
+            if (current !== ghost) titleTextView.setLeftDrawable(ghost)
+        } else if (owned != null) {
+            ghostTitleDrawables.remove(titleTextView)
             titleTextView.setLeftDrawable(null)
         }
     }
@@ -136,7 +195,7 @@ object GhostHelper {
     // ellipsize/measure pass in DialogCell absorbs it without touching its badge-reservation math
     @JvmStatic
     fun applyDialogListGhost(name: CharSequence?, dialogId: Long): CharSequence? {
-        if (name == null || dialogId == 0L || InuConfig.GHOST_HIDE_APP_BAR_ICON.value || !isHidingActivityForDialog(dialogId)) return name
+        if (name == null || dialogId == 0L || InuConfig.GHOST_HIDE_DIALOG_LIST_ICON.value || !isHidingActivityForDialog(dialogId)) return name
         val ssb = SpannableStringBuilder("  ").append(name)
         val span = ColoredImageSpan(R.drawable.inu_ghost_filled, ColoredImageSpan.ALIGN_CENTER).apply {
             setSize(AndroidUtilities.dp(15f))
@@ -157,20 +216,16 @@ object GhostHelper {
 
     private val DEFAULT_OVERRIDE = ChatOverride(OVERRIDE_DEFAULT, OVERRIDE_DEFAULT)
 
-    @Volatile
-    private var overridesSource: Set<String>? = null
-
-    @Volatile
-    private var overridesCache: Map<Long, ChatOverride> = emptyMap()
+    private data class OverrideCache(val source: Set<String>, val values: Map<Long, ChatOverride>)
+    @Volatile private var overridesCache: OverrideCache? = null
 
     // entiny: entries are "dialogId:read:typing[:live]" with signed ids, so user 123 and chat -123 never collide.
     // live is only written when set, so builds that know just three fields keep reading every other entry
     private fun overrides(): Map<Long, ChatOverride> {
         val source = InuConfig.GHOST_CHAT_OVERRIDES.value
-        if (source === overridesSource) return overridesCache
+        overridesCache?.let { if (source === it.source) return it.values }
         val parsed = parseOverrides(source)
-        overridesCache = parsed
-        overridesSource = source
+        overridesCache = OverrideCache(source, parsed)
         return parsed
     }
 
@@ -224,9 +279,11 @@ object GhostHelper {
     fun getOverriddenDialogs(): List<Long> = overrides().keys.sorted()
 
     @JvmStatic
-    fun isGhostActiveForDialog(dialogId: Long): Boolean {
+    fun isGhostActiveForDialog(dialogId: Long): Boolean = isGhostActiveForDialog(UserConfig.selectedAccount, dialogId)
+
+    internal fun isGhostActiveForDialog(account: Int, dialogId: Long): Boolean {
         // entiny: Saved Messages is your own dialog -- there is no one to hide from, so no badge
-        if (dialogId != 0L && dialogId == UserConfig.getInstance(UserConfig.selectedAccount).clientUserId) return false
+        if (dialogId != 0L && dialogId == UserConfig.getInstance(account).clientUserId) return false
         val o = getChatOverride(dialogId)
         if (o.read == OVERRIDE_ALWAYS || o.typing == OVERRIDE_ALWAYS || o.live == OVERRIDE_ALWAYS) return true
         if (!isGhostActive() || !isInGlobalScope(dialogId)) return false
@@ -256,8 +313,10 @@ object GhostHelper {
     }
 
     private fun findChat(chatId: Long): TLRPC.Chat? {
-        MessagesController.getInstance(UserConfig.selectedAccount).getChat(chatId)?.let { return it }
+        val selected = UserConfig.selectedAccount
+        MessagesController.getInstance(selected).getChat(chatId)?.let { return it }
         for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            if (a == selected) continue
             MessagesController.getInstance(a).getChat(chatId)?.let { return it }
         }
         return null
@@ -272,7 +331,6 @@ object GhostHelper {
             SuppressKind.ONLINE, SuppressKind.STORY_READ, SuppressKind.POST_VIEW -> OVERRIDE_DEFAULT
         }
         if (chatOverride == OVERRIDE_NEVER) return false
-        if (dialogId != 0L && temporarilyAllowedDialogs.contains(dialogId)) return false
         val suppress = if (chatOverride == OVERRIDE_ALWAYS) {
             true
         } else if (desu.inugram.helpers.prayer.PrayerQuietHelper.suppressesPresence()) {
@@ -334,7 +392,7 @@ object GhostHelper {
             LocaleController.formatString(R.string.InuGhostOverrideTyping, overrideLabel(o.typing)),
             LocaleController.formatString(R.string.InuGhostOverrideLive, overrideLabel(o.live)),
         )
-        if (shouldSuppress(dialogId, SuppressKind.READ)) rows.add(LocaleController.getString(R.string.InuMarkChatAsRead))
+        if (!DialogObject.isEncryptedDialog(dialogId) && shouldSuppress(dialogId, SuppressKind.READ)) rows.add(LocaleController.getString(R.string.InuMarkChatAsRead))
         fragment.showDialog(
             AlertDialog.Builder(context, fragment.resourceProvider)
                 .setTitle(LocaleController.getString(R.string.InuGhostMode))
@@ -386,7 +444,7 @@ object GhostHelper {
                         else -> setChatOverride(dialogId, latest.read, latest.typing, state)
                     }
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.mainUserInfoChanged)
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL)
+                    postInterfacesUpdate()
                     onChanged?.run()
                 }
                 .create()
@@ -402,10 +460,21 @@ object GhostHelper {
     private fun localReadKey(dialogId: Long, topicId: Long): String =
         if (topicId == 0L) "inu_ghost_read_$dialogId" else "inu_ghost_read_${dialogId}_$topicId"
 
+    private fun parseLocalRead(raw: String): LocalRead? {
+        val c1 = raw.indexOf(',')
+        if (c1 <= 0) return null
+        val c2 = raw.indexOf(',', c1 + 1)
+        if (c2 <= c1 + 1 || raw.indexOf(',', c2 + 1) >= 0) return null
+        val localMax = raw.substring(0, c1).toIntOrNull() ?: return null
+        val serverMax = raw.substring(c1 + 1, c2).toIntOrNull() ?: return null
+        val hidden = raw.substring(c2 + 1).toIntOrNull() ?: return null
+        if (localMax <= 0 || serverMax !in 0..localMax || hidden !in 0..localMax) return null
+        return LocalRead(localMax, serverMax, hidden)
+    }
+
     private fun loadLocalRead(account: Int, dialogId: Long, topicId: Long): LocalRead? {
         val prefs = UserConfig.getInstance(account).preferences
-        val parts = prefs.getString(localReadKey(dialogId, topicId), null)?.split(',')?.mapNotNull { it.toIntOrNull() }
-        if (parts != null && parts.size == 3) return LocalRead(parts[0], parts[1], parts[2])
+        prefs.getString(localReadKey(dialogId, topicId), null)?.let(::parseLocalRead)?.let { return it }
         if (topicId == 0L) return null
         val legacy = prefs.getInt("inu_ghost_topic_read_${dialogId}_$topicId", 0)
         return if (legacy > 0) LocalRead(legacy, 0, 0) else null
@@ -441,7 +510,7 @@ object GhostHelper {
     @JvmStatic
     fun rememberLocalRead(account: Int, dialogId: Long, topicId: Long, maxId: Int, countDiff: Int) {
         if (maxId <= 0 || maxId == Int.MAX_VALUE || DialogObject.isEncryptedDialog(dialogId)) return
-        if (!shouldSuppressRead(dialogId)) {
+        if (localReadBypass.get() == (account to dialogId) || !shouldSuppressRead(dialogId)) {
             clearLocalRead(account, dialogId, topicId, maxId)
             return
         }
@@ -493,15 +562,15 @@ object GhostHelper {
     }
 
     @JvmStatic
-    fun shouldSuppressLocalRead(dialogId: Long): Boolean {
-        return !InuConfig.GHOST_MARK_READ_LOCALLY.value && shouldSuppress(dialogId, SuppressKind.READ)
+    fun shouldSuppressLocalRead(account: Int, dialogId: Long): Boolean {
+        return localReadBypass.get() != (account to dialogId) && !InuConfig.GHOST_MARK_READ_LOCALLY.value && shouldSuppress(dialogId, SuppressKind.READ)
     }
 
-    private fun applySilent(request: TLObject, dialogId: Long) {
+    private fun applySilent(account: Int, request: TLObject, dialogId: Long) {
         val mode = InuConfig.GHOST_SILENT_SEND.value
         if (mode == InuConfig.GhostSilentModeItem.OFF) return
         // entiny: the retired "always" value counts as ghost-only; holding send already offers a one-off silent send
-        if (!(if (dialogId != 0L) isGhostActiveForDialog(dialogId) else isGhostActive())) return
+        if (!(if (dialogId != 0L) isGhostActiveForDialog(account, dialogId) else isGhostActive())) return
         when (request) {
             is TLRPC.TL_messages_sendMessage -> request.silent = true
             is TLRPC.TL_messages_sendMedia -> request.silent = true
@@ -512,6 +581,11 @@ object GhostHelper {
         }
     }
 
+    private fun completeEmpty(onComplete: RequestDelegate?, onCompleteTimestamp: RequestDelegateTimestamp?) {
+        if (onComplete != null) onComplete.run(null, null)
+        else onCompleteTimestamp?.run(null, null, 0L)
+    }
+
     @JvmStatic
     fun processSendRequest(
         request: TLObject,
@@ -519,7 +593,9 @@ object GhostHelper {
         onComplete: RequestDelegate?,
         onCompleteTimestamp: RequestDelegateTimestamp?,
     ): Boolean {
-        if (InuConfig.GHOST_MODE_ENABLED.value && (request is TL_account.updateStatus || isActivityRequest(request))) {
+        if (isMessageSend(request) ||
+            (InuConfig.GHOST_MODE_ENABLED.value && (request is TL_account.updateStatus || isActivityRequest(request)))
+        ) {
             responseGenerations[request] = InuHooks.slotGeneration(account)
         }
         if (allowedRequests.remove(request)) return false
@@ -530,18 +606,28 @@ object GhostHelper {
             is TLRPC.TL_messages_setEncryptedTyping -> {
                 val speaking = request is TLRPC.TL_messages_setTyping && request.action is TLRPC.TL_speakingInGroupCallAction
                 val suppress = if (speaking) LiveGhostHelper.isSpeakingAction(request, dialogId) else shouldSuppress(dialogId, SuppressKind.TYPING)
-                if (suppress) {
-                    if (onComplete != null) onComplete.run(null, null)
-                    else onCompleteTimestamp?.run(null, null, 0L)
-                    true
-                } else {
-                    false
-                }
+                if (suppress) completeEmpty(onComplete, onCompleteTimestamp)
+                suppress
             }
+            is TLRPC.TL_messages_reportReadMetrics,
+            is TLRPC.TL_messages_reportFeedEvents -> {
+                val suppress = shouldSuppress(dialogId, SuppressKind.READ)
+                if (suppress) {
+                    // entiny: acknowledge the batch locally so the feed outbox won't retry it after ghost mode ends.
+                    Utilities.stageQueue.postRunnable {
+                        val accepted = TLRPC.TL_boolTrue()
+                        if (onComplete != null) onComplete.run(accepted, null)
+                        else onCompleteTimestamp?.run(accepted, null, 0L)
+                    }
+                }
+                suppress
+            }
+            is TL_feed.TL_feed_readFeed,
             is TLRPC.TL_channels_readHistory,
             is TLRPC.TL_messages_readHistory,
             is TLRPC.TL_messages_readEncryptedHistory,
             is TLRPC.TL_messages_readDiscussion,
+            is TLRPC.TL_messages_readMentions,
             is TLRPC.TL_messages_readSavedHistory,
             is TLRPC.TL_messages_markDialogUnread -> {
                 shouldSuppress(dialogId, SuppressKind.READ)
@@ -552,16 +638,9 @@ object GhostHelper {
                     is TLRPC.TL_messages_readMessageContents -> request.id
                     else -> (request as TLRPC.TL_channels_readMessageContents).id
                 }
-                val now = android.os.SystemClock.elapsedRealtime()
-                val mediaView = ids.isNotEmpty() && ids.all { id ->
-                    val allowedAt = allowedReadContents.remove(id)
-                    allowedAt != null && now - allowedAt < 60_000L
-                }
-                if (mediaView) {
-                    false
-                } else {
-                    shouldSuppress(dialogId, SuppressKind.VOICE_READ)
-                }
+                val mediaView = consumeMediaViews(account, dialogId, ids)
+                if (mediaView) shouldSuppress(dialogId, SuppressKind.READ)
+                else shouldSuppress(dialogId, SuppressKind.VOICE_READ)
             }
             is TL_stories.TL_stories_readStories,
             is TL_stories.TL_stories_incrementStoryViews -> {
@@ -573,18 +652,12 @@ object GhostHelper {
             }
             is TL_phone.receivedCall -> {
                 // entiny: optional ack that flips the caller's screen from "Waiting" to "Ringing", i.e. tells them this device is online
-                if (shouldSuppress(0L, SuppressKind.ONLINE)) {
-                    if (onComplete != null) onComplete.run(null, null)
-                    else onCompleteTimestamp?.run(null, null, 0L)
-                    true
-                } else {
-                    false
-                }
+                val suppress = shouldSuppress(0L, SuppressKind.ONLINE)
+                if (suppress) completeEmpty(onComplete, onCompleteTimestamp)
+                suppress
             }
             is TL_account.updateStatus -> {
-                if (shouldSuppress(0L, SuppressKind.ONLINE)) {
-                    request.offline = true
-                }
+                if (shouldSuppress(0L, SuppressKind.ONLINE)) request.offline = true
                 false
             }
             is TLRPC.TL_messages_sendMessage,
@@ -595,10 +668,16 @@ object GhostHelper {
             is TLRPC.TL_messages_forwardMessages,
             is TLRPC.TL_messages_sendVote,
             is TLRPC.TL_messages_sendQuickReplyMessages -> {
-                applySilent(request, dialogId)
-                if (dialogId != 0L && InuConfig.GHOST_READ_ON_SEND.value && shouldSuppress(dialogId, SuppressKind.READ)) {
+                applySilent(account, request, dialogId)
+                if (dialogId != 0L && isMessageSend(request) &&
+                    InuConfig.GHOST_READ_ON_SEND.value && shouldSuppressRead(dialogId)) {
+                    val pending = PendingRead(dialogId)
+                    pendingReads[request] = pending
+                    val generation = InuHooks.slotGeneration(account)
                     AndroidUtilities.runOnUIThread {
-                        markDialogAsRead(account, dialogId)
+                        if (!InuHooks.isCurrentSlot(account, generation)) return@runOnUIThread
+                        val controller = MessagesController.getInstance(account)
+                        pending.maxId = (controller.dialogs_dict.get(dialogId)?.top_message ?: 0).coerceAtLeast(0)
                     }
                 }
                 false
@@ -609,32 +688,47 @@ object GhostHelper {
 
     // entiny: server flips the account online after these; offline goes out once the server has confirmed them
     @JvmStatic
-    fun onResponse(request: TLObject, account: Int, error: TLRPC.TL_error?) {
-        if (!InuConfig.GHOST_MODE_ENABLED.value || error != null) return
-        val mode = presenceMode()
-        if (mode == InuConfig.GhostPresenceModeItem.NORMAL) return
+    fun onResponse(request: TLObject, account: Int, error: TLRPC.TL_error?, response: TLObject?) {
         if (request !is TL_account.updateStatus && !isActivityRequest(request)) return
         val generation = responseGenerations.remove(request) ?: return
-        if (!InuHooks.isCurrentSlot(account, generation)) return
+        val pending = pendingReads.remove(request)
+        if (error != null || response == null || response is TLRPC.TL_boolFalse || !InuHooks.isCurrentSlot(account, generation)) return
+        if (pending != null) {
+            val sentId = (response as? TLRPC.TL_updateShortSentMessage)?.id ?: 0
+            AndroidUtilities.runOnUIThread {
+                if (InuHooks.isCurrentSlot(account, generation) && InuConfig.GHOST_READ_ON_SEND.value &&
+                    shouldSuppressRead(pending.dialogId)) {
+                    val limit = if (pending.maxId > 0) pending.maxId else sentId.coerceAtLeast(0)
+                    markDialogAsRead(account, pending.dialogId, limit)
+                }
+            }
+        }
+        val mode = InuConfig.GHOST_PRESENCE_MODE.value
+        if (!hidesPresence()) {
+            if (isMessageSend(request) && InuConfig.OFFLINE_AFTER_BACKGROUND_SEND.value) scheduleOffline(account, generation, backgroundOnly = true)
+            return
+        }
         if (request is TL_account.updateStatus) {
             if (!request.offline && mode == InuConfig.GhostPresenceModeItem.DELAYED) scheduleOffline(account, generation)
             return
         }
         val dialogId = extractDialogId(request)
-        if (dialogId != 0L && getChatOverride(dialogId).typing == OVERRIDE_NEVER) return
+        if (dialogId != 0L && getChatOverride(dialogId).typing == OVERRIDE_NEVER) {
+            if (isMessageSend(request) && InuConfig.OFFLINE_AFTER_BACKGROUND_SEND.value) scheduleOffline(account, generation, backgroundOnly = true)
+            return
+        }
         scheduleOffline(account, generation)
     }
 
-    private fun isActivityRequest(request: TLObject): Boolean = when (request) {
-        is TLRPC.TL_messages_sendMessage,
-        is TLRPC.TL_messages_sendMedia,
-        is TLRPC.TL_messages_sendMultiMedia,
-        is TLRPC.TL_messages_sendInlineBotResult,
+    private fun isMessageSend(request: TLObject): Boolean =
+        request is TLRPC.TL_messages_sendMessage || request is TLRPC.TL_messages_sendMedia ||
+            request is TLRPC.TL_messages_sendMultiMedia || request is TLRPC.TL_messages_forwardMessages ||
+            request is TLRPC.TL_messages_sendInlineBotResult || request is TLRPC.TL_messages_sendQuickReplyMessages
+
+    private fun isActivityRequest(request: TLObject): Boolean = isMessageSend(request) || when (request) {
         is TLRPC.TL_messages_sendReaction,
         is TLRPC.TL_messages_sendPaidReaction,
-        is TLRPC.TL_messages_forwardMessages,
         is TLRPC.TL_messages_sendVote,
-        is TLRPC.TL_messages_sendQuickReplyMessages,
         is TLRPC.TL_messages_sendScreenshotNotification,
         is TLRPC.TL_messages_sendEncrypted,
         is TLRPC.TL_messages_sendEncryptedFile,
@@ -660,36 +754,42 @@ object GhostHelper {
         else -> false
     }
 
-    private fun extractDialogId(request: TLObject): Long {
-        return when (request) {
-            is TLRPC.TL_messages_setTyping -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_setEncryptedTyping -> request.peer?.chat_id?.toLong() ?: 0L
-            is TLRPC.TL_messages_readHistory -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_readDiscussion -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_getMessagesViews -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_channels_readHistory -> {
-                val channelId = request.channel?.channel_id ?: 0L
-                if (channelId != 0L) -channelId else 0L
-            }
-            is TLRPC.TL_channels_readMessageContents -> {
-                val channelId = request.channel?.channel_id ?: 0L
-                if (channelId != 0L) -channelId else 0L
-            }
-            is TLRPC.TL_messages_sendMessage -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendMedia -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendMultiMedia -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendInlineBotResult -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendReaction -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendPaidReaction -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendScreenshotNotification -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_updatePinnedMessage -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_forwardMessages -> request.to_peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendVote -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TLRPC.TL_messages_sendQuickReplyMessages -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TL_stories.TL_stories_readStories -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            is TL_stories.TL_stories_incrementStoryViews -> request.peer?.let { DialogObject.getPeerDialogId(it) } ?: 0L
-            else -> 0L
-        }
+    private fun peerDialogId(peer: TLRPC.InputPeer?): Long = peer?.let(DialogObject::getPeerDialogId) ?: 0L
+    private fun encryptedDialogId(peer: TLRPC.TL_inputEncryptedChat?): Long = peer?.let { DialogObject.makeEncryptedDialogId(it.chat_id.toLong()) } ?: 0L
+    private fun channelDialogId(channel: TLRPC.InputChannel?): Long = (channel?.channel_id ?: 0L).let { if (it != 0L) -it else 0L }
+
+    private fun extractDialogId(request: TLObject): Long = when (request) {
+        is TLRPC.TL_messages_setTyping -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_reportReadMetrics -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_readHistory -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_readMentions -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_readDiscussion -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_getMessagesViews -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendMessage -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendMedia -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendMultiMedia -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendInlineBotResult -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendReaction -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendPaidReaction -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendScreenshotNotification -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_updatePinnedMessage -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_forwardMessages -> peerDialogId(request.to_peer)
+        is TLRPC.TL_messages_sendVote -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_sendQuickReplyMessages -> peerDialogId(request.peer)
+        is TL_stories.TL_stories_readStories -> peerDialogId(request.peer)
+        is TL_stories.TL_stories_incrementStoryViews -> peerDialogId(request.peer)
+        is TLRPC.TL_messages_readSavedHistory -> peerDialogId(request.parent_peer).takeIf { it != 0L } ?: peerDialogId(request.peer)
+        is TLRPC.TL_messages_markDialogUnread -> peerDialogId(request.parentPeer).takeIf { it != 0L }
+            ?: peerDialogId((request.peer as? TLRPC.TL_inputDialogPeer)?.peer)
+        is TLRPC.TL_channels_readHistory -> channelDialogId(request.channel)
+        is TLRPC.TL_channels_readMessageContents -> channelDialogId(request.channel)
+        is TLRPC.TL_messages_readMessageContents -> readContentDialogs[request] ?: 0L
+        is TLRPC.TL_messages_setEncryptedTyping -> encryptedDialogId(request.peer)
+        is TLRPC.TL_messages_readEncryptedHistory -> encryptedDialogId(request.peer)
+        is TLRPC.TL_messages_sendEncrypted -> encryptedDialogId(request.peer)
+        is TLRPC.TL_messages_sendEncryptedFile -> encryptedDialogId(request.peer)
+        is TLRPC.TL_messages_sendEncryptedService -> encryptedDialogId(request.peer)
+        else -> 0L
     }
 
     @JvmStatic
@@ -699,8 +799,12 @@ object GhostHelper {
     }
 
     @JvmStatic
-    fun effectiveMentions(dialog: TLRPC.Dialog?): Int =
-        if (dialog == null) 0 else effectiveMentions(dialog.unread_count, dialog.unread_mentions_count)
+    fun effectiveMentions(dialog: TLRPC.Dialog?): Int {
+        if (dialog == null) return 0
+        val mentions = dialog.unread_mentions_count
+        if (mentions <= 0 || !InuConfig.GHOST_HIDE_SEEN_MENTIONS.value || !shouldSuppressRead(dialog.id)) return mentions
+        return minOf(mentions, dialog.unread_count.coerceAtLeast(0))
+    }
 
     @JvmStatic
     fun effectiveMentions(topic: TLRPC.TL_forumTopic?): Int =
@@ -709,13 +813,14 @@ object GhostHelper {
     @JvmStatic
     fun onLocalRead(account: Int, dialog: TLRPC.Dialog) {
         if (dialog.unread_mentions_count > 0 && effectiveMentions(dialog) == 0) {
+            dialog.unread_mentions_count = 0
             NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateMentionsCount, dialog.id, 0L, 0)
         }
     }
 
     @JvmStatic
     fun areMentionsSeen(account: Int, dialogId: Long, topicId: Long): Boolean {
-        if (!InuConfig.GHOST_HIDE_SEEN_MENTIONS.value || !InuConfig.GHOST_MODE_ENABLED.value) return false
+        if (!InuConfig.GHOST_HIDE_SEEN_MENTIONS.value || !shouldSuppressRead(dialogId)) return false
         val controller = MessagesController.getInstance(account)
         val unread = if (topicId != 0L) {
             controller.topicsController.findTopic(-dialogId, topicId)?.unread_count
@@ -726,9 +831,11 @@ object GhostHelper {
     }
 
     @JvmStatic
-    fun markDialogAsRead(account: Int, dialogId: Long, maxId: Int = 0) {
+    // entiny: false when no read could be built or queued, so the menu can say so instead of reporting success
+    fun markDialogAsRead(account: Int, dialogId: Long, maxId: Int = 0): Boolean {
+        if (DialogObject.isEncryptedDialog(dialogId)) return false
         val generation = InuHooks.slotGeneration(account)
-        val controller = MessagesController.getInstance(account) ?: return
+        val controller = MessagesController.getInstance(account) ?: return false
         val effectiveMaxId = if (maxId > 0) maxId else {
             // entiny: right after a send the top message is our own local one (negative id); 0 makes the server read everything
             (controller.dialogs_dict.get(dialogId)?.top_message ?: 0).coerceAtLeast(0)
@@ -736,13 +843,13 @@ object GhostHelper {
 
         val chat = if (DialogObject.isChatDialog(dialogId)) controller.getChat(-dialogId) else null
         val req: TLObject = if (chat != null && ChatObject.isChannel(chat)) {
-            val inputChannel = controller.getInputChannel(-dialogId) ?: return
+            val inputChannel = controller.getInputChannel(-dialogId) ?: return false
             TLRPC.TL_channels_readHistory().apply {
                 channel = inputChannel
                 max_id = effectiveMaxId
             }
         } else {
-            val inputPeer = controller.getInputPeer(dialogId) ?: return
+            val inputPeer = controller.getInputPeer(dialogId) ?: return false
             TLRPC.TL_messages_readHistory().apply {
                 peer = inputPeer
                 max_id = effectiveMaxId
@@ -751,29 +858,40 @@ object GhostHelper {
 
         allowedRequests.add(req)
         try {
-            ConnectionsManager.getInstance(account).sendRequest(req) { _, error ->
-                if (error == null) {
+            ConnectionsManager.getInstance(account).sendRequest(req) { response, error ->
+                if (error == null && response != null && response !is TLRPC.TL_boolFalse) {
                     AndroidUtilities.runOnUIThread {
                         if (!InuHooks.isCurrentSlot(account, generation)) return@runOnUIThread
-                        temporarilyAllowedDialogs.add(dialogId)
+                        val previous = localReadBypass.get()
+                        localReadBypass.set(account to dialogId)
                         try {
-                            controller.markDialogAsRead(dialogId, effectiveMaxId, 0, 0, false, 0, 0, true, 0)
+                            if (effectiveMaxId == 0) clearLocalRead(account, dialogId, 0L, Int.MAX_VALUE)
+                            val localMaxId = if (effectiveMaxId > 0) effectiveMaxId else (controller.dialogs_dict.get(dialogId)?.top_message ?: 0).takeIf { it > 0 } ?: 1
+                            controller.markDialogAsRead(dialogId, localMaxId, 0, 0, false, 0, 0, true, 0)
                         } finally {
-                            temporarilyAllowedDialogs.remove(dialogId)
+                            if (previous == null) localReadBypass.remove() else localReadBypass.set(previous)
                         }
                     }
                 }
             }
+            return true
         } catch (_: Exception) {
             allowedRequests.remove(req)
+            return false
         }
     }
 
     // entiny: do not touch MessagesController.ignoreSetOnline because ChatActivity uses it to gate local read marking
     @JvmStatic
     fun syncPresence(account: Int) {
-        if (!InuConfig.GHOST_MODE_ENABLED.value || presenceMode() == InuConfig.GhostPresenceModeItem.NORMAL) return
+        if (!hidesPresence()) return
         sendStatus(account, offline = true)
+    }
+
+    fun syncPresenceAll() {
+        for (a in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+            if (UserConfig.getInstance(a).isClientActivated) syncPresence(a)
+        }
     }
 
     @JvmStatic
@@ -786,27 +904,34 @@ object GhostHelper {
         }
     }
 
-    private fun presenceMode(): Int {
-        return InuConfig.GHOST_PRESENCE_MODE.value
-    }
+    // entiny: the status timer sends offline only once per pause, but a later send can put us back online.
+    private fun shouldStayOnline(account: Int): Boolean =
+        !MessagesController.getInstance(account).ignoreSetOnline &&
+            ConnectionsManager.getInstance(account).pauseTime == 0L &&
+            ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue
 
     // entiny: an already pending offline is never pushed back, so a burst of actions cannot keep the account online
-    private fun scheduleOffline(account: Int, generation: Long) {
+    private fun scheduleOffline(account: Int, generation: Long, backgroundOnly: Boolean = false) {
+        val pending = if (backgroundOnly) pendingBackgroundOffline else pendingOffline
         synchronized(pendingOffline) {
-            if (!InuHooks.isCurrentSlot(account, generation) || pendingOffline.containsKey(account)) return
+            if (!InuHooks.isCurrentSlot(account, generation) || pending.containsKey(account)) return
             val task = Runnable {
                 synchronized(pendingOffline) {
                     if (!InuHooks.isCurrentSlot(account, generation)) return@Runnable
-                    pendingOffline.remove(account)
+                    pending.remove(account)
+                    if (backgroundOnly && pendingOffline.containsKey(account) && hidesPresence()) return@Runnable
                 }
-                if (InuHooks.isCurrentSlot(account, generation) && InuConfig.GHOST_MODE_ENABLED.value &&
-                    presenceMode() != InuConfig.GhostPresenceModeItem.NORMAL
-                ) sendStatus(account, offline = true)
+                if (!UserConfig.getInstance(account).isClientActivated) return@Runnable
+                val offline = if (backgroundOnly) !shouldStayOnline(account) else hidesPresence()
+                if (offline && InuHooks.isCurrentSlot(account, generation)) sendStatus(account, offline = true)
             }
-            pendingOffline[account] = task
-            Utilities.stageQueue.postRunnable(task, OFFLINE_REASSERT_DELAY_MS)
+            pending[account] = task
+            Utilities.stageQueue.postRunnable(task, if (backgroundOnly) 1000L else OFFLINE_REASSERT_DELAY_MS)
         }
     }
+
+    private fun hidesPresence(): Boolean = InuConfig.GHOST_MODE_ENABLED.value &&
+        InuConfig.GHOST_PRESENCE_MODE.value != InuConfig.GhostPresenceModeItem.NORMAL
 
     private const val OFFLINE_REASSERT_DELAY_MS = 2500L
 }

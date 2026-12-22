@@ -91,8 +91,17 @@ class Section(
     val id: Int = InuUtils.generateId()
 }
 
-class Schema(val slug: String, val titleRes: Int, val iconRes: Int, val sections: List<Section>) {
-    val rows: List<Row> get() = sections.flatMap { it.rows }
+class Schema(
+    val slug: String,
+    val titleRes: Int,
+    val iconRes: Int,
+    val sections: List<Section>,
+    val parentTitleRes: Int = 0,
+) {
+    val rows: List<Row> = sections.flatMap { it.rows }
+    internal val groupRows: List<Row.Group> = rows.filterIsInstance<Row.Group>()
+    internal val rowsById: Map<Int, Row> = rows.associateBy { it.id }
+    internal val hasReorder: Boolean = rows.any { it is Row.Reorder }
 
     private fun entry(slug: String, titleRes: Int, id: Int, visible: (() -> Boolean)? = null) =
         SearchRegistry.Entry(slug, titleRes, id, Schemas.LEGACY_ENTRY_SLUGS[slug].orEmpty(), visible)
@@ -105,6 +114,7 @@ class Schema(val slug: String, val titleRes: Int, val iconRes: Int, val sections
             factory = { SchemaPageActivity(this) },
             aliases = Schemas.LEGACY_PAGE_SLUGS[slug].orEmpty(),
             autoCollect = false,
+            parentTitleRes = parentTitleRes,
             entries = rows.mapNotNull { r ->
                 when (r) {
                     is Row.Toggle -> entry(r.item.key.replace('_', '-'), r.titleRes, r.id)
@@ -168,6 +178,71 @@ class SectionBuilder {
         rows.add(Row.Group(slug, titleRes, create, infoRes, onChange))
     }
 
+    fun boolGroup(
+        slug: String,
+        titleRes: Int,
+        vararg options: Pair<Int, InuConfig.BoolItem>,
+        infoRes: Int = 0,
+        expanded: Boolean = false,
+        onChange: ((SchemaPageActivity, List<InuConfig.BoolItem>) -> Unit)? = null,
+    ) {
+        val opts = options.map { (res, item) -> ExpandableBoolGroup.Option(res, item) }
+        group(slug, titleRes, infoRes, onChange) { id ->
+            ExpandableBoolGroup(LocaleController.getString(titleRes), opts, sectionId = id).apply {
+                if (expanded) this.expanded = true
+            }
+        }
+    }
+
+    fun button(
+        slug: String?,
+        titleRes: Int,
+        icon: Int = 0,
+        visible: (() -> Boolean)? = null,
+        red: Boolean = false,
+        enabled: Boolean = true,
+        value: (SchemaPageActivity) -> CharSequence? = { null },
+        click: (SchemaPageActivity, View) -> Unit = { _, _ -> },
+    ) {
+        custom(
+            slug = slug,
+            titleRes = titleRes,
+            visible = visible,
+            build = { page, id ->
+                val title = LocaleController.getString(titleRes)
+                val v = value(page)
+                val item = when {
+                    icon != 0 && v != null -> UItem.asButton(id, icon, title, v)
+                    icon != 0 -> UItem.asButton(id, icon, title)
+                    v != null -> UItem.asButton(id, title, v)
+                    else -> UItem.asButton(id, title)
+                }
+                if (red) item.red = true
+                if (!enabled) item.setEnabled(false)
+                item
+            },
+            click = click,
+        )
+    }
+
+    fun splitCheck(
+        slug: String,
+        titleRes: Int,
+        infoRes: Int,
+        item: InuConfig.BoolItem,
+        open: () -> SettingsPageActivity,
+    ) {
+        custom(
+            slug = slug,
+            titleRes = titleRes,
+            build = { page, id -> page.splitCheck(id, titleRes, infoRes, item.value) },
+            clickAt = { page, view, x ->
+                if (view.isSettingsSwitchClick(x)) view.updateSettingsCheck(item.toggle())
+                else page.presentFragment(open())
+            },
+        )
+    }
+
     fun custom(
         slug: String?,
         titleRes: Int,
@@ -220,13 +295,13 @@ class SchemaBuilder {
     }
 }
 
-fun schema(slug: String, titleRes: Int, iconRes: Int, build: SchemaBuilder.() -> Unit): Schema =
-    Schema(slug, titleRes, iconRes, SchemaBuilder().apply(build).sections)
+fun schema(slug: String, titleRes: Int, iconRes: Int, parentTitleRes: Int = 0, build: SchemaBuilder.() -> Unit): Schema =
+    Schema(slug, titleRes, iconRes, SchemaBuilder().apply(build).sections, parentTitleRes)
 
 class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActivity() {
     private val reorderSections = mutableListOf<Row.Reorder>()
     private val groups = HashMap<Int, ExpandableBoolGroup>().also { map ->
-        schema.rows.filterIsInstance<Row.Group>().forEach { map[it.id] = it.create(it.id) }
+        schema.groupRows.forEach { map[it.id] = it.create(it.id) }
     }
 
     fun notifyAllAccounts(id: Int) = postNotificationForAllAccounts(id)
@@ -236,7 +311,7 @@ class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActiv
     override fun getTitle(): CharSequence = LocaleController.getString(schema.titleRes)
 
     override fun createView(context: Context): View = super.createView(context).also {
-        if (schema.rows.any { it is Row.Reorder }) {
+        if (schema.hasReorder) {
             listView.allowReorder(true)
             listView.setReorderLongPressEnabled(true)
             listView.listenReorder { index, items -> reorderSections.getOrNull(index)?.save?.invoke(this, items) }
@@ -305,7 +380,7 @@ class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActiv
             )
 
             is Row.Choice -> items.add(
-                UItem.asButton(
+                ButtonCellFactory.setting(
                     row.id,
                     LocaleController.getString(row.titleRes),
                     LocaleController.getString(row.optionRes[choiceIndex(row)]),
@@ -375,15 +450,14 @@ class SchemaPageActivity(val schema: Schema = Schemas.CHATS) : SettingsPageActiv
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        for (row in schema.rows) {
-            if (row !is Row.Group) continue
+        for (row in schema.groupRows) {
             val group = groups[row.id] ?: continue
             if (group.handleClick(item, view) { opt ->
                     if (opt != null) row.onChange?.invoke(this, listOf(opt.config))
                     refresh()
                 }) return
         }
-        val row = schema.rows.firstOrNull { it.id == item.id } ?: return
+        val row = schema.rowsById[item.id] ?: return
         when (row) {
             is Row.Toggle -> {
                 val new = row.item.toggle()

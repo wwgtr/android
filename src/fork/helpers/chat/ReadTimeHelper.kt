@@ -4,12 +4,20 @@ import android.util.SparseArray
 import desu.inugram.InuHooks
 import desu.inugram.InuConfig
 import desu.inugram.helpers.InuDatabaseHelper
+import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessageObject
+import org.telegram.messenger.MessagesController
+import org.telegram.messenger.R
+import org.telegram.messenger.SharedConfig
+import org.telegram.messenger.UserConfig
+import org.telegram.messenger.UserObject
+import org.telegram.tgnet.ConnectionsManager
+import org.telegram.ui.Components.BulletinFactory
 import org.telegram.messenger.MessagesStorage
 
 object ReadTimeHelper {
-    private const val MERGE_WINDOW_SEC = 60
-
     private class Boundary(val maxId: Int, val readAt: Int)
 
     private val cache = SparseArray<HashMap<Long, MutableList<Boundary>>>()
@@ -24,46 +32,63 @@ object ReadTimeHelper {
         }
     }
 
-    @JvmStatic
-    fun onReadOutbox(account: Int, userId: Long, maxId: Int, date: Int) {
-        if (!InuConfig.SAVE_READ_TIME.value || userId <= 0L || date <= 0) return
-        val generation = InuHooks.slotGeneration(account)
-        if (!InuHooks.isSlotReady(account)) return
-        val storage = MessagesStorage.getInstance(account) ?: return
-        ensureDialogLoaded(account, userId, generation)
-        var replacedMaxId = 0
-        var readAt = date
-        synchronized(cache) {
-            if (!InuHooks.isCurrentSlot(account, generation)) return
-            val dialogs = cache.get(account) ?: HashMap<Long, MutableList<Boundary>>().also { cache.put(account, it) }
-            val list = dialogs.getOrPut(userId) { ArrayList() }
-            val last = list.lastOrNull()
-            if (last != null) {
-                if (last.maxId >= maxId) return
-                if (date - last.readAt < MERGE_WINDOW_SEC) {
-                    list.removeAt(list.size - 1)
-                    replacedMaxId = last.maxId
-                    readAt = last.readAt
-                }
-            }
-            list.add(Boundary(maxId, readAt))
-        }
-        storage.storageQueue.postRunnable {
-            if (!InuHooks.isCurrentSlot(account, generation)) return@postRunnable
-            val db = storage.database ?: return@postRunnable
-            if (replacedMaxId != 0) InuDatabaseHelper.deleteReadTime(db, userId, replacedMaxId)
-            InuDatabaseHelper.saveReadTime(db, userId, maxId, readAt)
+    private fun notifyRead(account: Int, userId: Long, maxId: Int, date: Int, generation: Long) {
+        if (account != UserConfig.selectedAccount || ApplicationLoader.mainInterfacePaused) return
+        if (userId == UserConfig.getInstance(account).clientUserId || maxId <= 0) return
+        if (kotlin.math.abs(ConnectionsManager.getInstance(account).currentTime - date) >= 30) return
+        val controller = MessagesController.getInstance(account)
+        // entiny: the outbox hook runs just before Telegram advances this read boundary.
+        val previous = controller.dialogs_read_outbox_max[userId]
+            ?: MessagesStorage.getInstance(account).getDialogReadMax(true, userId)
+        if (maxId <= previous) return
+        AndroidUtilities.runOnUIThread {
+            if (!InuHooks.isCurrentSlot(account, generation) || !InuConfig.NOTIFY_ON_READ.value) return@runOnUIThread
+            if (account != UserConfig.selectedAccount || ApplicationLoader.mainInterfacePaused) return@runOnUIThread
+            if (SharedConfig.appLocked || SharedConfig.isWaitingForPasscodeEnter || AndroidUtilities.needShowPasscode()) return@runOnUIThread
+            if (controller.isDialogMuted(userId, 0) || controller.allDialogs.none { it.id == userId }) return@runOnUIThread
+            val user = controller.getUser(userId) ?: return@runOnUIThread
+            if (user.bot || UserObject.isDeleted(user)) return@runOnUIThread
+            val text = LocaleController.formatString(R.string.InuReadReceiptAlert, UserObject.getUserName(user))
+            BulletinFactory.global().createSimpleBulletin(R.raw.info, text).show()
         }
     }
 
     @JvmStatic
-    fun readAt(msg: MessageObject?): Int? {
-        if (msg == null || !InuConfig.SAVE_READ_TIME.value || !msg.isOutOwner()) return null
+    fun onReadOutbox(account: Int, userId: Long, maxId: Int, date: Int) {
+        if (userId <= 0L || date <= 0) return
+        if (!InuConfig.SAVE_READ_TIME.value && !InuConfig.NOTIFY_ON_READ.value) return
+        val generation = InuHooks.slotGeneration(account)
+        if (!InuHooks.isSlotReady(account)) return
+        if (InuConfig.NOTIFY_ON_READ.value) notifyRead(account, userId, maxId, date, generation)
+        if (!InuConfig.SAVE_READ_TIME.value) return
+        val storage = MessagesStorage.getInstance(account) ?: return
+        ensureDialogLoaded(account, userId, generation)
+        synchronized(cache) {
+            if (!InuHooks.isCurrentSlot(account, generation)) return
+            val dialogs = cache.get(account) ?: HashMap<Long, MutableList<Boundary>>().also { cache.put(account, it) }
+            val list = dialogs.getOrPut(userId) { ArrayList() }
+            if (list.lastOrNull()?.let { it.maxId >= maxId } == true) return
+            list.add(Boundary(maxId, date))
+        }
+        storage.storageQueue.postRunnable {
+            if (!InuHooks.isCurrentSlot(account, generation)) return@postRunnable
+            val db = storage.database ?: return@postRunnable
+            InuDatabaseHelper.saveReadTime(db, userId, maxId, date)
+        }
+    }
+
+    private fun eligible(msg: MessageObject) = InuConfig.SAVE_READ_TIME.value && msg.dialogId > 0L &&
+        msg.isOutOwner() && msg.id > 0 && !msg.scheduled && InuHooks.isSlotReady(msg.currentAccount)
+
+    fun isLoading(msg: MessageObject): Boolean = eligible(msg) && synchronized(cache) {
+        loadingDialogs.get(msg.currentAccount)?.contains(msg.dialogId) == true
+    }
+
+    fun readAt(msg: MessageObject): Int? {
+        if (!eligible(msg)) return null
         val dialogId = msg.dialogId
-        if (dialogId <= 0L) return null
         val account = msg.currentAccount
         val generation = InuHooks.slotGeneration(account)
-        if (!InuHooks.isSlotReady(account)) return null
         ensureDialogLoaded(account, dialogId, generation)
         return synchronized(cache) {
             if (!InuHooks.isCurrentSlot(account, generation)) return@synchronized null
@@ -80,7 +105,7 @@ object ReadTimeHelper {
                     lo = mid + 1
                 }
             }
-            found
+            found?.takeIf { it >= msg.messageOwner.date }
         }
     }
 
@@ -105,8 +130,9 @@ object ReadTimeHelper {
                 if (!InuHooks.isCurrentSlot(account, generation)) return@postRunnable
                 val dialogs = cache.get(account) ?: HashMap<Long, MutableList<Boundary>>().also { cache.put(account, it) }
                 val list = dialogs.getOrPut(dialogId) { ArrayList() }
+                val existing = list.mapTo(HashSet()) { it.maxId }
                 for ((maxId, readAt) in rows) {
-                    if (list.none { it.maxId == maxId }) list.add(Boundary(maxId, readAt))
+                    if (maxId !in existing) list.add(Boundary(maxId, readAt))
                 }
                 list.sortBy { it.maxId }
                 (loadedDialogs.get(account) ?: HashSet<Long>().also { loadedDialogs.put(account, it) }).add(dialogId)

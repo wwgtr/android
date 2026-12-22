@@ -13,13 +13,8 @@ object RateInstances {
     // entiny: always-offered bases; every other supported code joins the list dynamically from the rate source.
     val PINNED_BASES = listOf("BTC", "ETH", "XAU", "TON")
 
-    fun getBases(): List<String> {
-        val bases = ArrayList(PINNED_BASES)
-        for (code in ExchangeRates.allSupportedCodes()) {
-            if (!bases.contains(code)) bases.add(code)
-        }
-        return bases
-    }
+    fun getBases(): List<String> = ExchangeRates.allSupportedCodes()
+        .filterNotTo(ArrayList(PINNED_BASES)) { it in PINNED_BASES }
 
     class Instance(val id: Int, var from: String, var to: String)
 
@@ -51,7 +46,7 @@ object RateInstances {
             val arrow = entry.indexOf('>')
             if (colon <= 0 || arrow <= colon) continue
             val id = entry.substring(0, colon).trim().toIntOrNull() ?: continue
-            if (id < FIRST_ID || instances.containsKey(id)) continue
+            if (id !in FIRST_ID until FIRST_ID + MAX_COUNT || instances.containsKey(id)) continue
             val from = normalizeBase(entry.substring(colon + 1, arrow))
             val to = PillCurrencies.normalize(entry.substring(arrow + 1))
             if (from.isEmpty() || to.isEmpty()) continue
@@ -108,6 +103,7 @@ object RateInstances {
             persist()
         }
         PillRegistry.unregister(id)
+        PillStackLayout.forget(id)
     }
 
     fun setPair(id: Int, from: String, to: String) {

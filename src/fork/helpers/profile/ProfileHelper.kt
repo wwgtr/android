@@ -4,27 +4,34 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.Shader
 import android.content.DialogInterface
 import android.os.Bundle
 import android.graphics.drawable.Drawable
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.collection.LongSparseArray
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.children
 import desu.inugram.InuConfig
 // #if PLUGINS
 import desu.inugram.helpers.plugins.ui.ActionKey
 import desu.inugram.helpers.plugins.ui.ActionRow
 import desu.inugram.helpers.plugins.ui.ActionSurface
 import desu.inugram.helpers.plugins.ui.PluginActions
+import desu.inugram.helpers.plugins.ui.PluginIcons
 // #endif
 import desu.inugram.helpers.WebAppHelper
 import desu.inugram.helpers.chat.BlockedMessagesHelper
 import desu.inugram.helpers.chat.ChatExportHelper
 import desu.inugram.helpers.chat.ChatHelper
 import desu.inugram.helpers.chat.ForumDisplayHelper
+import desu.inugram.helpers.chat.SelfMessageWipeHelper
 import desu.inugram.helpers.security.GhostHelper
 import desu.inugram.ui.profile.DeleteProfilePhotosSheet
 import java.util.WeakHashMap
@@ -52,6 +59,7 @@ import org.telegram.ui.ActionBar.ActionBarMenuSubItem
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.Cells.TextDetailCell
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.ItemOptions
@@ -94,7 +102,23 @@ object ProfileHelper {
     fun preferMediaTab(): Boolean = InuConfig.PROFILE_PREFER_MEDIA_TAB.value
 
     @JvmStatic
-    fun useMaterialProfileActions(): Boolean = InuConfig.MATERIAL_PROFILE_ACTIONS.value || InuConfig.IOS_PROFILE_ROUND_ACTIONS.value
+    fun useMaterialProfileActions(): Boolean = InuConfig.MATERIAL_PROFILE_ACTIONS.value
+
+    @JvmStatic
+    fun applyMaterialActionsLayout(row: LinearLayout, width: Int) {
+        if (!useMaterialProfileActions()) return
+        val actions = row.children.filter { it.visibility != View.GONE }.toList()
+        val gap = AndroidUtilities.dp(7f)
+        val slots = maxOf(4, actions.size)
+        val actionWidth = minOf((width - gap * (slots - 1)) / slots, AndroidUtilities.dp(112f))
+        actions.forEachIndexed { index, action ->
+            val lp = action.layoutParams as LinearLayout.LayoutParams
+            lp.width = actionWidth
+            lp.height = LinearLayout.LayoutParams.WRAP_CONTENT
+            lp.weight = 0f
+            lp.rightMargin = if (index == actions.lastIndex) 0 else gap
+        }
+    }
 
     @JvmStatic
     fun applyReduceMotionAlpha(openAnimationInProgress: Boolean, diff: Float, vararg views: View?) {
@@ -246,12 +270,12 @@ object ProfileHelper {
                 LocaleController.getString(label),
             )
         }
-        if (BlockedMessagesHelper.isEnabled() && canHideMessagesFrom(currentAccount, dialogId)) {
+        if (BlockedMessagesHelper.isShadowBanEnabled() && canHideMessagesFrom(currentAccount, dialogId)) {
             val hidden = BlockedMessagesHelper.isExtraHidden(currentAccount, dialogId)
-            val label = if (hidden) R.string.InuShowHiddenMessages else R.string.InuHideMessages
+            val label = if (hidden) R.string.InuShadowUnbanUser else R.string.InuShadowBanUser
             otherItem.addSubItem(
                 ACTION_TOGGLE_HIDE_MESSAGES,
-                R.drawable.menu_hide_gift,
+                R.drawable.entiny_user_x,
                 LocaleController.getString(label),
             )
         }
@@ -312,7 +336,7 @@ object ProfileHelper {
                 R.drawable.entiny_trash,
                 LocaleController.getString(R.string.InuDeleteProfilePhotos),
             )
-        } else {
+        } else if (SelfMessageWipeHelper.canDelete(currentAccount, dialogId)) {
             otherItem.addSubItem(
                 ACTION_DELETE_MY_MESSAGES,
                 R.drawable.msg_delete,
@@ -381,15 +405,16 @@ object ProfileHelper {
             for (row in rows) {
                 val id = PluginActions.optionIdFor(row.key)
                 val cell = if (otherItem.hasSubItem(id)) {
-                    // the cell outlives the engine that drew it, so a reload may have renamed it
-                    val existing = otherItem.getSubItem(id) as? ActionBarMenuSubItem
-                    existing?.setTextAndIcon(row.text, R.drawable.msg_settings_old)
                     otherItem.showSubItem(id)
-                    existing
+                    otherItem.getSubItem(id) as? ActionBarMenuSubItem
                 } else {
                     otherItem.addSubItem(id, R.drawable.msg_settings_old, row.text)
                 }
-                if (cell != null) PluginActions.bindSecondaryCallback(cell, row, state.surface) { otherItem.closeSubMenu() }
+                if (cell != null) {
+                    // the cell outlives the engine that drew it, so a reload may have renamed it
+                    PluginIcons.setIcon(cell, row.text, row.icon, row.owner, R.drawable.msg_settings_old)
+                    PluginActions.bindSecondaryCallback(cell, row, state.surface) { otherItem.closeSubMenu() }
+                }
             }
             state.shownKeys = keys
         }
@@ -424,7 +449,22 @@ object ProfileHelper {
         when (id) {
             ACTION_TOGGLE_HIDE_WALLPAPER -> ChatHelper.toggleRemoveWallpaper(currentAccount, dialogId)
             ACTION_TOGGLE_HIDE_THEME -> ChatHelper.toggleRemoveTheme(currentAccount, dialogId)
-            ACTION_TOGGLE_HIDE_MESSAGES -> BlockedMessagesHelper.toggleExtraHidden(currentAccount, dialogId)
+            ACTION_TOGGLE_HIDE_MESSAGES -> {
+                val added = BlockedMessagesHelper.toggleExtraHidden(currentAccount, dialogId)
+                (otherItem?.getSubItem(ACTION_TOGGLE_HIDE_MESSAGES) as? ActionBarMenuSubItem)?.setText(
+                    LocaleController.getString(if (added) R.string.InuShadowUnbanUser else R.string.InuShadowBanUser),
+                )
+                val name = when {
+                    dialogId > 0 -> MessagesController.getInstance(currentAccount).getUser(dialogId)?.let(UserObject::getUserName)
+                    dialogId < 0 -> MessagesController.getInstance(currentAccount).getChat(-dialogId)?.title
+                    else -> null
+                }.takeUnless { it.isNullOrBlank() } ?: "ID $dialogId"
+                val text = LocaleController.formatString(
+                    if (added) R.string.InuShadowBanAdded else R.string.InuShadowBanRemoved,
+                    name,
+                )
+                BulletinFactory.global().createSimpleBulletin(R.raw.info, text).show()
+            }
             ACTION_EDIT_LOCAL_NAME -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
                 LocalNameHelper.showEditor(fragment, currentAccount, dialogId)
@@ -456,7 +496,7 @@ object ProfileHelper {
             }
             ACTION_DELETE_MY_MESSAGES -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
-                desu.inugram.helpers.chat.SelfMessageWipeHelper.confirmAndDelete(fragment, currentAccount, dialogId)
+                SelfMessageWipeHelper.confirmAndDelete(fragment, currentAccount, dialogId)
             }
             ACTION_EXPORT_CHAT -> {
                 val fragment = LaunchActivity.getLastFragment() ?: return true
@@ -526,7 +566,7 @@ object ProfileHelper {
             }.onFailure { FileLog.e(it) }
         }
 
-        Toast.makeText(ApplicationLoader.applicationContext, "Profile cache cleared — close & reopen profile", Toast.LENGTH_LONG).show()
+        Toast.makeText(ApplicationLoader.applicationContext, LocaleController.getString(R.string.InuProfileCacheCleared), Toast.LENGTH_LONG).show()
     }
 
     @JvmStatic
@@ -590,13 +630,7 @@ object ProfileHelper {
                 }
                 WebAppHelper.openTlViewer(fragment, items)
             }.let { opts ->
-                if (userId != 0L) {
-                    val regDate = getRegDate(userId)
-                    if (regDate != null) {
-                        opts.addGap()
-                            .addText(LocaleController.formatString(R.string.InuRegDate, regDate), 13)
-                    }
-                } else if (chat != null && chat.date != 0) {
+                if (userId == 0L && chat != null && chat.date != 0) {
                     val created = creationDate(chat)
                     opts.addGap()
                     if (created != null) {
@@ -683,11 +717,55 @@ object ProfileHelper {
         return "> " + formatShortDate(list.last().date * 1000L)
     }
 
+    private fun hasRegDate(userId: Long, chat: TLRPC.Chat?): Boolean =
+        InuConfig.SHOW_PROFILE_REG_DATE.value && (userId != 0L || chat != null && chat.date != 0)
+
+    // entiny: the date lives behind an icon in the ID row, the row of its own stays only when that row is off
     @JvmStatic
-    fun shouldShowRegDateRow(userId: Long, chat: TLRPC.Chat?): Boolean {
-        if (!InuConfig.SHOW_PROFILE_REG_DATE.value) return false
-        if (userId != 0L) return true
-        return chat != null && chat.date != 0
+    fun shouldShowRegDateRow(userId: Long, chat: TLRPC.Chat?): Boolean =
+        !shouldShowIdRow() && hasRegDate(userId, chat)
+
+    @JvmStatic
+    fun bindRegDateIcon(fragment: BaseFragment, cell: TextDetailCell, color: Int, userId: Long, chatId: Long) {
+        val chat = if (chatId != 0L) fragment.messagesController.getChat(chatId) else null
+        if (!hasRegDate(userId, chat) || getRegDateValue(userId, chat).isEmpty()) return
+        val icon = ContextCompat.getDrawable(cell.context, R.drawable.msg_calendar2)?.mutate() ?: return
+        icon.colorFilter = PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY)
+        cell.setImage(icon, LocaleController.getString(R.string.InuProfileRegDate))
+        cell.setImageClickListener { showRegDate(fragment, userId, chatId) }
+    }
+
+    private fun showRegDate(fragment: BaseFragment, userId: Long, chatId: Long) {
+        val chat = if (chatId != 0L) fragment.messagesController.getChat(chatId) else null
+        val value = getRegDateValue(userId, chat)
+        if (value.isEmpty()) return
+        val title = if (userId != 0L) LocaleController.getString(R.string.InuProfileRegDateApprox)
+        else getRegDateSubtitle(userId, chat, null)
+        BulletinFactory.of(fragment).createSimpleBulletin(
+            title, value.removePrefix("~ "), LocaleController.getString(R.string.Copy),
+        ) { copyRegDate(fragment, value) }.show()
+    }
+
+    private fun copyRegDate(fragment: BaseFragment, value: String) {
+        AndroidUtilities.addToClipboard(value)
+        if (AndroidUtilities.shouldShowClipboardToast()) {
+            BulletinFactory.of(fragment).createCopyBulletin(
+                LocaleController.getString(R.string.InuProfileRegDateCopied)
+            ).show()
+        }
+    }
+
+    @JvmStatic
+    fun getRestrictionsText(user: TLRPC.User?, full: TLRPC.UserFull?): String {
+        if (!InuConfig.PROFILE_RESTRICTIONS.value || user == null || full == null) return ""
+        if (user.self || user.bot || user.deleted || UserObject.isService(user.id)) return ""
+        return listOfNotNull(
+            LocaleController.getString(R.string.InuRestrictionNoVoice).takeIf { full.voice_messages_forbidden },
+            LocaleController.getString(R.string.InuRestrictionNoCalls).takeIf { !full.phone_calls_available },
+            LocaleController.getString(R.string.InuRestrictionPremium).takeIf { full.contact_require_premium },
+            full.send_paid_messages_stars.takeIf { it > 0 }?.let { LocaleController.formatString(R.string.InuRestrictionPaid, it) },
+            LocaleController.getString(R.string.InuRestrictionReadTime).takeIf { full.read_dates_private },
+        ).joinToString("  ·  ")
     }
 
     @JvmStatic
@@ -785,14 +863,8 @@ object ProfileHelper {
 
         ItemOptions.makeOptions(fragment, view)
             .setScrimViewBackground(clipBackground)
-            .add(R.drawable.msg_copy, LocaleController.getString(R.string.Copy)) {
-                AndroidUtilities.addToClipboard(textToCopy)
-                if (AndroidUtilities.shouldShowClipboardToast()) {
-                    BulletinFactory.of(fragment).createCopyBulletin(
-                        LocaleController.getString(R.string.InuProfileRegDateCopied)
-                    ).show()
-                }
-            }.show()
+            .add(R.drawable.msg_copy, LocaleController.getString(R.string.Copy)) { copyRegDate(fragment, textToCopy) }
+            .show()
     }
 
     @JvmStatic

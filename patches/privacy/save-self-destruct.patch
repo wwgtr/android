@@ -39,10 +39,10 @@ index a5f4c81371..835319bb9e 100644
                  }
              } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaWebPage) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index db8143218d..0d22acd074 100644
+index e2ab6812d7..38d181b451 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -3789,7 +3789,14 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -3792,7 +3792,14 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                  file = null;
              }
          }
@@ -58,11 +58,89 @@ index db8143218d..0d22acd074 100644
          boolean canStream = SharedConfig.streamMedia && (messageObject.isMusic() || messageObject.isRoundVideo() || messageObject.isVideo() && messageObject.canStreamVideo()) && !messageObject.shouldEncryptPhotoOrVideo() && !DialogObject.isEncryptedDialog(messageObject.getDialogId());
          if (cacheFile != file && !(exists = cacheFile.exists()) && !canStream) {
              FileLoader.getInstance(messageObject.currentAccount).loadFile(messageObject.getDocument(), messageObject, FileLoader.PRIORITY_LOW, messageObject.shouldEncryptPhotoOrVideo() ? 2 : 0);
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+index b2fa4579ed..4c81f77680 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+@@ -4237,7 +4237,7 @@ public class MediaDataController extends BaseController {
+                         topReached = res.messages.size() == 0;
+                     }
+ 
+-                    processLoadedMedia(res, dialogId, count, max_id, min_id, type, topicId, 0, classGuid, isChannel, topReached, requestIndex);
++                    processLoadedMedia(res, dialogId, count, max_id, min_id, type, topicId, 0, classGuid, isChannel, topReached, requestIndex, tag == null && TextUtils.isEmpty(query));
+                 }
+             });
+             getConnectionsManager().bindRequestToGuid(reqId, classGuid);
+@@ -4279,6 +4279,7 @@ public class MediaDataController extends BaseController {
+                     }
+                     AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.mediaCountsDidLoad, dialogId, topicId, counts));
+                 } else {
++                    final int[] inuTimedCounts = desu.inugram.helpers.security.TimedProfileMedia.counts(currentAccount, dialogId, topicId);
+                     boolean missing = false;
+                     TLRPC.TL_messages_getSearchCounters req = new TLRPC.TL_messages_getSearchCounters();
+                     req.peer = getMessagesController().getInputPeer(dialogId);
+@@ -4360,12 +4361,12 @@ public class MediaDataController extends BaseController {
+                                     putMediaCountDatabase(dialogId, topicId, type, counts[type]);
+                                 }
+                             }
+-                            AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.mediaCountsDidLoad, dialogId, topicId, counts));
++                            AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.mediaCountsDidLoad, dialogId, topicId, desu.inugram.helpers.security.TimedProfileMedia.addCounts(counts, inuTimedCounts)));
+                         });
+                         getConnectionsManager().bindRequestToGuid(reqId, classGuid);
+                     }
+                     if (!missing || getConnectionsManager().getConnectionState() != ConnectionsManager.ConnectionStateConnected) {
+-                        AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.mediaCountsDidLoad, dialogId, topicId, countsFinal));
++                        AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.mediaCountsDidLoad, dialogId, topicId, desu.inugram.helpers.security.TimedProfileMedia.addCounts(countsFinal, inuTimedCounts)));
+                     }
+                 }
+             } catch (Exception e) {
+@@ -4490,7 +4491,7 @@ public class MediaDataController extends BaseController {
+         }
+     }
+ 
+-    private void processLoadedMedia(TLRPC.messages_Messages res, long dialogId, int count, int max_id, int min_id, int type, long topicId, int fromCache, int classGuid, boolean isChannel, boolean topReached, int requestIndex) {
++    private void processLoadedMedia(TLRPC.messages_Messages res, long dialogId, int count, int max_id, int min_id, int type, long topicId, int fromCache, int classGuid, boolean isChannel, boolean topReached, int requestIndex, boolean includeTimed) {
+         if (BuildVars.LOGS_ENABLED) {
+             int messagesCount = 0;
+             if (res != null && res.messages != null) {
+@@ -4510,7 +4511,7 @@ public class MediaDataController extends BaseController {
+                 putMediaDatabase(dialogId, topicId, type, res.messages, max_id, min_id, topReached);
+             }
+ 
+-            Utilities.searchQueue.postRunnable(() -> {
++            Runnable dispatch = () -> Utilities.searchQueue.postRunnable(() -> {
+                 LongSparseArray<TLRPC.User> usersDict = new LongSparseArray<>();
+                 for (int a = 0; a < res.users.size(); a++) {
+                     TLRPC.User u = res.users.get(a);
+@@ -4549,6 +4550,14 @@ public class MediaDataController extends BaseController {
+                     notify.run();
+                 }
+             });
++            if (includeTimed && (type == MEDIA_PHOTOVIDEO || type == MEDIA_PHOTOS_ONLY || type == MEDIA_VIDEOS_ONLY) && desu.inugram.helpers.security.TimedProfileMedia.enabled(dialogId, topicId)) {
++                getMessagesStorage().getStorageQueue().postRunnable(() -> {
++                    desu.inugram.helpers.security.TimedProfileMedia.merge(currentAccount, dialogId, type, max_id, min_id, topReached, res.messages);
++                    dispatch.run();
++                });
++            } else {
++                dispatch.run();
++            }
+         }
+     }
+ 
+@@ -4885,7 +4894,7 @@ public class MediaDataController extends BaseController {
+                 } finally {
+                     Runnable task = this;
+                     AndroidUtilities.runOnUIThread(() -> getMessagesStorage().completeTaskForGuid(task, classGuid));
+-                    processLoadedMedia(res, uid, count, max_id, min_id, type, topicId, fromCache, classGuid, isChannel, topReached, requestIndex);
++                    processLoadedMedia(res, uid, count, max_id, min_id, type, topicId, fromCache, classGuid, isChannel, topReached, requestIndex, tag == null);
+                 }
+             }
+         };
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-index 9c9f341b18..38defd5929 100644
+index 2274fd7a6d..7dd1b5aeb9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-@@ -6977,7 +6977,7 @@ public class MessageObject {
+@@ -6980,7 +6980,7 @@ public class MessageObject {
                  }
              } else if (hasExtendedMediaPreview()) {
                  type = TYPE_EXTENDED_MEDIA_PREVIEW;
@@ -71,7 +149,7 @@ index 9c9f341b18..38defd5929 100644
                  contentType = 1;
                  type = TYPE_DATE;
              } else if (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaGiveaway) {
-@@ -10426,6 +10426,7 @@ public class MessageObject {
+@@ -10429,6 +10429,7 @@ public class MessageObject {
      }
  
      public boolean needDrawBluredPreview() {
@@ -79,7 +157,7 @@ index 9c9f341b18..38defd5929 100644
          if (isRepostPreview) {
              return false;
          }
-@@ -12059,6 +12060,7 @@ public class MessageObject {
+@@ -12062,6 +12063,7 @@ public class MessageObject {
  
      public boolean canForwardMessage() {
          if (isSendError()) return false;
@@ -88,10 +166,10 @@ index 9c9f341b18..38defd5929 100644
          if (type == TYPE_GIFT_STARS || type == TYPE_GIFT_THEME_UPDATE || type == TYPE_SUGGEST_BIRTHDAY || type == TYPE_GIFT_OFFER || type == TYPE_SHARING_OFFER || type == TYPE_COMMUNITY_CHANGED) return false;
          return !(messageOwner instanceof TLRPC.TL_message_secret) && !needDrawBluredPreview() && !isLiveLocation() && type != MessageObject.TYPE_PHONE_CALL && !isSponsored() && (!messageOwner.noforwards || desu.inugram.InuConfig.ALLOW_FORWARD_RESTRICTED.getValue());
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index c7a958ec54..0e56e1896a 100644
+index 5859e1dc44..bea0de0ce4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -6370,6 +6370,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -6432,6 +6432,7 @@ public class MessagesController extends BaseController implements NotificationCe
                  if (task != null) {
                      for (int a = 0, N = task.size(); a < N; a++) {
                          ArrayList<Integer> mids = task.valueAt(a);
@@ -99,7 +177,7 @@ index c7a958ec54..0e56e1896a 100644
                          deleteMessages(mids, null, null, task.keyAt(a), 0, true, 0, !mids.isEmpty() && mids.get(0) > 0);
                      }
                  }
-@@ -6379,7 +6380,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -6441,7 +6442,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      for (int a = 0, N = taskMedia.size(); a < N; a++) {
                          long dialogId = taskMedia.keyAt(a);
                          ArrayList<Integer> mids = taskMedia.valueAt(a);
@@ -108,7 +186,7 @@ index c7a958ec54..0e56e1896a 100644
                              final int id = viewerObject.getId();
                              mids.remove((Integer) id);
                              viewerObject.forceExpired = true;
-@@ -12584,6 +12585,9 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -12681,6 +12682,9 @@ public class MessagesController extends BaseController implements NotificationCe
          if (messageObject.scheduled) {
              return;
          }
@@ -118,7 +196,7 @@ index c7a958ec54..0e56e1896a 100644
          ArrayList<Integer> arrayList = new ArrayList<>();
          if (desu.inugram.helpers.DebugLogUtils.isEnabled()) {
              FileLog.d("InuMn mark content read did=" + messageObject.getDialogId() + " mid=" + messageObject.getId() + " mentioned=" + messageObject.messageOwner.mentioned + " from " + desu.inugram.helpers.DebugLogUtils.getCaller());
-@@ -19477,6 +19481,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -19581,6 +19585,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, key, value);
                  }
              }
@@ -147,7 +225,7 @@ index 049bcf3032..ef0fed67b3 100644
              SQLiteCursor cursor = null;
              SQLitePreparedStatement state = null;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index eef3b8707b..8d3522d46f 100644
+index 8fa2d4f513..5c861cbfc7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -1607,6 +1607,7 @@ public class ChatActivity extends BaseFragment implements
@@ -173,7 +251,7 @@ index eef3b8707b..8d3522d46f 100644
      };
      private PhotoViewer.PhotoViewerProvider photoViewerPaidMediaProvider = new PhotoViewer.EmptyPhotoViewerProvider() {
  
-@@ -16705,10 +16714,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -16726,10 +16735,16 @@ public class ChatActivity extends BaseFragment implements
          }
      }
  
@@ -191,7 +269,7 @@ index eef3b8707b..8d3522d46f 100644
          if (readNow) {
              final boolean delete = messageObject.messageOwner.ttl != 0x7FFFFFFF;
              final int ttl = messageObject.messageOwner.ttl == 0x7FFFFFFF ? 0 : messageObject.messageOwner.ttl;
-@@ -16734,10 +16749,13 @@ public class ChatActivity extends BaseFragment implements
+@@ -16755,10 +16770,13 @@ public class ChatActivity extends BaseFragment implements
          }
      }
  
@@ -207,7 +285,7 @@ index eef3b8707b..8d3522d46f 100644
          final long taskId = getMessagesController().createDeleteShowOnceTask(dialog_id, messageObject.getId());
          messageObject.forceExpired = true;
          if (messageObject.isOutOwner() || !messageObject.isRoundOnce() && !messageObject.isVoiceOnce()) {
-@@ -20579,6 +20597,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -20606,6 +20624,12 @@ public class ChatActivity extends BaseFragment implements
                              canSave = true;
                          }
                      }
@@ -220,7 +298,7 @@ index eef3b8707b..8d3522d46f 100644
                      if (canSave) {
                          if (messageObject.getDocument() != null) {
                              String mime = messageObject.getDocument().mime_type;
-@@ -20586,7 +20610,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -20613,7 +20637,7 @@ public class ChatActivity extends BaseFragment implements
                                  return 5;
                              }
                          }
@@ -229,7 +307,7 @@ index eef3b8707b..8d3522d46f 100644
                              return 4;
                          }
                      }
-@@ -35334,6 +35358,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -35368,6 +35392,12 @@ public class ChatActivity extends BaseFragment implements
                  path = f.getPath();
              }
          }
@@ -242,7 +320,7 @@ index eef3b8707b..8d3522d46f 100644
          if (TextUtils.isEmpty(path) && messageObject.cachedQuality != null && messageObject.cachedQuality.isCached()) {
              File f = new File(messageObject.cachedQuality.uri.getPath());
              if (f != null && f.exists()) {
-@@ -41600,7 +41630,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -41634,7 +41664,7 @@ public class ChatActivity extends BaseFragment implements
  
          @Override
          public boolean needPlayMessage(ChatMessageCell cell, MessageObject messageObject, boolean muted) {
@@ -251,7 +329,16 @@ index eef3b8707b..8d3522d46f 100644
                  if (secretVoicePlayer != null && secretVoicePlayer.isShown()) return false;
                  try {
                      AudioManager audioManager = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
-@@ -43815,6 +43845,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -43404,7 +43434,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+         @Override
+         public void didStartVideoStream(MessageObject message) {
+-            if (message.isVideo()) {
++            if (message.isVideo() && !desu.inugram.helpers.security.SelfDestructHelper.showViewOnceAsRegular(message)) {
+                 sendSecretMessageRead(message, true);
+             }
+         }
+@@ -43849,6 +43879,10 @@ public class ChatActivity extends BaseFragment implements
                      final int timestamp = message.getVideoStartsTimestamp();
                      message.forceSeekTo = (float) (timestamp / message.getDuration());
                  }
@@ -262,7 +349,7 @@ index eef3b8707b..8d3522d46f 100644
                  if (openPhotoViewerForMessage(cell, message) && messageMetricsView != null) messageMetricsView.feedAction(message, "open_media", org.telegram.messenger.FeedReports.mediaKind(message), null);
              } else if (message.type == MessageObject.TYPE_VIDEO) {
                  sendSecretMessageRead(message, true);
-@@ -47771,7 +47805,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -47800,7 +47834,7 @@ public class ChatActivity extends BaseFragment implements
              allowPin = false;
          }
          allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
@@ -271,3 +358,17 @@ index eef3b8707b..8d3522d46f 100644
          boolean noforwardsOrPaidMedia = noforwards || message.type == MessageObject.TYPE_PAID_MEDIA;
          boolean allowUnpin = !isEphemeral && message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();
          boolean allowEdit = !isEphemeral && message.canEditMessage(currentChat) && !chatActivityEnterView.hasAudioToSend() && message.getDialogId() != mergeDialogId && message.type != MessageObject.TYPE_STORY && message.type != MessageObject.TYPE_POLL;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+index 879ac8259f..d19eba3091 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
+@@ -17383,6 +17383,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+                     ImageLocation imageThumbLocation = placeHolder == null ? ImageLocation.getForObject(thumbLocation, photoObject) : null;
+                     BitmapDrawable thumbPlaceHolder = placeHolder != null ? new BitmapDrawable(placeHolder.bitmap) : null;
+                     int cacheType = cacheOnly ? 1 : 0;
++                    if (desu.inugram.helpers.security.SelfDestructHelper.showViewOnceAsRegular(messageObject) && messageObject.isPhoto()) {
++                        cacheType = ImageLoader.CACHE_TYPE_ENCRYPTED;
++                    }
+                     ImageLocation fullImage = needFullImage ? imageLocation : null;
+                     imageReceiver.setImage(fullImage, filter, imageThumbLocation, "b", thumbPlaceHolder, size[0], null, parentObject, cacheType);
+                     imageReceiver.setMark(needFullImage ? null : MARK_DEFERRED_IMAGE_LOADING);

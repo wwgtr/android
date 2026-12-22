@@ -62,6 +62,9 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
             notifyGhostChanged()
             listView?.adapter?.update(true)
         }
+        items.add(mkSubPageButton(BUTTON_MANAGE_OVERRIDES, LocaleController.getString(R.string.InuGhostOverrides)))
+        items.add(UItem.asShadow(LocaleController.getString(R.string.InuGhostOverridesHint)))
+
         items.add(
             UItem.asButton(
                 BUTTON_PRESENCE_MODE,
@@ -78,6 +81,8 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
             ).setEnabled(liveFallbackEnabled())
         )
         items.add(UItem.asShadow(LocaleController.getString(R.string.InuGhostLiveInfo)))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuSettingsSectionSending)))
         items.add(
             UItem.asButton(
                 BUTTON_SILENT_SEND,
@@ -86,11 +91,10 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
             )
         )
         items.add(mkTwoLineCheckItem(TOGGLE_SCHEDULE_SEND, R.string.InuGhostScheduleSend, R.string.InuGhostScheduleSendInfo, InuConfig.GHOST_SCHEDULE_SEND.value))
-        items.add(mkTwoLineCheckItem(TOGGLE_STORY_ALERT, R.string.InuGhostStoryAlert, R.string.InuGhostStoryAlertInfo, InuConfig.GHOST_STORY_ALERT.value))
-        items.add(mkTwoLineCheckItem(TOGGLE_HIDE_APP_BAR_ICON, R.string.InuGhostHideAppBarIcon, R.string.InuGhostHideAppBarIconInfo, InuConfig.GHOST_HIDE_APP_BAR_ICON.value))
-        items.add(mkTwoLineCheckItem(TOGGLE_LAUNCHER_SHORTCUT, R.string.InuGhostModeLauncherShortcut, R.string.InuGhostModeLauncherShortcutInfo, InuConfig.GHOST_MODE_LAUNCHER_SHORTCUT.value))
-        items.add(mkSubPageButton(BUTTON_MANAGE_OVERRIDES, LocaleController.getString(R.string.InuGhostOverrides)))
-        items.add(UItem.asShadow(LocaleController.getString(R.string.InuGhostOverridesHint)))
+        items.add(mkTwoLineCheckItem(TOGGLE_OFFLINE_AFTER_SEND, R.string.InuOfflineAfterBackgroundSend, R.string.InuOfflineAfterBackgroundSendInfo, InuConfig.OFFLINE_AFTER_BACKGROUND_SEND.value))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuGhostOverrideReadTitle)))
         items.add(
             UItem.asCheck(
                 TOGGLE_READ_ON_SEND,
@@ -99,6 +103,26 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
         )
         items.add(mkTwoLineCheckItem(TOGGLE_MARK_READ_LOCALLY, R.string.InuGhostMarkReadLocally, R.string.InuGhostMarkReadLocallyInfo, InuConfig.GHOST_MARK_READ_LOCALLY.value))
         items.add(mkTwoLineCheckItem(TOGGLE_HIDE_SEEN_MENTIONS, R.string.InuGhostHideSeenMentions, R.string.InuGhostHideSeenMentionsInfo, InuConfig.GHOST_HIDE_SEEN_MENTIONS.value))
+        items.add(mkTwoLineCheckItem(TOGGLE_STORY_ALERT, R.string.InuGhostStoryAlert, R.string.InuGhostStoryAlertInfo, InuConfig.GHOST_STORY_ALERT.value))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuCategoryAppearance)))
+        items.add(mkTwoLineCheckItem(TOGGLE_HIDE_APP_BAR_ICON, R.string.InuGhostHideAppBarIcon, R.string.InuGhostHideAppBarIconInfo, InuConfig.GHOST_HIDE_APP_BAR_ICON.value))
+        items.add(
+            mkTwoLineCheckItem(
+                TOGGLE_HIDE_DIALOG_LIST_ICON,
+                R.string.InuGhostHideDialogListIcon,
+                R.string.InuGhostHideDialogListIconInfo,
+                InuConfig.GHOST_HIDE_DIALOG_LIST_ICON.value,
+                slug = "ghost-hide-dialog-list-icon",
+            )
+        )
+        items.add(mkTwoLineCheckItem(TOGGLE_LAUNCHER_SHORTCUT, R.string.InuGhostModeLauncherShortcut, R.string.InuGhostModeLauncherShortcutInfo, InuConfig.GHOST_MODE_LAUNCHER_SHORTCUT.value))
+        items.add(UItem.asShadow(null))
+
+        items.add(UItem.asHeader(LocaleController.getString(R.string.InuStalkerPresence)))
+        items.add(mkSubPageButton(BUTTON_PRESENCE_WATCH_LIST, R.drawable.entiny_watch_list, LocaleController.getString(R.string.InuPresenceWatchList)))
+        items.add(mkTwoLineCheckItem(TOGGLE_PRESENCE_LOGGER_NOTIFY, R.string.InuPresenceLoggerNotify, R.string.InuPresenceLoggerNotifyInfo, InuConfig.PRESENCE_LOGGER_NOTIFY.value))
         items.add(UItem.asShadow(null))
     }
 
@@ -155,7 +179,7 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
                 InuConfig.GHOST_PRESENCE_MODE.value,
             ) { which ->
                 InuConfig.GHOST_PRESENCE_MODE.value = which
-                GhostHelper.syncPresence(currentAccount)
+                GhostHelper.syncPresenceAll()
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.mainUserInfoChanged)
                 listView?.adapter?.update(true)
             }
@@ -178,6 +202,10 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
                 InuConfig.GHOST_SILENT_SEND.value = if (which == 0) InuConfig.GhostSilentModeItem.OFF else InuConfig.GhostSilentModeItem.GHOST
                 listView?.adapter?.update(true)
             }
+            TOGGLE_OFFLINE_AFTER_SEND -> {
+                val new = InuConfig.OFFLINE_AFTER_BACKGROUND_SEND.toggle()
+                setCellChecked(view, new)
+            }
             TOGGLE_SCHEDULE_SEND -> {
                 val new = InuConfig.GHOST_SCHEDULE_SEND.toggle()
                 setCellChecked(view, new)
@@ -198,19 +226,26 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
             TOGGLE_HIDE_SEEN_MENTIONS -> {
                 val new = InuConfig.GHOST_HIDE_SEEN_MENTIONS.toggle()
                 setCellChecked(view, new)
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL)
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL)
             }
             TOGGLE_HIDE_APP_BAR_ICON -> {
                 val new = InuConfig.GHOST_HIDE_APP_BAR_ICON.toggle()
-                setCellChecked(view, new)
+                view.updateSettingsCheck(new)
+                listView?.adapter?.update(true)
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.mainUserInfoChanged)
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL)
+            }
+            TOGGLE_HIDE_DIALOG_LIST_ICON -> {
+                view.updateSettingsCheck(InuConfig.GHOST_HIDE_DIALOG_LIST_ICON.toggle())
+                listView?.adapter?.update(true)
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0)
             }
             TOGGLE_LAUNCHER_SHORTCUT -> {
                 val new = InuConfig.GHOST_MODE_LAUNCHER_SHORTCUT.toggle()
                 setCellChecked(view, new)
                 parentActivity?.let { desu.inugram.helpers.ShortcutHelper.sync(it) }
             }
+            BUTTON_PRESENCE_WATCH_LIST -> presentFragment(PresenceWatchListSettingsActivity())
+            TOGGLE_PRESENCE_LOGGER_NOTIFY -> view.updateSettingsCheck(InuConfig.PRESENCE_LOGGER_NOTIFY.toggle())
         }
     }
 
@@ -229,11 +264,15 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
         private val TOGGLE_LIVE_ANONYMOUS = InuUtils.generateId()
         private val BUTTON_LIVE_FALLBACK = InuUtils.generateId()
         private val TOGGLE_HIDE_APP_BAR_ICON = InuUtils.generateId()
+        private val TOGGLE_HIDE_DIALOG_LIST_ICON = InuUtils.generateId()
         private val TOGGLE_LAUNCHER_SHORTCUT = InuUtils.generateId()
         private val BUTTON_MANAGE_OVERRIDES = InuUtils.generateId()
         private val BUTTON_SILENT_SEND = InuUtils.generateId()
         private val TOGGLE_STORY_ALERT = InuUtils.generateId()
         private val TOGGLE_SCHEDULE_SEND = InuUtils.generateId()
+        private val TOGGLE_OFFLINE_AFTER_SEND = InuUtils.generateId()
+        private val BUTTON_PRESENCE_WATCH_LIST = InuUtils.generateId()
+        private val TOGGLE_PRESENCE_LOGGER_NOTIFY = InuUtils.generateId()
 
         @JvmField
         val PAGE = SearchRegistry.Page(
@@ -241,6 +280,7 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
             titleRes = R.string.InuGhostMode,
             iconRes = R.drawable.entiny_ghost,
             factory = ::GhostModeSettingsActivity,
+            parentTitleRes = R.string.InuRootPrivacy,
             entries = listOf(
                 SearchRegistry.Entry("ghost-mode-master", R.string.InuGhostModeMaster, TOGGLE_MASTER),
                 SearchRegistry.Entry("ghost-mode-section", R.string.InuGhostMode, SECTION_GHOST_MODE),
@@ -258,10 +298,14 @@ class GhostModeSettingsActivity : SettingsPageActivity() {
                 SearchRegistry.Entry("ghost-auto-offline", R.string.InuGhostPresenceModeDelayed, BUTTON_PRESENCE_MODE),
                 SearchRegistry.Entry("ghost-silent-send", R.string.InuGhostSilentSend, BUTTON_SILENT_SEND),
                 SearchRegistry.Entry("ghost-schedule-send", R.string.InuGhostScheduleSend, TOGGLE_SCHEDULE_SEND),
+                SearchRegistry.Entry("offline-after-background-send", R.string.InuOfflineAfterBackgroundSend, TOGGLE_OFFLINE_AFTER_SEND),
                 SearchRegistry.Entry("ghost-story-alert", R.string.InuGhostStoryAlert, TOGGLE_STORY_ALERT),
                 SearchRegistry.Entry("ghost-hide-app-bar-icon", R.string.InuGhostHideAppBarIcon, TOGGLE_HIDE_APP_BAR_ICON),
+                SearchRegistry.Entry("ghost-hide-dialog-list-icon", R.string.InuGhostHideDialogListIcon, TOGGLE_HIDE_DIALOG_LIST_ICON),
                 SearchRegistry.Entry("ghost-launcher-shortcut", R.string.InuGhostModeLauncherShortcut, TOGGLE_LAUNCHER_SHORTCUT),
                 SearchRegistry.Entry("ghost-chat-overrides", R.string.InuGhostOverrides, BUTTON_MANAGE_OVERRIDES),
+                SearchRegistry.Entry("presence-watch-list-open", R.string.InuPresenceWatchList, BUTTON_PRESENCE_WATCH_LIST),
+                SearchRegistry.Entry("presence-logger-notify", R.string.InuPresenceLoggerNotify, TOGGLE_PRESENCE_LOGGER_NOTIFY),
             ),
         )
     }

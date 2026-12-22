@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 488c639014..328b038eab 100644
+index 47c70683b4..8a9e3de1c5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -2186,6 +2186,29 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2164,6 +2164,29 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              }
          }
  
@@ -32,7 +32,7 @@ index 488c639014..328b038eab 100644
          @Override
          protected void onLayout(boolean changed, int l, int t, int r, int b) {
              super.onLayout(changed, l, t, r, b);
-@@ -2443,7 +2466,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -2423,7 +2446,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
              if (anchorView != null) {
                  if (animationSupportListView != null) {

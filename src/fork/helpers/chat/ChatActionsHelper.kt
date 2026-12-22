@@ -27,6 +27,7 @@ import desu.inugram.helpers.plugins.ui.PluginIcons
 // #endif
 import desu.inugram.helpers.media.MediaShareHelper
 import desu.inugram.helpers.menu.ChatMenuConfig
+import desu.inugram.helpers.menu.MenuItemVisibilityHelper
 import desu.inugram.helpers.profile.ProfileHelper
 import desu.inugram.helpers.restrictions.RestrictedFeaturesHelper
 import desu.inugram.helpers.menu.reorderByMenu
@@ -86,7 +87,7 @@ object ChatActionsHelper {
     const val ACTION_SEL_DOWNLOADS = 1508
     const val ACTION_SEL_SELECT_ALL = 1509
     const val ACTION_NO_QUOTE_FORWARD = 1510
-    private const val SELECT_ALL_LIMIT = 100
+    const val ACTION_SEL_SHOT = 1511
     private const val SELECTION_RENDER_DEBOUNCE_MS = 32L
 
     /** the back row and the gap under it, which every plugin submenu keeps across a rebuild */
@@ -162,7 +163,13 @@ object ChatActionsHelper {
     @JvmStatic
     fun reorder(lazyList: ArrayList<ActionBarMenuItem.Item>) {
         val entries = InuConfig.CHAT_MENU_ITEMS.value
-        val enabledRows = reorderByMenu(lazyList, entries) { ChatMenuConfig.Item.forId(it.id) }
+        val rows = lazyList.filter {
+            val item = ChatMenuConfig.Item.forId(it.id)
+            MenuItemVisibilityHelper.registerOrdered(
+                InuConfig.CHAT_MENU_ITEMS, item, it.id, it.text, it.icon,
+            ) || item != null
+        }
+        val enabledRows = reorderByMenu(rows, entries) { ChatMenuConfig.Item.forId(it.id) }
         // #if PLUGINS
         val pluginKeys = enabledRows.mapNotNull { PluginActions.keyForOption(it.id) }
         val order = PluginActions.mainOrder(
@@ -186,7 +193,7 @@ object ChatActionsHelper {
     // entiny: rematerialize lazy items when menu order config changed while in back stack
     @JvmStatic
     fun checkMenuRevision(menu: ActionBarMenuItem) {
-        val revision = InuConfig.CHAT_MENU_ITEMS.value.hashCode()
+        val revision = 31 * InuConfig.CHAT_MENU_ITEMS.value.hashCode() + InuConfig.HIDDEN_MENU_ITEMS.value.hashCode()
         val previous = menuRevisions.put(menu, revision)
         if (previous != null && previous != revision) {
             menu.inu_rematerializeLazyItems()
@@ -283,7 +290,7 @@ object ChatActionsHelper {
             ChatMenuConfig.Item.CHAT_PROXY.id, R.drawable.outline_shield_check,
             LocaleController.getString(R.string.ProxySettings),
         )
-        if (notEncrypted && !ChatObject.isChannelAndNotMegaGroup(activity.currentChat) && dialogId != UserConfig.getInstance(activity.currentAccount).clientUserId) {
+        if (notEncrypted && SelfMessageWipeHelper.canDelete(activity.currentAccount, dialogId)) {
             headerItem.lazilyAddSubItem(
                 ChatMenuConfig.Item.CHAT_DELETE_MY_MESSAGES.id, R.drawable.msg_delete,
                 LocaleController.getString(R.string.InuDeleteMyMessages),
@@ -312,12 +319,11 @@ object ChatActionsHelper {
     // one entry per open chat; the rows a menu drew are what a click on it resolves against
     private class ChatPluginMenu(val headerItem: ActionBarMenuItem, val surface: ActionSurface) {
         var rows = emptyList<ActionRow>()
-        var pinnedKeys = emptyList<ActionKey>()
+        val pinnedItems = HashMap<ActionKey, ActionBarMenuItem.Item>()
         var submenu: ItemOptions? = null
         var swipeBackShown = false
         var actionsItem: ActionBarMenuItem.Item? = null
         var generation = 0
-        var pendingIconBinder: View.OnAttachStateChangeListener? = null
     }
 
     private val pluginMenus = WeakHashMap<ChatActivity, ChatPluginMenu>()
@@ -417,63 +423,24 @@ object ChatActionsHelper {
             val enabled = rows.filter { PluginActions.isEnabled(it.key) }
             val pinned = enabled.filter { PluginActions.isShownInline(it.key, enabled) }
             val pinnedKeys = pinned.map { it.key }
-            for (key in state.pinnedKeys) {
-                if (key !in pinnedKeys) headerItem.hideSubItem(PluginActions.optionIdFor(key))
+            for ((key, item) in state.pinnedItems) {
+                if (key in pinnedKeys) continue
+                headerItem.hideSubItem(PluginActions.optionIdFor(key))
+                item.inu_bindCell(null)
             }
             for (row in pinned) {
                 val id = PluginActions.optionIdFor(row.key)
-                if (headerItem.hasSubItem(id)) {
-                    headerItem.showSubItem(id)
-                } else {
+                val item = state.pinnedItems.getOrPut(row.key) {
                     headerItem.lazilyAddSubItem(id, R.drawable.msg_settings_old, row.text)
                 }
-            }
-            state.pinnedKeys = pinnedKeys
-            bindPluginIcons(state, pinned)
-            updatePluginSubmenu(activity, state, PluginActions.getSubmenuRows(PluginActions.KIND_CHAT, enabled))
-        }
-    }
-
-    /**
-     * a lazy row has no cell until the menu is laid out, which is the first time it opens - so the
-     * rest waits for that. At most one wait is outstanding: it holds the rows it would bind, and
-     * with them the engines that drew them.
-     */
-    private fun bindPluginIcons(state: ChatPluginMenu, rows: List<ActionRow>) {
-        val headerItem = state.headerItem
-        // `getSubItem` reads the layout without creating it, and every row this menu has is lazy,
-        // so nothing else would have
-        val popupLayout = headerItem.popupLayout
-        state.pendingIconBinder?.let {
-            popupLayout.removeOnAttachStateChangeListener(it)
-            state.pendingIconBinder = null
-        }
-        if (rows.isEmpty()) return
-        val unbound = ArrayList<ActionRow>()
-        for (row in rows) {
-            val cell = headerItem.getSubItem(PluginActions.optionIdFor(row.key)) as? ActionBarMenuSubItem
-            if (cell == null) unbound.add(row)
-            else {
-                PluginIcons.setIcon(cell, row.text, row.icon, row.owner, R.drawable.msg_settings_old)
-                PluginActions.bindSecondaryCallback(cell, row, state.surface) { headerItem.closeSubMenu() }
-            }
-        }
-        if (unbound.isEmpty()) return
-        val binder = object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) {
-                view.removeOnAttachStateChangeListener(this)
-                if (state.pendingIconBinder === this) state.pendingIconBinder = null
-                for (row in unbound) {
-                    val cell = headerItem.getSubItem(PluginActions.optionIdFor(row.key)) as? ActionBarMenuSubItem ?: continue
+                headerItem.showSubItem(id)
+                item.inu_bindCell { cell ->
                     PluginIcons.setIcon(cell, row.text, row.icon, row.owner, R.drawable.msg_settings_old)
                     PluginActions.bindSecondaryCallback(cell, row, state.surface) { headerItem.closeSubMenu() }
                 }
             }
-
-            override fun onViewDetachedFromWindow(view: View) = Unit
+            updatePluginSubmenu(activity, state, PluginActions.getSubmenuRows(PluginActions.KIND_CHAT, enabled))
         }
-        state.pendingIconBinder = binder
-        popupLayout.addOnAttachStateChangeListener(binder)
     }
 
     /** the back row and the gap under it stay; a plugin row takes its icon's resources with it */
@@ -532,6 +499,11 @@ object ChatActionsHelper {
     @JvmStatic
     fun addSidebarPluginActions(activity: ChatActivity, options: ItemOptions, subItem: ActionBarMenuSubItem): Boolean {
         val state = pluginMenus[activity] ?: return false
+        val inlineRow = (subItem.tag as? Int)?.let { PluginActions.rowAt(state.rows, it) }
+        if (inlineRow != null) {
+            addSubmenuRows(options, listOf(inlineRow), state.surface, options::dismiss)
+            return true
+        }
         if (state.actionsItem?.view !== subItem) return false
         val enabled = state.rows.filter { PluginActions.isEnabled(it.key) }
         val submenu = options.makeSwipeback()
@@ -673,9 +645,9 @@ object ChatActionsHelper {
             }
 
             ACTION_SELECT_RANGE -> fillSelectionGaps(activity)
-            ACTION_NO_QUOTE_FORWARD -> forwardSelectionNoQuote(activity)
+            ACTION_NO_QUOTE_FORWARD -> forwardSelectionNoQuote(activity, true)
             ACTION_SEL_SELECT_ALL -> selectAllLoaded(activity)
-            ACTION_SEL_SAVE, ACTION_SEL_FORWARD_NO_QUOTE, ACTION_SEL_GALLERY, ACTION_SEL_DOWNLOADS ->
+            ACTION_SEL_SAVE, ACTION_SEL_FORWARD_NO_QUOTE, ACTION_SEL_GALLERY, ACTION_SEL_DOWNLOADS, ACTION_SEL_SHOT ->
                 return selectionMenus[activity]?.let { handleSelectionClick(it, id) } ?: false
             ACTION_SEL_TRANSLATE -> translateSelection(activity)
             ACTION_SEL_PIN -> pinSelection(activity)
@@ -899,7 +871,7 @@ object ChatActionsHelper {
             activity.selectedMessagesIds,
             activity,
             { activity.clearSelectionMode() },
-            { forwardSelectionNoQuote(activity) },
+            { forwardSelectionNoQuote(activity, true) },
         )
         addSelectionItems(menu)
         menu.overflow.addSubItem(ACTION_SEL_SELECT_ALL, R.drawable.msg_select, LocaleController.getString(R.string.SelectAll))
@@ -918,19 +890,23 @@ object ChatActionsHelper {
         actionModeViews: ArrayList<View>,
         forward: Utilities.Callback<View>,
     ): SelectionMenu {
-        val overflow = ActionBarMenuItem(
+        val overflow = object : ActionBarMenuItem(
             layout.context,
             null,
             fragment.getThemedColor(Theme.key_actionBarActionModeDefaultSelector),
             fragment.getThemedColor(Theme.key_actionBarActionModeDefaultIcon),
             false,
             fragment.resourceProvider,
-        )
+        ) {
+            override fun toggleSubMenu(topView: View?, fromView: View?) {
+                setSubItemShown(ACTION_SELECT_RANGE, layout.inu_canSelectRange())
+                super.toggleSubMenu(topView, fromView)
+            }
+        }
         overflow.setIcon(R.drawable.ic_ab_other)
         overflow.contentDescription = LocaleController.getString(R.string.AccDescrMoreOptions)
         overflow.isDuplicateParentStateEnabled = false
         overflow.visibility = View.GONE
-        overflow.setOnClickListener { overflow.toggleSubMenu() }
         actionModeLayout.addView(
             overflow,
             LinearLayout.LayoutParams(AndroidUtilities.dp(54f), ViewGroup.LayoutParams.MATCH_PARENT),
@@ -947,23 +923,31 @@ object ChatActionsHelper {
             {
                 ChatHelper.clearForwardFlags()
                 val before = fragment.parentLayout?.lastFragment
-                forward.run(overflow)
+                val opened = ForwardProHelper.openCount
+                ForwardProHelper.hideAuthorNext = true
+                try {
+                    forward.run(overflow)
+                } finally {
+                    ForwardProHelper.hideAuthorNext = false
+                }
                 val after = fragment.parentLayout?.lastFragment
-                // entiny: SharedMediaLayout clears flags on entry, so set hide-author only when the picker actually opened
-                if (after !== before && after is DialogsActivity) {
+                // entiny: SharedMediaLayout clears flags on entry, so set hide-author only when the classic picker actually opened; the Forward Pro sheet takes hideAuthorNext instead
+                if (ForwardProHelper.openCount == opened && after !== before && after is DialogsActivity) {
                     ChatHelper.prepareForward(true)
                 }
             },
         )
         overflow.setDelegate { id ->
-            if (id == ACTION_SEL_SELECT_ALL) {
-                layout.inu_selectAllLoaded()
+            if (id == ACTION_SEL_SELECT_ALL || id == ACTION_SELECT_RANGE) {
+                layout.inu_selectAllLoaded(id == ACTION_SELECT_RANGE)
                 true
             } else {
                 handleSelectionClick(menu, id)
             }
         }
         addSelectionItems(menu)
+        overflow.addSubItem(ACTION_SELECT_RANGE, R.drawable.msg_select_between_solar, LocaleController.getString(R.string.InuSelectRange))
+        overflow.setOnClickListener { overflow.toggleSubMenu() }
         overflow.addSubItem(ACTION_SEL_SELECT_ALL, R.drawable.msg_select, LocaleController.getString(R.string.SelectAll))
         return menu
     }
@@ -1009,6 +993,13 @@ object ChatActionsHelper {
                 LocaleController.getString(R.string.UnpinMessage),
             )
         }
+        if (menu.chat != null && InuConfig.MESSAGE_SHOT.value) {
+            overflow.addSubItem(
+                ACTION_SEL_SHOT,
+                R.drawable.msg_gallery,
+                LocaleController.getString(R.string.InuMessageShot),
+            )
+        }
         // #if PLUGINS
         val source = if (menu.chat != null) MessageActionSource.SELECTION else MessageActionSource.SHARED_MEDIA
         val cells = HashMap<ActionKey, ActionBarMenuSubItem>()
@@ -1048,6 +1039,7 @@ object ChatActionsHelper {
             ACTION_SEL_FORWARD_NO_QUOTE -> menu.forwardWithoutQuote.run()
             ACTION_SEL_GALLERY -> saveSelectionToGallery(menu)
             ACTION_SEL_DOWNLOADS -> saveSelectionToDownloads(menu)
+            ACTION_SEL_SHOT -> shootSelection(menu)
             // #if PLUGINS
             else -> return dispatchSelectionPluginItem(menu, id)
             // #else
@@ -1117,7 +1109,10 @@ object ChatActionsHelper {
         val canTranslate = chat != null && hasText && InuConfig.IN_PLACE_TRANSLATION.value
         val canSaveToGallery = hasMedia && canForward
         val canSaveToDownloads = hasFiles && canForward
-        val showOverflowNoQuote = canForward && !(chat != null && isNoQuoteForwardItemShown(chat))
+        val showOverflowNoQuote = canForward && (chat == null ||
+            InuConfig.SELECTION_TOP_NO_QUOTE.available && !isNoQuoteForwardItemShown(chat))
+        val canShoot = chat != null && InuConfig.MESSAGE_SHOT.value && messages.size in 1..MessageShotSheet.MAX_MESSAGES
+        overflow.setSubItemShown(ACTION_SEL_SHOT, canShoot)
         overflow.setSubItemShown(ACTION_SEL_SAVE, canSave)
         overflow.setSubItemShown(ACTION_SEL_FORWARD_NO_QUOTE, showOverflowNoQuote)
         overflow.setSubItemShown(ACTION_SEL_GALLERY, canSaveToGallery)
@@ -1127,7 +1122,7 @@ object ChatActionsHelper {
             overflow.setSubItemShown(ACTION_SEL_PIN, canPin)
             overflow.setSubItemShown(ACTION_SEL_UNPIN, canUnpin)
         }
-        val anyShown = messages.none { it.isSendError } && (canSave || showOverflowNoQuote || canTranslate || canSaveToGallery || canSaveToDownloads || canPin || canUnpin || chat == null)
+        val anyShown = messages.none { it.isSendError } && (canSave || showOverflowNoQuote || canTranslate || canSaveToGallery || canSaveToDownloads || canShoot || canPin || canUnpin || chat == null)
         overflow.visibility = if (anyShown) View.VISIBLE else View.GONE
         // #if PLUGINS
         updateSelectionPluginItems(menu)
@@ -1236,14 +1231,24 @@ object ChatActionsHelper {
         return out
     }
 
+    private fun shootSelection(menu: SelectionMenu) {
+        val chat = menu.chat ?: return
+        val messages = collectSelected(menu)
+        if (messages.isEmpty() || chat.parentActivity == null) return
+        chat.showDialog(MessageShotSheet(chat, messages))
+        menu.clearSelection.run()
+    }
+
     private fun saveSelectionToSavedMessages(menu: SelectionMenu) {
         ChatHelper.forwardToSavedMessages(menu.fragment, collectSelected(menu))
         menu.clearSelection.run()
     }
 
+    // entiny: the Java call sites are the bottom bar, so the Forward Pro entry matches the bar the tap came from
     @JvmStatic
-    fun forwardSelectionNoQuote(activity: ChatActivity) {
-        activity.openForward(true, true)
+    @JvmOverloads
+    fun forwardSelectionNoQuote(activity: ChatActivity, fromActionBar: Boolean = false) {
+        activity.openForward(fromActionBar, true)
     }
 
     private fun translateSelection(activity: ChatActivity) {
@@ -1544,14 +1549,11 @@ object ChatActionsHelper {
     private fun selectAllLoaded(activity: ChatActivity) {
         val dialogId = activity.dialogId
         val picked = ArrayList<MessageObject>()
-        var count = activity.selectedMessagesIds[0].size() + activity.selectedMessagesIds[1].size()
         for (msg in activity.messages) {
-            if (count >= SELECT_ALL_LIMIT) break
             if (msg.isDateObject || msg.id <= 0 || msg.messageOwner is TLRPC.TL_messageService) continue
             val arr = activity.selectedMessagesIds[if (msg.dialogId == dialogId) 0 else 1]
             if (arr.indexOfKey(msg.id) >= 0) continue
             picked.add(msg)
-            count++
         }
         if (picked.isEmpty()) return
         for (i in picked.indices) {

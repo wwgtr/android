@@ -1,0 +1,336 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
+index 933b63d17c..dec6018f88 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/SimpleActionBarMenuOverlay.java
+@@ -163,6 +163,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+ 
+     private boolean opened;
+     private boolean startFromPill;
++    private boolean inu_avatarAnchor;
+     /** The pill the menu grows out of is glass: it becomes the menu's glass (a title has none, the glass fades in). */
+     private boolean pillGlass;
+     private float glassAlpha;
+@@ -175,6 +176,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+     // the springs: two factors, the width and the height of the shape, 0 = the button, 1 = the menu
+     private long animStart;
+     private float animFrom, menuW, menuH, wobble;
++    private boolean inu_spring;
+     private boolean animating;
+     // the notifications wait while the menu moves: a list updated under it would drop frames
+     private final AnimationNotificationsLocker notificationsLocker = new AnimationNotificationsLocker();
+@@ -270,8 +272,9 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+         reportShown(true);
+         startAnimation();
+         bar.setMenuOverlay(this, item);
++        inu_avatarAnchor = bar instanceof ActionBar && ((ActionBar) bar).inu_isAvatarMenuAnchor(item);
+         computeStartRect();
+-        if (!startFromPill && item != null) {
++        if (!startFromPill && !inu_avatarAnchor && item != null) {
+             item.getIconView().setAlpha(0f); // the overlay draws it (a pill is left to the overlay as a whole)
+         }
+         // the keys (back, menu) come to the focused overlay; a text field keeps its focus and its keyboard,
+@@ -349,7 +352,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+             wasBar.setMenuOverlay(null, null);
+         }
+         if (wasItem != null) {
+-            wasItem.getIconView().setAlpha(1f);
++            if (!inu_avatarAnchor) wasItem.getIconView().setAlpha(1f);
+             wasItem.onOverlayMenuClosed();
+         }
+         reportShown(false);
+@@ -478,6 +481,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+     }
+ 
+     private void startAnimation() {
++        inu_spring = desu.inugram.helpers.theme.SpringMotion.menuEnabled();
+         animFrom = Math.max(menuW, menuH);
+         lastMenuH = menuH;
+         lastStepTime = 0;
+@@ -526,7 +530,12 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+         }
+         final float t = animationTime();
+         final float f = animFrom;
+-        if (opened) {
++        if (opened && inu_spring) {
++            wobble = 0f;
++            final float progress = desu.inugram.helpers.theme.SpringMotion.SPATIAL.getInterpolation(t / 0.28f);
++            menuW = menuH = lerp(f, 1f, progress);
++            if (t >= 0.28f) setAnimating(false);
++        } else if (opened) {
+             wobble = 0;
+             menuW = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t, 0.78, 0.30);        // ≈2% overshoot
+             menuH = t > 0.7f ? 1f : f + (1f - f) * (float) springStep(t - 0.02, 0.80, 0.34); // ≈1.5%
+@@ -537,6 +546,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+             final float u = Utilities.clamp01(t / 0.2f), uw = Utilities.clamp01(t / 0.17f);
+             menuW = f * (1f - uw * uw * (3f - 2f * uw));
+             menuH = f * (1f - u * u * (3f - 2f * u));
++            if (inu_spring) menuW = menuH = f * (1f - desu.inugram.helpers.theme.SpringMotion.CURVE.getInterpolation(u));
+             // the button settles after the menu pours back: a small squash, ~0.35 s
+             final float tw = t - 0.2f;
+             wobble = tw > 0 && pillGlass ? 0.07f * f * (float) Math.exp(-tw / 0.11f) * (float) Math.sin(2 * Math.PI * tw / 0.17f) : 0f;
+@@ -810,7 +820,7 @@ public class SimpleActionBarMenuOverlay extends FrameLayout {
+         final boolean textPill = startFromPill && bar.isMenuContentFadeByShape();
+         final float fadeEnd = textPill ? 0.5f : 0.3f;
+         final float ia = 1f - Utilities.clamp01(cm / (opened ? fadeEnd : textPill ? 0.45f : 0.7f)); // closing: back once the items are gone
+-        final View icon = startFromPill ? bar.getMenuView() : item.getIconView();
++        final View icon = inu_avatarAnchor ? null : startFromPill ? bar.getMenuView() : item.getIconView();
+         if (ia > 0.004f && icon != null) {
+             computeViewRect(icon, tmpRect);
+             final float s = 1f - 0.15f * Utilities.clamp01(cm / fadeEnd);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+index e8347e5004..2741765bdf 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
+@@ -3027,7 +3027,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         public float iconScale;
+ 
+         BlobDrawable tinyWaveDrawable = new BlobDrawable(11, LiteMode.FLAGS_CHAT);
+-        BlobDrawable bigWaveDrawable = new BlobDrawable(12, LiteMode.FLAGS_CHAT);
++        public BlobDrawable bigWaveDrawable = new BlobDrawable(12, LiteMode.FLAGS_CHAT);
+ 
+         private float circleRadius = dpf2(41);
+         private float circleRadiusAmplitude = dp(30);
+@@ -3770,14 +3770,14 @@ public class ChatActivityEnterView extends FrameLayout implements
+         }
+ 
+         // [VOICE-RIM-WAVES] this frame's strength of the island rim light (read by ChatInputViewsContainer's drawer)
+-        float rimK;
+-        long rimFrameMs;
++        public float rimK;
++        public long rimFrameMs;
+         private long rimStartMs;
+         private float rimDictK = 1f;
+         private float rimCancelFrom = -1f; // [VOICE-RIM-WAVES] slideToCancelProgress when the gesture cancel began (Anim: gemCancelFrom)
+ 
+         /** [VOICE-RIM-WAVES] Night + the glass input island (Anim: the record gem's frame, i.e. glass controls + Night) */
+-        private boolean rimEligible() {
++        public boolean rimEligible() {
+             return org.telegram.ui.Components.voice.VoiceRimWaves.supported()
+                 && org.telegram.ui.Components.voice.NewVoice.isEnabled()
+                 && controlsView != null && controlsView.useGlassDesign
+@@ -3788,10 +3788,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+         private void rimFrame(float out) {
+             final long now = SystemClock.uptimeMillis();
+-            final boolean eligible = rimEligible();
++            final boolean ios = inu_glass.recording.isActive();
++            final boolean shader = rimEligible();
++            final boolean eligible = ios ? recordingAudioVideo && !isInVideoMode() && showWaves
++                    && LiteMode.isEnabled(LiteMode.FLAGS_CHAT) && desu.inugram.helpers.theme.SpringMotion.animationsAllowed() : shader;
+             final org.telegram.ui.Components.chat.ChatInputViewsContainer c = findInputViewsContainer();
+             if (!eligible || c == null) {
+-                if (rimK > 0f && c != null) c.invalidate();
++                if (rimK > 0f && c != null) (ios ? ChatActivityEnterView.this : c).invalidate();
+                 rimK = 0f;
+                 rimStartMs = 0;
+                 return;
+@@ -3799,13 +3802,13 @@ public class ChatActivityEnterView extends FrameLayout implements
+             if (rimStartMs == 0 || now - rimFrameMs > 300) { // a new recording (or the circle was away): fresh enter
+                 rimStartMs = now;
+                 rimDictK = 1f;
+-                ensureRimDrawer(c).reset(now);
++                if (shader) ensureRimDrawer(c).reset(now);
+             }
+             final float dtR = Math.min(50f, Math.max(0f, now - rimFrameMs));
+             if (dictation != null && dictation.isActive() && !dictExit) rimDictK = Math.max(0f, rimDictK - dtR / 150f); // never with the dictation glow
+             final float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(clamp01((now - rimStartMs) / 200f));
+             final float k = enter * clamp01(out) * rimDictK;
+-            if (k > 0f || rimK > 0f) c.invalidate();
++            if (k > 0f || rimK > 0f) (ios ? ChatActivityEnterView.this : c).invalidate();
+             rimK = k;
+             rimFrameMs = now;
+         }
+@@ -5824,7 +5827,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+         }
+     }
+ 
+-    private org.telegram.ui.Components.chat.ChatInputViewsContainer findInputViewsContainer() {
++    public org.telegram.ui.Components.chat.ChatInputViewsContainer findInputViewsContainer() {
+         android.view.ViewParent p = getParent();
+         while (p != null) {
+             if (p instanceof org.telegram.ui.Components.chat.ChatInputViewsContainer) {
+@@ -9507,7 +9510,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 rimWaves.update(level, now);
+                 rimRect.set(island);
+                 rimWaves.draw(canvas, rimRect, Math.min(dp(org.telegram.ui.Components.chat.ChatInputViewsContainer.INPUT_BUBBLE_RADIUS), rimRect.height() / 2f), rc.rimK, level, now, slideDelta); // [VOICE-RIM-FOLLOW]
+-                c.postInvalidateOnAnimation();
++                if (!inu_glass.recording.isActive()) c.postInvalidateOnAnimation();
+             };
+         }
+         return rimWaves;
+@@ -11128,6 +11131,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+     }
+ 
+     public void onDestroy() {
++        inu_glass.recording.finish(this);
+         aiAlwaysCancel(false); // [AI-ALWAYS]
+         desu.inugram.helpers.translate.OutgoingTranslateHelper.cancel(this);
+         if (voiceLive != null) { // [VOICE-LIVE]
+@@ -13768,6 +13772,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+             //ENTER TRANSITION
+             final boolean iosRecordHandoff = isIosInputAppearance() && !dictHold();
++            if (iosRecordHandoff) inu_glass.recording.enter(this, runningAnimationAudio, animated, fromPause);
++            else inu_glass.recording.finish(this);
+             AnimatorSet iconChanges = new AnimatorSet();
+             AnimatorSet recordIndicators = iosRecordHandoff ? new AnimatorSet() : iconChanges;
+             iconChanges.playTogether(
+@@ -13889,7 +13895,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+                     }
+                 }
+             });
+-            runningAnimationAudio.setInterpolator(new DecelerateInterpolator());
++            runningAnimationAudio.setInterpolator(iosRecordHandoff
++                    ? desu.inugram.helpers.theme.SpringMotion.select(new DecelerateInterpolator()) : new DecelerateInterpolator());
+             runningAnimationAudio.start();
+             recordTimerView.start(millisecondsRecorded);
+         } else {
+@@ -14000,8 +14007,10 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+                 recordIsCanceled = true;
+                 isRecordingStateChanged();
++                inu_glass.recording.exit(this, runningAnimationAudio, animated, 0);
+                 runningAnimationAudio.setDuration(150);
+             } else if (recordState == RECORD_STATE_PREPARING) {
++                inu_glass.recording.exit(this, runningAnimationAudio, animated, 0);
+                 createRecordAudioPanel();
+                 createRecordCircle();
+                 applyNewVoiceStyle(animated);
+@@ -14454,6 +14463,8 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+                 iconsAnimator.setDuration(150);
+                 iconsAnimator.setStartDelay(dictCancelling ? 0 : iosTrashHandoff ? vtSeq.getDuration() : 700); // [DICTATION] no wait for a trash animation
++                inu_glass.recording.exit(this, runningAnimationAudio, animated,
++                        recordState == RECORD_STATE_CANCEL_BY_GESTURE ? inu_gestureDelay : iconsAnimator.getStartDelay());
+ 
+                 recordTimer.setDuration(dictCancelling ? 110 : vtSeq != null ? 140 : 200);
+                 recordTimer.setStartDelay(dictCancelling || vtSeq != null ? 0 : 200);
+@@ -14482,8 +14493,9 @@ public class ChatActivityEnterView extends FrameLayout implements
+                 messageEditTextAniamtor.setDuration(200);
+                 if (vtSeq != null) {
+                     // [VOICE-TRASH] the placeholder comes in as the dust clears the field
+-                    messageEditTextAniamtor.setStartDelay((long) Math.max(300, vtCloseAt - 120));
+-                    messageEditTextAniamtor.setDuration(320);
++                    final boolean inu_waitForTrash = iosTrashHandoff && inu_glass.recording.isActive();
++                    messageEditTextAniamtor.setStartDelay(inu_waitForTrash ? iconsAnimator.getStartDelay() : (long) Math.max(300, vtCloseAt - 120));
++                    messageEditTextAniamtor.setDuration(inu_waitForTrash ? iconsAnimator.getDuration() : 320);
+                     messageEditTextAniamtor.setInterpolator(CubicBezierInterpolator.EASE_OUT);
+                     runningAnimationAudio.playTogether(vtSeq);
+                     final Animator mic = vtMicIn();
+@@ -14580,6 +14592,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+                 iconsAnimator.setDuration(150);
+                 iconsAnimator.setStartDelay(200);
++                inu_glass.recording.exit(this, runningAnimationAudio, animated, iconsAnimator.getStartDelay());
+ 
+                 AnimatorSet recordTimer = new AnimatorSet();
+                 recordTimer.playTogether(
+@@ -14639,6 +14652,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+     }
+ 
+     private void cancelRecordInterfaceInternal() {
++        if (!recordingAudioVideo) inu_glass.recording.finish(this);
+         if (recordPanel != null) {
+             recordPanel.setVisibility(GONE);
+         }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+index 29a9e445be..9d4d56b252 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
+@@ -7261,7 +7261,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) avatarContainer.getLayoutParams();
+         avatarX = listView.getMeasuredWidth() / 2f - (params.width * avatarScale * 0.5f);
+         if (openAnimationInProgress && !Float.isNaN(prevAvatarTranslation)) {
+-            avatarX = lerp(prevAvatarTranslation, avatarX, avatarAnimationProgress);
++            avatarX = lerp(prevAvatarTranslation, avatarX, inu_headerTransition.avatarTravel(avatarAnimationProgress, playProfileAnimation));
+         }
+         avatarContainer.setTranslationX(avatarX);
+     }
+@@ -9374,7 +9374,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 + actionBar.getTranslationY();
+ 
+         avatarScale = lerp(42f / 100f, backwardInitialValues[0], backwardDiff);
+-        avatarX = lerp(prevAvatarTranslation, backwardInitialValues[1], backwardDiff);
++        avatarX = lerp(prevAvatarTranslation, backwardInitialValues[1], inu_headerTransition.avatarTravel(backwardDiff, playProfileAnimation));
+         avatarY = lerp(startAvatarY, backwardInitialValues[2], backwardDiff);
+         pullUpProgress = lerp(backwardInitialValues[11], 0f, backwardDiff);
+         avatarContainer.setScaleX(avatarScale);
+@@ -9428,6 +9428,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+ 
+         nameY = AndroidUtilities.lerp(minNameY, backwardInitialValues[8], backwardDiff);
+         onlineY = AndroidUtilities.lerp(minOnlineY, backwardInitialValues[9], backwardDiff);
++        final float inu_shiftBack = inu_headerTransition.titleClearanceShift(backwardDiff, playProfileAnimation, avatarContainer.getY() + avatarContainer.getHeight() * avatarContainer.getScaleY(), nameY);
++        nameY += inu_shiftBack;
++        onlineY += inu_shiftBack;
+ 
+         final float nameX = lerp(getPreviousHeaderTranslationX(nameTextView, PREVIOUS_HEADER_TITLE, inu_headerTransition.startTitleX(prevAvatarTranslation)), backwardInitialValues[12], backwardDiff);
+         final float onlineX = lerp(getPreviousHeaderTranslationX(onlineTextView, PREVIOUS_HEADER_SUBTITLE, inu_headerTransition.startSubtitleX(prevAvatarTranslation, customPhotoOffset)) - customPhotoOffset, backwardInitialValues[13], backwardDiff);
+@@ -9896,6 +9899,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 final float avatarBottom = (float) Math.floor(endNameY) + (avatarContainer.getHeight() * avatarContainer.getScaleY() + dpf2(8)) * (openAnimationInProgress ? avatarAnimationProgress : diff);
+                 nameY = avatarBottom + dp(1.3f) + dp(7) * diff + titleAnimationsYDiff * (1f - avatarAnimationProgress);
+                 onlineY = avatarBottom + dp(24) + (float) Math.floor(11 * AndroidUtilities.density) * diff;
++                if (openAnimationInProgress) {
++                    final float inu_shiftOpen = inu_headerTransition.titleClearanceShift(avatarAnimationProgress, playProfileAnimation, avatarContainer.getY() + avatarContainer.getHeight() * avatarContainer.getScaleY(), nameY);
++                    nameY += inu_shiftOpen;
++                    onlineY += inu_shiftOpen;
++                }
+                 final float minimizedX = openAnimationInProgress ? inu_headerTransition.startTitleX(prevAvatarTranslation) : -dpf2(42 + 4);
+                 final float minimizedOnlineX = openAnimationInProgress ? inu_headerTransition.startSubtitleX(prevAvatarTranslation, 0) : -dpf2(42 + 4);
+ 
+@@ -10092,6 +10100,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         final int titleSide = (int) Math.max(dp(64), pillWidth + dp(6 + 12));
+         int minOnlineWidth = viewWidth - titleSide * 2;
+         int minWidth = (int) (minOnlineWidth / (startWidth != 0 ? 1f : minScale));
++        final boolean inu_fromPill = inu_headerTransition.isFromPill(openAnimationInProgress, playProfileAnimation);
++        if (inu_fromPill) {
++            minWidth = inu_headerTransition.startTitleWidth;
++            if (inu_headerTransition.startStatusWidth > 0) minOnlineWidth = inu_headerTransition.startStatusWidth;
++        }
+         int maxOnlineWidth = startWidth != 0 ? startWidth : viewWidth - AndroidUtilities.dp(18) * 2;
+         int maxWidth = startWidth != 0 ? startWidth : (int) (maxOnlineWidth / maxScale);
+ 
+@@ -10104,7 +10117,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             float x = layoutParams.leftMargin + nameTextView.getTranslationX();
+             layoutParams.width = Math.min(layoutParams.width, (int) ((viewWidth - AndroidUtilities.dp(18f)) / nameTextView.getScaleX() - x));
+         }
+-        if (invalidate && layoutParams.width != prevWidth) {
++        if ((invalidate || inu_fromPill) && layoutParams.width != prevWidth) {
+             nameTextView.requestLayout();
+         }
+ 
+@@ -11164,7 +11177,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+             updateStar();
+         }
+         final AnimatorSet animatorSet = new AnimatorSet();
+-        animatorSet.setDuration(playProfileAnimation == 2 ? 250 : 180);
++        final boolean inu_spring = !ProfileHelper.reduceMotion() && desu.inugram.helpers.theme.SpringMotion.enabled();
++        animatorSet.setDuration(inu_spring || playProfileAnimation == 2 ? 250 : 180);
+         listView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+         // no stand-in for the chat's menu in the old action bar: the glass header comes in with the transition
+ 
+@@ -11178,6 +11192,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+         if (isOpen) {
+             final FrameLayout.LayoutParams onlineLayoutParams = (FrameLayout.LayoutParams) onlineTextView.getLayoutParams();
+             onlineLayoutParams.rightMargin = (int) (-21 * AndroidUtilities.density + AndroidUtilities.dp(8));
++            if (playProfileAnimation == 1 && inu_headerTransition.startStatusWidth > 0) onlineLayoutParams.width = inu_headerTransition.startStatusWidth;
+             onlineTextView.setLayoutParams(onlineLayoutParams);
+ 
+             if (playProfileAnimation != 2) {
+@@ -11189,6 +11204,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 } else {
+                     layoutParams.width = LayoutHelper.WRAP_CONTENT;
+                 }
++                if (inu_headerTransition.startTitleWidth > 0) layoutParams.width = inu_headerTransition.startTitleWidth;
+                 nameTextView.setLayoutParams(layoutParams);
+ 
+                 initialAnimationExtraHeight = getHeaderExtraHeight();
+@@ -11487,7 +11503,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+                 fragmentView.invalidate();
+             }
+         });
+-        animatorSet.setInterpolator(playProfileAnimation == 2 ? CubicBezierInterpolator.DEFAULT : new DecelerateInterpolator());
++        animatorSet.setInterpolator(inu_spring ? desu.inugram.helpers.theme.SpringMotion.CURVE
++                : playProfileAnimation == 2 ? CubicBezierInterpolator.DEFAULT : new DecelerateInterpolator());
+ 
+         AndroidUtilities.runOnUIThread(animatorSet::start, 50);
+         return animatorSet;

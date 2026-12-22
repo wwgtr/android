@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index 1b79a5180f..3f56b5d393 100644
+index fdb4451d52..f138e83d54 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -1930,7 +1930,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -1933,7 +1933,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
              }
          } else if (id == NotificationCenter.removeAllMessagesFromDialog) {
              long did = (Long) args[0];
@@ -13,10 +13,10 @@ index 1b79a5180f..3f56b5d393 100644
              }
          } else if (id == NotificationCenter.musicDidLoad) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 0b0b1f6435..11ed93c639 100644
+index 6f931c2ee3..f9b09e04c2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -9935,6 +9935,9 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -9995,6 +9995,9 @@ public class MessagesController extends BaseController implements NotificationCe
                          if (res.messages.size() > count) {
                              res.messages.remove(0);
                          }

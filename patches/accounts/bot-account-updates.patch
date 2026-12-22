@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 8649732762..afb48eadcd 100644
+index fec1eaca96..0271470150 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -15153,6 +15153,11 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -15251,6 +15251,11 @@ public class MessagesController extends BaseController implements NotificationCe
                  TLRPC.updates_Difference res = (TLRPC.updates_Difference) response;
                  if (res instanceof TLRPC.TL_updates_differenceTooLong) {
                      AndroidUtilities.runOnUIThread(() -> {

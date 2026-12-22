@@ -2,7 +2,7 @@ package desu.inugram.helpers.restrictions
 
 import desu.inugram.InuHooks
 import desu.inugram.InuConfig
-import desu.inugram.helpers.chat.ChatHelper
+import desu.inugram.helpers.chat.ChatResendHelper
 import desu.inugram.helpers.security.SelfDestructHelper
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
@@ -67,7 +67,7 @@ object RestrictedFeaturesHelper {
     }
 
     // entiny: check raw noforwards flags because isPeerNoForwards returns false when toggle is on
-    private fun isSourceNoForwards(controller: MessagesController, msg: MessageObject): Boolean {
+    internal fun isSourceNoForwards(controller: MessagesController, msg: MessageObject): Boolean {
         if (msg.messageOwner?.noforwards == true) return true
         val dialogId = msg.dialogId
         if (dialogId < 0) {
@@ -170,13 +170,13 @@ object RestrictedFeaturesHelper {
                 showForwardToast(account, generation, LocaleController.formatString(R.string.InuForwardPartial, delivered, sendable.size))
             }
             val missingViewOnce = sendable.any { isCloudViewOnce(it) && needsMediaReupload(it) && files[it] == null }
-            val actions = buildRestrictedForwardActions(
+            val actions = buildForwardCopyActions(
                 helper, account, sendable, files, did, notify, scheduleDate, scheduleRepeatPeriod,
                 threadMsg, mono, suggest, hideCaption, payStars,
             )
             if (missingViewOnce) {
                 AndroidUtilities.runOnUIThread {
-                    if (InuHooks.isCurrentSlot(account, generation)) ChatHelper.showOneTimeMediaError()
+                    if (InuHooks.isCurrentSlot(account, generation)) ChatResendHelper.showOneTimeMediaError()
                 }
             }
             if (actions.isEmpty()) {
@@ -194,7 +194,7 @@ object RestrictedFeaturesHelper {
         }
     }
 
-    private fun buildRestrictedForwardActions(
+    internal fun buildForwardCopyActions(
         helper: SendMessagesHelper,
         account: Int,
         messages: List<MessageObject>,
@@ -208,6 +208,7 @@ object RestrictedFeaturesHelper {
         suggest: MessageSuggestionParams?,
         hideCaption: Boolean,
         payStars: Long,
+        byReference: Boolean = false,
     ): List<Runnable> {
         val actions = ArrayList<Runnable>()
         var index = 0
@@ -216,17 +217,19 @@ object RestrictedFeaturesHelper {
             val groupId = target.groupId
             var end = index + 1
             if (groupId != 0L) {
-                while (end < messages.size && messages[end].groupId == groupId) end++
+                while (end < messages.size && messages[end].groupId == groupId &&
+                    (!byReference || messages[end].dialogId == target.dialogId)) end++
             }
 
             val album = if (end - index > 1) {
                 messages.subList(index, end).mapNotNull { msg ->
                     // entiny: exclude stickers and voice from albums to prevent replacing shared group DelayedMessage
-                    if (msg.isAnyKindOfSticker || msg.isVoice || (needsMediaReupload(msg) && files[msg] == null)) null
-                    else ChatHelper.buildResendParams(
+                    if (msg.isAnyKindOfSticker || msg.isVoice || (!byReference && needsMediaReupload(msg) && files[msg] == null)) null
+                    else ChatResendHelper.buildResendParams(
                         account, msg, did, null, threadMsg, notify, scheduleDate,
                         scheduleRepeatPeriod, hideCaption, files[msg], isCloudViewOnce(msg),
                     )?.takeIf { it.photo != null || it.document != null }
+                        ?.also { if (byReference) it.hasMediaSpoilers = msg.messageOwner.media?.spoiler == true }
                 }
             } else {
                 emptyList<SendMessagesHelper.SendMessageParams>()
@@ -249,11 +252,11 @@ object RestrictedFeaturesHelper {
                 for (i in index until end) {
                     val msg = messages[i]
                     // entiny: by-reference send of protected media is always rejected by the server
-                    if (needsMediaReupload(msg) && files[msg] == null) continue
-                    ChatHelper.buildResendAction(
+                    if (!byReference && needsMediaReupload(msg) && files[msg] == null) continue
+                    ChatResendHelper.buildResendAction(
                         helper, account, msg, did, null, threadMsg, null, notify, scheduleDate,
                         scheduleRepeatPeriod, mono, suggest, null, hideCaption, payStars, files[msg],
-                        isCloudViewOnce(msg), allowRich = true,
+                        isCloudViewOnce(msg), allowRich = true, preserveMediaSpoilers = byReference,
                     )?.let { actions.add(it) }
                 }
             }
@@ -394,7 +397,7 @@ object RestrictedFeaturesHelper {
         if (!cacheDir.exists() && !cacheDir.mkdirs()) return null
         val extension = source.name.removeSuffix(".enc").substringAfterLast('.', "")
         val target = File(cacheDir, "${UUID.randomUUID()}${if (extension.isEmpty()) "" else ".$extension"}")
-        if (!ChatHelper.decryptOneTimeFile(source, keyFile, target)) {
+        if (!ChatResendHelper.decryptOneTimeFile(source, keyFile, target)) {
             target.delete()
             return null
         }

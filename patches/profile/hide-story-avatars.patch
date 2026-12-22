@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 8d196368be..77024d2d19 100644
+index d8bb786292..41e3645f6f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -10973,7 +10973,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -11626,7 +11626,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      }
  
      private boolean needInsetForStories() {

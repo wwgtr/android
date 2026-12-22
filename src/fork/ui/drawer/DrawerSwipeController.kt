@@ -29,6 +29,7 @@ import androidx.core.graphics.ColorUtils
 import desu.inugram.InuConfig
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import desu.inugram.helpers.dialogs.DrawerHelper
+import desu.inugram.helpers.theme.SpringMotion
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.DrawerLayoutContainer
@@ -169,7 +170,7 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
         cancelCurrentAnimation()
         val animatorSet = AnimatorSet()
         animatorSet.playTogether(ObjectAnimator.ofFloat(this, DRAWER_POSITION, layout.measuredWidth.toFloat()))
-        animatorSet.interpolator = DecelerateInterpolator()
+        animatorSet.interpolator = SpringMotion.select(DecelerateInterpolator())
         animatorSet.duration = if (fast) maxOf((200f / layout.measuredWidth * (layout.measuredWidth - drawerPosition)).toInt(), 50).toLong() else 250L
         animatorSet.addListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(a: Animator) {
@@ -183,7 +184,7 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
     fun closeDrawer(fast: Boolean) {
         val layout = drawerLayout ?: return
         val duration = if (fast) maxOf((200f / layout.measuredWidth * drawerPosition).toInt(), 50).toLong() else 250L
-        animateClose(duration, DecelerateInterpolator())
+        animateClose(duration, SpringMotion.select(DecelerateInterpolator()))
     }
 
     // mirrors MDC MaterialSideContainerBackHelper
@@ -197,6 +198,7 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
         backAnimation?.cancel()
         backAnimation = ValueAnimator.ofFloat(backProgress, 0f).apply {
             duration = BACK_CANCEL_DURATION
+            if (SpringMotion.enabled()) interpolator = SpringMotion.CURVE
             addUpdateListener { applyBackProgress(it.animatedValue as Float, backLeftSwipeEdge) }
             start()
         }
@@ -206,7 +208,7 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
         backAnimation?.cancel()
         backAnimation = null
         val duration = BACK_HIDE_DURATION_MAX + (BACK_HIDE_DURATION_MIN - BACK_HIDE_DURATION_MAX) * rawProgress
-        animateClose(duration.toLong(), FastOutSlowInInterpolator())
+        animateClose(duration.toLong(), SpringMotion.select(FastOutSlowInInterpolator()))
     }
 
     private fun applyBackProgress(progress: Float, leftSwipeEdge: Boolean) {
@@ -376,6 +378,7 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
     fun onTouchEvent(ev: MotionEvent?): Boolean {
         val layout = drawerLayout
         if (layout == null || host.parentActionBarLayout.checkTransitionAnimation()) {
+            downOnScrim = false
             if (startedTracking || maybeStartTracking) {
                 startedTracking = false
                 maybeStartTracking = false
@@ -390,9 +393,13 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
             velocityTracker?.recycle()
             velocityTracker = null
         }
-        if (ev != null && ev.action == MotionEvent.ACTION_DOWN) downOnScrim = drawerOpened && ev.x > drawerPosition
-        if (drawerOpened && ev != null && downOnScrim && !startedTracking) {
-            if (ev.action == MotionEvent.ACTION_UP) closeDrawer(false)
+        if (ev != null && ev.action == MotionEvent.ACTION_DOWN) downOnScrim = isDrawerVisible && ev.x > drawerPosition
+        if (downOnScrim && ev?.action == MotionEvent.ACTION_UP) {
+            downOnScrim = false
+            maybeStartTracking = false
+            velocityTracker?.recycle()
+            velocityTracker = null
+            closeDrawer(false)
             return true
         }
         if (allowOpenDrawer && canTrackGesture()) {
@@ -418,11 +425,12 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
                 val inEdgeZone = startedTrackingX <= AndroidUtilities.dp(EDGE_SAFE_ZONE_DP.toFloat())
                 val openAngleOk = inEdgeZone || dx / 3f > dy
                 val openSwipe = dx > 0 && openAngleOk && Math.abs(dx) >= AndroidUtilities.getPixelsInCM(0.2f, true)
-                    && (!tabsOwnHorizontalSwipe() || inEdgeZone)
-                val closeSwipe = drawerOpened && dx < 0 && Math.abs(dx) >= dy && Math.abs(dx) >= AndroidUtilities.getPixelsInCM(0.4f, true)
+                    && (downOnScrim || inEdgeZone || !tabsOwnHorizontalSwipe())
+                val closeSwipe = isDrawerVisible && dx < 0 && Math.abs(dx) >= dy && Math.abs(dx) >= AndroidUtilities.getPixelsInCM(0.4f, true)
                 if (maybeStartTracking && !startedTracking && (openSwipe || closeSwipe)) {
                     maybeStartTracking = false
                     startedTracking = true
+                    downOnScrim = false
                     beginTrackingSent = false
                     setDrawerPosition(drawerPosition + dx)
                     startedTrackingX = ev.x.toInt()
@@ -468,7 +476,7 @@ class DrawerSwipeController(private val host: DrawerLayoutContainer) {
                 velocityTracker = null
             }
         }
-        return startedTracking
+        return startedTracking || downOnScrim
     }
 
     // entiny: settle drawer position on descendant disallow so mid-animation touch does not freeze in place

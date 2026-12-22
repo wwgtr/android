@@ -8,9 +8,11 @@ import android.graphics.Outline
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -62,6 +64,9 @@ object NonIslandHelper {
     @JvmStatic
     fun chatElements(): Boolean = InuConfig.NON_ISLAND_CHAT_ELEMENTS.value
 
+    @JvmStatic
+    fun photoViewer(): Boolean = InuConfig.NON_ISLAND_PHOTO_VIEWER.value
+
     private val dimHoleOutline = Outline()
     private val dimHoleRect = Rect()
     private val dimHoleRectF = RectF()
@@ -75,13 +80,18 @@ object NonIslandHelper {
         hole.getLocationInWindow(dimHoleLocation)
         dimHoleOutline.setEmpty()
         hole.outlineProvider?.getOutline(hole, dimHoleOutline)
-        if (!dimHoleOutline.getRect(dimHoleRect)) dimHoleRect.set(0, 0, hole.width, hole.height)
+        if (Build.VERSION.SDK_INT < 24 || !dimHoleOutline.getRect(dimHoleRect)) dimHoleRect.set(0, 0, hole.width, hole.height)
         dimHoleRect.offset(dimHoleLocation[0] - dimLocation[0], dimHoleLocation[1] - dimLocation[1])
-        val radius = dimHoleOutline.radius.coerceAtLeast(0f)
+        val radius = if (Build.VERSION.SDK_INT >= 24) dimHoleOutline.radius.coerceAtLeast(0f) else 0f
         dimHolePath.rewind()
         dimHoleRectF.set(dimHoleRect)
         dimHolePath.addRoundRect(dimHoleRectF, radius, radius, Path.Direction.CW)
-        canvas.clipOutPath(dimHolePath)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            canvas.clipOutPath(dimHolePath)
+        } else {
+            @Suppress("DEPRECATION")
+            canvas.clipPath(dimHolePath, Region.Op.DIFFERENCE)
+        }
     }
 
     @JvmStatic
@@ -145,7 +155,7 @@ object NonIslandHelper {
                     invalidateSelf()
                 }
                 duration = 320
-                interpolator = CubicBezierInterpolator.EASE_OUT_QUINT
+                interpolator = SpringMotion.select(CubicBezierInterpolator.EASE_OUT_QUINT)
                 start()
             }
         }

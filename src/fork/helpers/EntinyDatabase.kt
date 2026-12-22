@@ -5,7 +5,7 @@ import org.telegram.messenger.MessagesStorage
 
 // entiny: bump VERSION after any change; new columns go last, nullable or with a constant default; a changed index takes a new name and the old one goes to REMOVED_INDEXES
 object EntinyDatabase {
-    private const val VERSION = "32"
+    private const val VERSION = "33"
 
     private val TABLES = mapOf(
         "inu_kv" to listOf("key TEXT PRIMARY KEY", "value TEXT"),
@@ -74,23 +74,24 @@ object EntinyDatabase {
     fun sync(storage: MessagesStorage) {
         val db = storage.database
         createTable(db, "inu_kv")
-        if (InuDatabaseHelper.readKv(db, "version") == VERSION) return
+        val previous = InuDatabaseHelper.readKv(db, "version")
+        if (previous == VERSION) return
 
         addEditHistoryId(db)
-        for ((table, definitions) in TABLES) {
-            createTable(db, table)
-            val existing = columnNames(db, table)
-            definitions
-                .filter { !it.startsWith("PRIMARY KEY") && it.substringBefore(' ') !in existing }
-                .forEach { db.exec("ALTER TABLE $table ADD COLUMN $it") }
-        }
+        for ((table, definitions) in TABLES) syncTable(db, table, definitions)
         INDEXES.forEach { db.exec("CREATE INDEX IF NOT EXISTS $it") }
         REMOVED_TABLES.forEach { db.exec("DROP TABLE IF EXISTS $it") }
         REMOVED_INDEXES.forEach { db.exec("DROP INDEX IF EXISTS $it") }
         db.exec("UPDATE inu_deleted_messages SET deleted_at = date WHERE deleted_at IS NULL")
         db.exec("UPDATE inu_edit_history SET archived_at = date WHERE archived_at IS NULL")
 
-        InuDatabaseHelper.writeKv(db, "version", VERSION)
+        db.savepoint {
+            if (previous != null && (previous.toIntOrNull() ?: 0) < 33) {
+                refetchMisplacedMessages(db, "uid", "messages_v2", "messages_holes", "media_v4", "media_holes_v2")
+                refetchMisplacedMessages(db, "uid, topic_id", "messages_topics", "messages_holes_topics", "media_topics", "media_holes_topics")
+            }
+            InuDatabaseHelper.writeKv(db, "version", VERSION)
+        }
     }
 
     // entiny: releases up to 2026-10-09 made edit history without the id key, sqlite cannot add one so the rows move to a new table
@@ -103,6 +104,61 @@ object EntinyDatabase {
             createTable(db, "inu_edit_history")
             db.exec("INSERT INTO inu_edit_history(id, $columns) SELECT rowid, $columns FROM inu_edit_history_old")
             db.exec("DROP TABLE inu_edit_history_old")
+        }
+    }
+
+    private fun refetchMisplacedMessages(
+        db: SQLiteDatabase,
+        key: String,
+        messages: String,
+        messageHoles: String,
+        media: String,
+        mediaHoles: String,
+    ) {
+        fun replaceWithHoles(table: String, holes: String, holeKey: String) {
+            db.exec(
+                """
+                INSERT OR REPLACE INTO $holes
+                SELECT $holeKey, CASE WHEN mid <= 2 THEN 0 ELSE mid - 1 END, mid + 1
+                FROM $table WHERE ($key, mid, date) IN (SELECT $key, mid, date FROM inu_misplaced)
+                AND NOT EXISTS (
+                    SELECT 1 FROM $holes h
+                    WHERE (${holeKey.split(", ").joinToString { "h.$it" }}) = (${holeKey.split(", ").joinToString { "$table.$it" }})
+                    AND h.start < $table.mid AND h.end > $table.mid
+                )
+                ORDER BY mid
+                """
+            )
+            db.exec("DELETE FROM $table WHERE ($key, mid, date) IN (SELECT $key, mid, date FROM inu_misplaced)")
+        }
+
+        db.exec("DROP TABLE IF EXISTS temp.inu_misplaced")
+        db.exec(
+            """
+            CREATE TEMP TABLE inu_misplaced AS
+            SELECT DISTINCT $key, mid, date FROM (
+                SELECT $key, mid, date, max(mid) OVER (
+                    PARTITION BY $key ORDER BY date RANGE BETWEEN UNBOUNDED PRECEDING AND 60 PRECEDING
+                ) AS max_older_mid
+                FROM (
+                    SELECT $key, mid, date FROM $messages WHERE mid > 0 AND date > 0
+                    UNION ALL
+                    SELECT $key, mid, date FROM $media WHERE mid > 0 AND date > 0
+                )
+            ) WHERE mid < max_older_mid
+            """
+        )
+        replaceWithHoles(media, mediaHoles, "$key, type")
+        replaceWithHoles(messages, messageHoles, key)
+        db.exec("DROP TABLE temp.inu_misplaced")
+    }
+
+    private fun syncTable(db: SQLiteDatabase, table: String, definitions: List<String>) {
+        createTable(db, table)
+        val existing = columnNames(db, table)
+        for (definition in definitions) {
+            if (definition.startsWith("PRIMARY KEY") || definition.substringBefore(' ') in existing) continue
+            db.exec("ALTER TABLE $table ADD COLUMN $definition")
         }
     }
 

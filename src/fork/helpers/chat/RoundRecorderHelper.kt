@@ -24,14 +24,17 @@ object RoundRecorderHelper {
     @JvmStatic
     fun videoBitrate(defaultBps: Int): Int = SharedSettings.roundVideoVideoBitrate.get().let { if (it == RoundBitrateBudget.AUTO) RoundBitrateBudget.START_BPS else it.takeIf { v -> v > 0 } ?: defaultBps }
 
+    // entiny: the server turns a 720p round into a plain video
+    fun roundSafeResolution(resolution: RoundVideoSession.OutputResolution): RoundVideoSession.OutputResolution =
+        if (resolution == RoundVideoSession.OutputResolution.P720) RoundVideoSession.OutputResolution.P512 else resolution
+
     @JvmStatic
     fun outputResolution(default: RoundVideoSession.OutputResolution): RoundVideoSession.OutputResolution {
-        if ((default == RoundVideoSession.OutputResolution.P720 || default == RoundVideoSession.OutputResolution.P512)
-            && !avcEncoderSupports(default.size, 30)
-        ) {
+        val resolution = roundSafeResolution(default)
+        if (resolution == RoundVideoSession.OutputResolution.P512 && !avcEncoderSupports(resolution.size, 30)) {
             return RoundVideoSession.OutputResolution.P480
         }
-        return default
+        return resolution
     }
 
     @JvmStatic
@@ -46,13 +49,16 @@ object RoundRecorderHelper {
         return default
     }
 
-    private fun avcEncoderSupports(size: Int, fps: Int): Boolean = runCatching {
-        val info = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { codec ->
-            codec.isEncoder && codec.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) }
-        } ?: return@runCatching false
-        info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).videoCapabilities
-            .areSizeAndRateSupported(size, size, fps.toDouble())
-    }.getOrDefault(false)
+    private val avcCapabilities by lazy {
+        runCatching {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.firstOrNull { codec ->
+                codec.isEncoder && codec.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) }
+            }?.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)?.videoCapabilities
+        }.getOrNull()
+    }
+
+    private fun avcEncoderSupports(size: Int, fps: Int): Boolean =
+        avcCapabilities?.areSizeAndRateSupported(size, size, fps.toDouble()) == true
 
     @JvmStatic
     fun audioBitrate(defaultBps: Int): Int =

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index 0d22acd074..ca6d3de6fd 100644
+index 38d181b451..06004bb10c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-@@ -4061,6 +4061,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
+@@ -4067,6 +4067,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                          if (Math.abs(currentMusicPlaybackSpeed - 1.0f) > 0.001f) {
                              audioPlayer.setPlaybackSpeed(Math.round(currentMusicPlaybackSpeed * 10f) / 10f);
                          }
@@ -12,10 +12,10 @@ index 0d22acd074..ca6d3de6fd 100644
                  }
                  if (messageObject.forceSeekTo >= 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index fd5332a2f4..0a456fc03d 100644
+index 0967f33003..6aadefc5fe 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -38944,7 +38944,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -38978,7 +38978,7 @@ public class ChatActivity extends BaseFragment implements
                      cell.resetPressedLink(-1);
                  }
                  if (!messageObject.isVoice()) {
@@ -94,10 +94,10 @@ index 1d6e3f367f..b09fefbf18 100644
              if (playingMessageObject != null) {
                  final float left = -dpf2(1);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 4b4a9d1dca..f9528926be 100644
+index 6ba2d65bab..344e0dd652 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -9193,8 +9193,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -9168,8 +9168,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
      }
  
@@ -108,7 +108,7 @@ index 4b4a9d1dca..f9528926be 100644
          final float baseTranslationY = top
              - floatingButtonPanOffset;
  
-@@ -14566,7 +14566,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14522,7 +14522,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          } else if (communityId != 0) {
              return navigationBarHeight + dp(12 + 48 + 12);
          } else {
@@ -117,7 +117,7 @@ index 4b4a9d1dca..f9528926be 100644
          }
      }
  
-@@ -14624,7 +14624,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -14580,7 +14580,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          }
      }
  
@@ -140,10 +140,10 @@ index ad9eef56f6..488a99ca83 100644
                  pushOpened = false;
              } else if (showLocations) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index bbc2f0df51..87f9773c42 100644
+index 4cdcb5825f..5ab133d7ae 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-@@ -497,6 +497,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -430,6 +430,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
          fadeView.setBackground(fadeDrawable);
  
          contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
@@ -151,7 +151,7 @@ index bbc2f0df51..87f9773c42 100644
  
          tabsViewWrapper = new FrameLayout(context) {
              @Override
-@@ -1211,6 +1212,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
+@@ -1120,6 +1121,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      }
  
      private void checkUi_fadeView() {
@@ -160,10 +160,10 @@ index bbc2f0df51..87f9773c42 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-index 3d3e42c0d4..2a276d9c38 100644
+index 563b6b99a5..3942c873df 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProfileActivity.java
-@@ -3913,7 +3913,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
+@@ -4386,7 +4386,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                              MediaController.getInstance().playMessage(savedMusicList.list.get(0));
                          }
                      }

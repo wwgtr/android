@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.media.MediaMetadataRetriever
-import android.os.Build
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.Gravity
@@ -28,7 +26,6 @@ import org.telegram.messenger.MessagesController
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
-import org.telegram.messenger.Utilities
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem
 import org.telegram.ui.ActionBar.ActionBarPopupWindow
@@ -55,7 +52,6 @@ object MessageDetailsHelper {
         val ownerId: Long = 0L,
         val mimeType: String? = null,
         val inputStickerSet: TLRPC.InputStickerSet? = null,
-        val doc: TLRPC.Document? = null,
     )
 
     fun openDetailsSubmenu(
@@ -75,35 +71,10 @@ object MessageDetailsHelper {
         val swb = ItemOptions.swipeback(popupLayout, rp)
         swb.setMinWidth(minWidthDp)
 
-        val (headerItems, datesItems, middleItems, dcItem) = buildOrderedDetailItems(activity, message, group)
-
-        if (headerItems.isNotEmpty()) {
-            for (item in headerItems) {
-                addItemView(context, activity, swb.linearLayout, swipeBack, item, rp, minWidthDp)
-            }
-            addGap(context, swb.linearLayout, rp)
-        }
-
-        if (datesItems.isNotEmpty()) {
-            for (item in datesItems) {
-                addItemView(context, activity, swb.linearLayout, swipeBack, item, rp, minWidthDp)
-            }
-            if (middleItems.isNotEmpty() || dcItem != null) {
-                addGap(context, swb.linearLayout, rp)
-            }
-        }
-
-        if (middleItems.isNotEmpty()) {
-            for (item in middleItems) {
-                addItemView(context, activity, swb.linearLayout, swipeBack, item, rp, minWidthDp)
-            }
-        }
-
-        if (dcItem != null) {
-            if (middleItems.isNotEmpty()) {
-                addGap(context, swb.linearLayout, rp)
-            }
-            addItemView(context, activity, swb.linearLayout, swipeBack, dcItem, rp, minWidthDp)
+        val sections = buildOrderedDetailItems(activity, message)
+        sections.forEachIndexed { idx, items ->
+            for (item in items) addItemView(context, activity, swb.linearLayout, swipeBack, item, rp, minWidthDp)
+            if (idx < sections.lastIndex) addGap(context, swb.linearLayout)
         }
 
         val rootLayout = object : LinearLayout(context) {
@@ -154,10 +125,9 @@ object MessageDetailsHelper {
         return true
     }
 
-    private fun addGap(context: Context, layout: LinearLayout, rp: Theme.ResourcesProvider?) {
-        // plain spacer: GapView still draws its grey divider shadow in onDraw even with background = null
-        val gap = View(context)
-        layout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8))
+    private fun addGap(context: Context, layout: LinearLayout) {
+        // entiny: plain spacer because GapView draws a grey divider shadow even with null background
+        layout.addView(View(context), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8))
     }
 
     private fun addItemView(
@@ -178,7 +148,7 @@ object MessageDetailsHelper {
             subItem.setSubtext(item.subtitle)
             subItem.subtextView?.apply {
                 isSingleLine = true
-                ellipsize = TextUtils.TruncateAt.END
+                ellipsize = if (item.iconRes == R.drawable.msg_link) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
             }
             subItem.setItemHeight(56)
             height = 56
@@ -189,10 +159,6 @@ object MessageDetailsHelper {
 
         if (item.itemId == 0 && item.ownerId > 0) {
             resolveCachedOwnerAsync(activity.currentAccount, item.ownerId, item, subItem)
-        }
-
-        if (item.inputStickerSet != null) {
-            fetchStickerSetAsync(activity.currentAccount, item.inputStickerSet, item.doc, item, subItem)
         }
 
         subItem.setOnClickListener {
@@ -207,6 +173,11 @@ object MessageDetailsHelper {
         layout.addView(subItem, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, height))
     }
 
+    private fun closeMenu(activity: ChatActivity, swipeBack: PopupSwipeBackLayout) {
+        swipeBack.closeForeground()
+        activity.scrimPopupWindow?.dismiss()
+    }
+
     private fun onItemClicked(
         activity: ChatActivity,
         swipeBack: PopupSwipeBackLayout,
@@ -217,26 +188,21 @@ object MessageDetailsHelper {
 
         if (close) {
             if (item.itemId == 1 && !item.realValue.isNullOrEmpty()) {
-                swipeBack.closeForeground()
-                activity.scrimPopupWindow?.dismiss()
+                closeMenu(activity, swipeBack)
                 openFile(activity, item.realValue!!, item.mimeType)
                 return
             }
 
             if (item.itemId == 0 && item.ownerId > 0) {
                 // entiny: avoid synchronous DB read on UI thread for sender profile navigation
-                val mc = MessagesController.getInstance(activity.currentAccount)
-                val user = mc?.getUser(item.ownerId)
-
-                val isValidUser = user != null && (user.access_hash != 0L || !user.username.isNullOrEmpty() || user.contact || user.id == UserConfig.getInstance(activity.currentAccount).clientUserId)
+                val user = MessagesController.getInstance(activity.currentAccount)?.getUser(item.ownerId)
+                val selfId = UserConfig.getInstance(activity.currentAccount).clientUserId
+                val isValidUser = user != null && (user.access_hash != 0L || !user.username.isNullOrEmpty() || user.contact || user.id == selfId)
                 if (isValidUser) {
-                    swipeBack.closeForeground()
-                    activity.scrimPopupWindow?.dismiss()
+                    closeMenu(activity, swipeBack)
                     val bundle = Bundle().apply {
                         putLong("user_id", item.ownerId)
-                        if (item.ownerId == UserConfig.getInstance(activity.currentAccount).clientUserId) {
-                            putBoolean("my_profile", true)
-                        }
+                        if (item.ownerId == selfId) putBoolean("my_profile", true)
                     }
                     activity.presentFragment(ProfileActivity(bundle))
                     return
@@ -244,26 +210,19 @@ object MessageDetailsHelper {
             }
 
             if (item.inputStickerSet != null) {
-                swipeBack.closeForeground()
-                activity.scrimPopupWindow?.dismiss()
-                val parentAct = activity.parentActivity
-                if (parentAct != null) {
-                    val alert = org.telegram.ui.Components.StickersAlert(
-                        parentAct,
-                        activity,
-                        item.inputStickerSet,
-                        null,
-                        activity.chatActivityEnterView,
-                        activity.resourceProvider,
-                        false
+                closeMenu(activity, swipeBack)
+                activity.parentActivity?.let { parentAct ->
+                    activity.showDialog(
+                        org.telegram.ui.Components.StickersAlert(
+                            parentAct, activity, item.inputStickerSet, null,
+                            activity.chatActivityEnterView, activity.resourceProvider, false,
+                        )
                     )
-                    activity.showDialog(alert)
                 }
                 return
             }
 
-            swipeBack.closeForeground()
-            activity.scrimPopupWindow?.dismiss()
+            closeMenu(activity, swipeBack)
         }
 
         try {
@@ -304,6 +263,18 @@ object MessageDetailsHelper {
         }
     }
 
+    private fun applyOwnerUser(ownerId: Long, user: TLRPC.User, item: DetailItem, subItem: ActionBarMenuSubItem) {
+        val pubName = user.username
+        if (!pubName.isNullOrEmpty()) {
+            item.subtitle = "@$pubName ($ownerId)"
+            item.realValue = "@$pubName"
+        } else {
+            val fname = ContactsController.formatName(user.first_name, user.last_name)
+            if (fname.isNotEmpty()) item.subtitle = "$fname ($ownerId)"
+        }
+        subItem.setSubtext(item.subtitle)
+    }
+
     private fun resolveCachedOwnerAsync(
         account: Int,
         ownerId: Long,
@@ -311,82 +282,45 @@ object MessageDetailsHelper {
         subItem: ActionBarMenuSubItem
     ) {
         val mc = MessagesController.getInstance(account) ?: return
-        val user = mc.getUser(ownerId)
-        if (user != null) {
-            val pubName = user.username
-            if (!pubName.isNullOrEmpty()) {
-                item.subtitle = "@$pubName ($ownerId)"
-                item.realValue = "@$pubName"
-            } else {
-                val fname = ContactsController.formatName(user.first_name, user.last_name)
-                if (fname.isNotEmpty()) {
-                    item.subtitle = "$fname ($ownerId)"
-                }
-            }
-            subItem.setSubtext(item.subtitle)
+        mc.getUser(ownerId)?.let {
+            applyOwnerUser(ownerId, it, item, subItem)
             return
         }
 
         val storage = MessagesStorage.getInstance(account) ?: return
         storage.storageQueue.postRunnable {
-            val loaded = storage.getUser(ownerId)
-            if (loaded != null) {
-                AndroidUtilities.runOnUIThread {
-                    mc.putUser(loaded, true)
-                    val pubName = loaded.username
-                    if (!pubName.isNullOrEmpty()) {
-                        item.subtitle = "@$pubName ($ownerId)"
-                        item.realValue = "@$pubName"
-                    } else {
-                        val fname = ContactsController.formatName(loaded.first_name, loaded.last_name)
-                        if (fname.isNotEmpty()) {
-                            item.subtitle = "$fname ($ownerId)"
-                        }
-                    }
-                    subItem.setSubtext(item.subtitle)
-                }
+            val loaded = storage.getUser(ownerId) ?: return@postRunnable
+            AndroidUtilities.runOnUIThread {
+                mc.putUser(loaded, true)
+                applyOwnerUser(ownerId, loaded, item, subItem)
             }
         }
     }
 
-    private fun fetchStickerSetAsync(
+    private fun stickerPackLabel(
         account: Int,
         inputStickerSet: TLRPC.InputStickerSet,
         doc: TLRPC.Document?,
-        item: DetailItem,
-        subItem: ActionBarMenuSubItem
-    ) {
-        val mdc = MediaDataController.getInstance(account) ?: return
-        val setObj = mdc.getStickerSet(inputStickerSet, null, false)
-        if (setObj?.set != null) {
-            val shortName = setObj.set.short_name.orEmpty()
-            var index = -1
-            if (doc != null && setObj.documents != null) {
-                val idx = setObj.documents.indexOfFirst { it.id == doc.id }
-                if (idx >= 0) index = idx
-            }
-            val packStr = when {
-                shortName.isNotEmpty() && index >= 0 -> "$shortName/$index"
-                shortName.isNotEmpty() -> shortName
-                index >= 0 -> index.toString()
-                else -> setObj.set.id.toString()
-            }
-            item.subtitle = packStr
-            item.realValue = packStr
-            subItem.setSubtext(packStr)
+    ): String? {
+        val pack = MediaDataController.getInstance(account).getStickerSet(inputStickerSet, null, false) ?: return null
+        val name = pack.set?.short_name.orEmpty()
+        val index = pack.documents?.indexOfFirst { it.id == doc?.id } ?: -1
+        return when {
+            name.isNotEmpty() && index >= 0 -> "$name/$index"
+            name.isNotEmpty() -> name
+            index >= 0 -> index.toString()
+            else -> null
         }
     }
 
-    fun buildOrderedDetailItems(
+    private fun buildOrderedDetailItems(
         activity: ChatActivity,
         messageObject: MessageObject,
-        messageGroup: MessageObject.GroupedMessages?
-    ): Tuple4<List<DetailItem>, List<DetailItem>, List<DetailItem>, DetailItem?> {
-        val owner = messageObject.messageOwner ?: return Tuple4(emptyList(), emptyList(), emptyList(), null)
+    ): List<List<DetailItem>> {
+        val owner = messageObject.messageOwner ?: return emptyList()
         val headerItems = mutableListOf<DetailItem>()
         val datesItems = mutableListOf<DetailItem>()
         val middleItems = mutableListOf<DetailItem>()
-        var dcItem: DetailItem? = null
 
         if (owner.views > 0) {
             headerItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailViews), owner.views.toString(), R.drawable.msg_view_file))
@@ -400,45 +334,44 @@ object MessageDetailsHelper {
 
         val media = MessageObject.getMedia(owner)
         val doc = media?.webpage?.document ?: media?.document
-        var stickersetId = 0L
         var inputStickerSet: TLRPC.InputStickerSet? = null
         var associatedEmoji: String? = null
         var isAdaptiveTextColor = false
+        var isCustomEmoji = false
+        var hasSticker = false
 
         if (doc != null) {
             for (attr in doc.attributes) {
                 when (attr) {
                     is TLRPC.TL_documentAttributeSticker -> {
+                        hasSticker = true
                         associatedEmoji = attr.alt
-                        if (attr.stickerset != null) {
-                            stickersetId = attr.stickerset.id
-                            inputStickerSet = attr.stickerset
-                        }
+                        attr.stickerset?.let { inputStickerSet = it }
                     }
                     is TLRPC.TL_documentAttributeCustomEmoji -> {
+                        hasSticker = true
+                        isCustomEmoji = true
                         associatedEmoji = attr.alt
                         isAdaptiveTextColor = attr.text_color
-                        if (attr.stickerset != null) {
-                            stickersetId = attr.stickerset.id
-                            inputStickerSet = attr.stickerset
-                        }
+                        attr.stickerset?.let { inputStickerSet = it }
                     }
                     else -> {}
                 }
             }
         }
 
-        if (stickersetId > 0) {
-            datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailStickerSetId), stickersetId.toString(), R.drawable.msg_sticker))
-            val ownerId = extractStickerSetOwnerId(stickersetId)
+        inputStickerSet?.takeIf { it.id > 0 }?.let { set ->
+            val id = set.id.toString()
+            val label = stickerPackLabel(activity.currentAccount, set, doc)
+            if (label != null && label != id) {
+                datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailStickerSetId), id, R.drawable.msg_sticker))
+            }
+            val ownerId = extractStickerSetOwnerId(set.id)
             if (ownerId > 0) {
-                val isEmoji = doc?.attributes?.any { it is TLRPC.TL_documentAttributeCustomEmoji } == true
-                val ownerTitleRes = if (isEmoji) R.string.InuMsgDetailEmojiPackCreators else R.string.InuMsgDetailStickerPackCreator
+                val ownerTitleRes = if (isCustomEmoji) R.string.InuMsgDetailEmojiPackCreators else R.string.InuMsgDetailStickerPackCreator
                 datesItems.add(DetailItem(LocaleController.getString(ownerTitleRes), ownerId.toString(), R.drawable.msg_contacts_name, itemId = 0, ownerId = ownerId))
             }
-            if (inputStickerSet != null) {
-                datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailStickerPack), stickersetId.toString(), R.drawable.msg_sticker, inputStickerSet = inputStickerSet, doc = doc))
-            }
+            datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailStickerPack), label ?: id, R.drawable.msg_sticker, inputStickerSet = set))
         }
 
         if (owner.date > 0) {
@@ -450,12 +383,7 @@ object MessageDetailsHelper {
             datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailDate), dateStr, R.drawable.msg_calendar2))
         }
 
-        val savedDeleted = DeletedMessagesHelper.getDeletedDate(activity.currentAccount, messageObject.dialogId, messageObject.id)
-        val deleteTs = when {
-            savedDeleted > 0 -> savedDeleted.toInt()
-            owner.destroyTime != 0 -> owner.destroyTime
-            else -> 0
-        }
+        val deleteTs = DeletedMessagesHelper.getDeletedDate(activity.currentAccount, messageObject.dialogId, messageObject.id).toInt()
         if (deleteTs > 0) {
             datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailDeleteDate), formatDate(deleteTs), R.drawable.msg_delete))
         }
@@ -476,42 +404,40 @@ object MessageDetailsHelper {
         }
 
         val autoDeleteAt = if (owner.destroyTime != 0) owner.destroyTime else if (owner.ttl_period != 0 && owner.date != 0) owner.date + owner.ttl_period else 0
-        if (autoDeleteAt > 0) {
+        if (autoDeleteAt > 0 && autoDeleteAt != deleteTs) {
             datesItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailAutoDelete), formatDate(autoDeleteAt), R.drawable.msg_autodelete))
         }
 
-        var filePath: String? = null
-        var docSize: Long = if (doc != null) doc.size else messageObject.size
-        var streamSize: Long = 0L
-
-        val localFile = FileLoader.getInstance(activity.currentAccount).getPathToMessage(owner)
-        if (localFile != null && localFile.exists()) {
-            filePath = localFile.absolutePath
-            streamSize = localFile.length()
-            if (docSize <= 0) docSize = streamSize
-        }
+        val localFile = FileLoader.getInstance(activity.currentAccount).getPathToMessage(owner)?.takeIf { it.isFile }
+            ?: owner.attachPath?.takeIf { it.isNotEmpty() }?.let { File(it) }?.takeIf { it.isFile }
+        val filePath = localFile?.absolutePath
+        val streamSize = localFile?.length() ?: 0L
+        val docSize = (doc?.size ?: messageObject.size).takeIf { it > 0 } ?: streamSize
 
         if (docSize > 0) {
             middleItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFileSize), AndroidUtilities.formatFileSize(docSize), R.drawable.msg_sendfile))
         }
 
-        val mime = messageObject.mimeType?.lowercase(Locale.US) ?: doc?.mime_type?.lowercase(Locale.US) ?: ""
-
+        val mime = (messageObject.mimeType?.takeIf { it.isNotBlank() } ?: doc?.mime_type).orEmpty().lowercase(Locale.US)
         val photo = media?.webpage?.photo ?: media?.photo
         val action = owner.action
+        val audio = messageObject.isVoice || messageObject.isMusic
+        val video = messageObject.isVideo || messageObject.isRoundVideo || messageObject.isGif
+        val attachment = media?.document != null || media?.photo != null
+        val tags = if (localFile != null && (attachment || audio || video)) MediaInsights(localFile, mime, audio, video) else null
 
         when {
-            messageObject.isVoice || messageObject.isMusic -> {
-                extractAudioMiddleItems(middleItems, messageObject, owner, doc, filePath, streamSize, docSize, mime)
+            audio -> {
+                extractAudioMiddleItems(middleItems, messageObject, doc, filePath, streamSize, docSize, mime, tags)
             }
-            messageObject.isVideo || messageObject.isRoundVideo || messageObject.isGif -> {
-                extractVideoMiddleItems(middleItems, messageObject, owner, doc, filePath, mime)
+            video -> {
+                extractVideoMiddleItems(middleItems, messageObject, doc, filePath, mime, tags)
             }
-            messageObject.isSticker || (doc != null && hasStickerAttr(doc)) -> {
-                extractStickerMiddleItems(middleItems, messageObject, owner, doc, inputStickerSet, associatedEmoji, isAdaptiveTextColor, filePath, mime)
+            messageObject.isSticker || hasSticker -> {
+                extractStickerMiddleItems(middleItems, messageObject, doc, isCustomEmoji, associatedEmoji, isAdaptiveTextColor, filePath, mime)
             }
             messageObject.isPhoto || photo != null -> {
-                extractPhotoMiddleItems(middleItems, messageObject, photo, filePath, mime)
+                extractPhotoMiddleItems(middleItems, photo, filePath, mime)
             }
             media is TLRPC.TL_messageMediaPoll -> {
                 extractPollMiddleItems(middleItems, media)
@@ -519,46 +445,80 @@ object MessageDetailsHelper {
             action != null -> {
                 extractServiceMiddleItems(activity, middleItems, action)
             }
-            else -> {
-                if (mime.isNotEmpty()) {
-                    middleItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailMimeType), mime, R.drawable.msg_media))
-                }
-                if (!filePath.isNullOrEmpty()) {
-                    middleItems.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFilePath), LocaleController.getString(R.string.InuMsgDetailOpenFile), R.drawable.msg_map, realValue = filePath, itemId = 1, mimeType = mime))
-                }
+            else -> addMimeAndPath(middleItems, mime, filePath)
+        }
+
+        if (tags != null) {
+            for ((label, value) in tags.rows) {
+                middleItems.add(DetailItem(label, value.lineSequence().first(), R.drawable.msg_info, realValue = value))
             }
         }
-
-        val dcId = extractDatacenterId(owner)
-        if (dcId > 0) {
-            val dcLoc = getDcLocation(dcId)
-            dcItem = DetailItem("DC", dcLoc, R.drawable.msg_satellite)
+        val metaHint = when {
+            localFile == null && attachment && (audio || video || MediaInsights.supports(mime)) -> R.string.InuInsDownloadForMeta
+            tags != null && tags.rows.isEmpty() && media?.photo != null && media.document == null -> R.string.InuInsCompressedNoMeta
+            else -> 0
+        }
+        if (metaHint != 0) {
+            middleItems.add(DetailItem(LocaleController.getString(R.string.InuInsFileMeta), LocaleController.getString(metaHint), R.drawable.msg_info))
         }
 
-        return Tuple4(headerItems, datesItems, middleItems, dcItem)
+        val messageItems = MessageInsights.items(activity.currentAccount, messageObject, media)
+        val mediaDc = photo?.dc_id?.takeIf { it > 0 } ?: doc?.dc_id ?: 0
+        val dcItems = dataCenters(activity.currentAccount, messageObject.fromChatId, mediaDc)
+
+        return listOf(headerItems, datesItems, middleItems, messageItems, dcItems).filter { it.isNotEmpty() }
+    }
+
+    private fun addMimeAndPath(items: MutableList<DetailItem>, mime: String, filePath: String?) {
+        if (mime.isNotEmpty()) {
+            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailMimeType), mime, R.drawable.msg_media))
+        }
+        if (!filePath.isNullOrEmpty()) {
+            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFilePath), LocaleController.getString(R.string.InuMsgDetailOpenFile), R.drawable.msg_map, realValue = filePath, itemId = 1, mimeType = mime))
+        }
+    }
+
+    private fun addResolution(items: MutableList<DetailItem>, width: Int, height: Int) {
+        if (width > 0 && height > 0) {
+            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailResolution), "${width}x${height}", R.drawable.media_crop))
+        }
+    }
+
+    private fun addDuration(items: MutableList<DetailItem>, duration: Int) {
+        if (duration > 0) {
+            formatDuration(duration)?.let { items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailDuration), it, R.drawable.msg2_animations)) }
+        }
+    }
+
+    private fun addBitrate(items: MutableList<DetailItem>, bitrate: Long, titleRes: Int = R.string.InuMsgDetailBitrate, iconRes: Int = R.drawable.msg_noise_on) {
+        if (bitrate > 0) {
+            items.add(DetailItem(LocaleController.getString(titleRes), "${(bitrate / 1000.0).roundToInt()} Kbps", iconRes))
+        }
+    }
+
+    private fun addAudioChannels(items: MutableList<DetailItem>, channels: Int) {
+        if (channels <= 0) return
+        val chStr = when (channels) {
+            1 -> LocaleController.getString(R.string.InuMsgDetailMono)
+            2 -> LocaleController.getString(R.string.InuMsgDetailStereo)
+            else -> "$channels ch"
+        }
+        items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailChannels), chStr, R.drawable.msg_call_speaker))
     }
 
     private fun extractAudioMiddleItems(
         items: MutableList<DetailItem>,
         msgObj: MessageObject,
-        owner: TLRPC.Message,
         doc: TLRPC.Document?,
         filePath: String?,
         streamSize: Long,
         totalSize: Long,
-        mime: String
+        mime: String,
+        tags: MediaInsights?,
     ) {
-        val isVoice = msgObj.isVoice
-        val typeStr = if (isVoice) LocaleController.getString(R.string.InuMsgDetailVoiceNote) else LocaleController.getString(R.string.InuMsgDetailMusicTrack)
+        val typeStr = LocaleController.getString(if (msgObj.isVoice) R.string.InuMsgDetailVoiceNote else R.string.InuMsgDetailMusicTrack)
         items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailAudioType), typeStr, R.drawable.msg_tone_on))
-
-        if (mime.isNotEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailMimeType), mime, R.drawable.msg_media))
-        }
-
-        if (!filePath.isNullOrEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFilePath), LocaleController.getString(R.string.InuMsgDetailOpenFile), R.drawable.msg_map, realValue = filePath, itemId = 1, mimeType = mime))
-        }
+        addMimeAndPath(items, mime, filePath)
 
         var attrTitle: String? = null
         var attrPerformer: String? = null
@@ -575,69 +535,43 @@ object MessageDetailsHelper {
             }
         }
 
-        var sampleRate = 0
+        var sampleRate = tags?.sampleRate ?: 0
         var audioChannels = 0
-        var bitDepth = 0
-        var audioBitrate = 0L
+        var bitDepth = tags?.bitDepth ?: 0
+        var audioBitrate = tags?.audioBitrate ?: 0L
 
-        if (!filePath.isNullOrEmpty() && File(filePath).exists()) {
+        if (!filePath.isNullOrEmpty()) {
             try {
-                withRetriever { r ->
-                    r.setDataSource(filePath)
-                    if (attrPerformer.isNullOrEmpty()) {
-                        attrPerformer = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                            ?: r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
-                    }
-                    if (attrTitle.isNullOrEmpty()) {
-                        attrTitle = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                    }
-                    val brStr = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)
-                    if (brStr != null) {
-                        audioBitrate = Utilities.parseLong(brStr).coerceAtLeast(0L)
-                    }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)?.toIntOrNull()?.let { sampleRate = it }
-                        r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE)?.toIntOrNull()?.let { bitDepth = it }
+                withExtractor(filePath) { extractor ->
+                    for (i in 0 until extractor.trackCount) {
+                        val format = extractor.getTrackFormat(i)
+                        if (format.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/")) {
+                            if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                            if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) audioChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                            if (format.containsKey(MediaFormat.KEY_BIT_RATE)) audioBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
+                            if (format.containsKey("bits-per-sample")) bitDepth = format.getInteger("bits-per-sample")
+                            break
+                        }
                     }
                 }
             } catch (_: Exception) {}
-
-            try {
-                val extractor = MediaExtractor()
-                try { extractor.setDataSource(filePath) } catch (e: Exception) { extractor.release(); throw e }
-                for (i in 0 until extractor.trackCount) {
-                    val format = extractor.getTrackFormat(i)
-                    val trkMime = format.getString(MediaFormat.KEY_MIME).orEmpty()
-                    if (trkMime.startsWith("audio/")) {
-                        if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                        if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) audioChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                        if (format.containsKey(MediaFormat.KEY_BIT_RATE)) audioBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
-                        if (format.containsKey("bits-per-sample")) bitDepth = format.getInteger("bits-per-sample")
-                        break
-                    }
-                }
-                extractor.release()
-            } catch (_: Exception) {}
         }
 
-        if (!attrPerformer.isNullOrEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailArtists), attrPerformer!!, R.drawable.msg_contacts))
+        fun trackField(label: Int, fileLabel: Int, icon: Int, attribute: String?, tag: String?) {
+            val value = attribute?.trim()?.takeIf { it.isNotEmpty() } ?: tag ?: return
+            items.add(DetailItem(LocaleController.getString(label), value, icon))
+            if (tag != null && tag != value) items.add(DetailItem(LocaleController.getString(fileLabel), tag, icon))
         }
-        if (!attrTitle.isNullOrEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailTrackTitle), attrTitle!!, R.drawable.msg_contacts_name))
-        }
+        trackField(R.string.InuMsgDetailArtists, R.string.InuMsgDetailFileArtist, R.drawable.msg_contacts, attrPerformer, tags?.artist)
+        trackField(R.string.InuMsgDetailTrackTitle, R.string.InuMsgDetailFileTitle, R.drawable.msg_contacts_name, attrTitle, tags?.title)
 
         val duration = msgObj.duration.toInt()
-        if (duration > 0) {
-            formatDuration(duration)?.let { items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailDuration), it, R.drawable.msg2_animations)) }
-        }
+        addDuration(items, duration)
 
         if (audioBitrate <= 0L && totalSize > 0 && duration > 0) {
-            audioBitrate = (totalSize * 8 / duration)
+            audioBitrate = totalSize * 8 / duration
         }
-        if (audioBitrate > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailBitrate), "${(audioBitrate / 1000.0).roundToInt()} Kbps", R.drawable.msg_noise_on))
-        }
+        addBitrate(items, audioBitrate)
 
         if (sampleRate > 0) {
             val srStr = if (sampleRate % 1000 == 0) "${sampleRate / 1000} kHz" else String.format(Locale.US, "%.1f kHz", sampleRate / 1000.0)
@@ -648,23 +582,16 @@ object MessageDetailsHelper {
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailBitDepth), "$bitDepth bit", R.drawable.msg_customize))
         }
 
-        val isLossless = mime.contains("flac") || mime.contains("wav") || mime.contains("alac") || mime.contains("ape") || mime.contains("pcm") || mime.contains("aiff")
-        val compStr = if (isLossless) LocaleController.getString(R.string.InuMsgDetailLossless) else LocaleController.getString(R.string.InuMsgDetailLossy)
+        val isLossless = LOSSLESS_MIMES.any { mime.contains(it) }
+        val compStr = LocaleController.getString(if (isLossless) R.string.InuMsgDetailLossless else R.string.InuMsgDetailLossy)
         items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailCompression), compStr, R.drawable.msg_archive))
 
-        if (streamSize > 0 && totalSize > 0) {
+        if (streamSize > 0 && totalSize > 0 && streamSize != totalSize) {
             val percent = ((streamSize.toDouble() / totalSize.toDouble()) * 100.0).toInt().coerceIn(0, 100)
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailStreamSize), "${AndroidUtilities.formatFileSize(streamSize)} ($percent%)", R.drawable.msg_filehq))
         }
 
-        if (audioChannels > 0) {
-            val chStr = when (audioChannels) {
-                1 -> LocaleController.getString(R.string.InuMsgDetailMono)
-                2 -> LocaleController.getString(R.string.InuMsgDetailStereo)
-                else -> "$audioChannels ch"
-            }
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailChannels), chStr, R.drawable.msg_call_speaker))
-        }
+        addAudioChannels(items, audioChannels)
 
         if (waveformLen > 0) {
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailWaveformLength), waveformLen.toString(), R.drawable.filled_chatlist_poll))
@@ -674,25 +601,20 @@ object MessageDetailsHelper {
     private fun extractVideoMiddleItems(
         items: MutableList<DetailItem>,
         msgObj: MessageObject,
-        owner: TLRPC.Message,
         doc: TLRPC.Document?,
         filePath: String?,
-        mime: String
+        mime: String,
+        tags: MediaInsights?,
     ) {
-        val vtype = when {
-            msgObj.isRoundVideo -> LocaleController.getString(R.string.InuMsgDetailVideoRound)
-            msgObj.isGif -> LocaleController.getString(R.string.InuMsgDetailVideoGif)
-            else -> LocaleController.getString(R.string.InuMsgDetailVideoStandard)
-        }
+        val vtype = LocaleController.getString(
+            when {
+                msgObj.isRoundVideo -> R.string.InuMsgDetailVideoRound
+                msgObj.isGif -> R.string.InuMsgDetailVideoGif
+                else -> R.string.InuMsgDetailVideoStandard
+            }
+        )
         items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailVideoType), vtype, R.drawable.msg_video))
-
-        if (mime.isNotEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailMimeType), mime, R.drawable.msg_media))
-        }
-
-        if (!filePath.isNullOrEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFilePath), LocaleController.getString(R.string.InuMsgDetailOpenFile), R.drawable.msg_map, realValue = filePath, itemId = 1, mimeType = mime))
-        }
+        addMimeAndPath(items, mime, filePath)
 
         var width = 0
         var height = 0
@@ -716,81 +638,61 @@ object MessageDetailsHelper {
         var audioBitrate = 0L
         var audioChannels = 0
 
-        if (!filePath.isNullOrEmpty() && File(filePath).exists()) {
+        if (!filePath.isNullOrEmpty()) {
             try {
-                val extractor = MediaExtractor()
-                try { extractor.setDataSource(filePath) } catch (e: Exception) { extractor.release(); throw e }
-                var isVideo = false
-                for (i in 0 until extractor.trackCount) {
-                    val format = extractor.getTrackFormat(i)
-                    val trkMime = format.getString(MediaFormat.KEY_MIME).orEmpty()
-                    if (trkMime.startsWith("video/")) {
-                        isVideo = true
-                        if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                            frameRate = try { format.getFloat(MediaFormat.KEY_FRAME_RATE) } catch (_: Exception) { format.getInteger(MediaFormat.KEY_FRAME_RATE).toFloat() }
+                withExtractor(filePath) { extractor ->
+                    for (i in 0 until extractor.trackCount) {
+                        val format = extractor.getTrackFormat(i)
+                        val trkMime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+                        if (trkMime.startsWith("video/")) {
+                            if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+                                frameRate = try { format.getFloat(MediaFormat.KEY_FRAME_RATE) } catch (_: Exception) { format.getInteger(MediaFormat.KEY_FRAME_RATE).toFloat() }
+                            }
+                            if (format.containsKey(MediaFormat.KEY_BIT_RATE)) videoBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
+                            if (videoCodec.isNullOrEmpty()) videoCodec = trkMime.removePrefix("video/")
+                        } else if (trkMime.startsWith("audio/")) {
+                            if (format.containsKey(MediaFormat.KEY_BIT_RATE)) audioBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
+                            if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) audioChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                         }
-                        if (format.containsKey(MediaFormat.KEY_BIT_RATE)) videoBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
-                        if (videoCodec.isNullOrEmpty()) videoCodec = trkMime.removePrefix("video/")
-                    } else if (trkMime.startsWith("audio/")) {
-                        if (format.containsKey(MediaFormat.KEY_BIT_RATE)) audioBitrate = format.getInteger(MediaFormat.KEY_BIT_RATE).toLong()
-                        if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) audioChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                    }
-                }
-                extractor.release()
-
-                if (isVideo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    withRetriever { r ->
-                        r.setDataSource(filePath)
-                        val fc = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toLongOrNull() ?: 0L
-                        val dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                        if (fc > 0 && dur > 0) frameRate = (fc / (dur / 1000.0)).toFloat()
                     }
                 }
             } catch (_: Exception) {}
         }
 
-        if (width > 0 && height > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailResolution), "${width}x${height}", R.drawable.media_crop))
-        }
+        addResolution(items, width, height)
 
         val duration = msgObj.duration.toInt()
-        if (duration > 0) {
-            formatDuration(duration)?.let { items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailDuration), it, R.drawable.msg2_animations)) }
-        }
+        addDuration(items, duration)
 
         val totalSize = if (doc != null) doc.size else msgObj.size
         if (videoBitrate <= 0L && totalSize > 0 && duration > 0) {
-            val totalBr = (totalSize * 8 / duration)
+            val totalBr = totalSize * 8 / duration
             videoBitrate = if (audioBitrate in 1 until totalBr) totalBr - audioBitrate else totalBr
         }
 
-        if (videoBitrate > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailBitrate), "${(videoBitrate / 1000.0).roundToInt()} Kbps", R.drawable.msg_noise_on))
+        addBitrate(items, videoBitrate)
+        addBitrate(items, audioBitrate, R.string.InuMsgDetailAudioBitrate, R.drawable.msg_tone_on)
+        fun fps(value: Float) = value.takeIf { it.isFinite() && it > 0 }?.roundToInt()
+        val playback = fps(tags?.frameRate ?: 0f) ?: fps(frameRate)
+        val capture = fps(tags?.captureRate ?: 0f)
+        if (playback != null) {
+            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFps), "$playback FPS", R.drawable.msg_stats))
         }
-        if (audioBitrate > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailAudioBitrate), "${(audioBitrate / 1000.0).roundToInt()} Kbps", R.drawable.msg_tone_on))
-        }
-        if (frameRate > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFps), String.format(Locale.US, "%.0f FPS", frameRate), R.drawable.msg_stats))
+        if (capture != null && capture != playback) {
+            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailCaptureFps), "$capture FPS", R.drawable.msg_stats))
         }
         if (!videoCodec.isNullOrEmpty()) {
+            val codec = videoCodec!!
             val displayCodec = when {
-                videoCodec!!.contains("avc", true) || videoCodec!!.contains("h264", true) -> "H.264 (AVC)"
-                videoCodec!!.contains("hevc", true) || videoCodec!!.contains("h265", true) -> "H.265 (HEVC)"
-                videoCodec!!.contains("vp9", true) -> "VP9"
-                videoCodec!!.contains("av01", true) || videoCodec!!.contains("av1", true) -> "AV1"
-                else -> videoCodec!!
+                codec.contains("avc", true) || codec.contains("h264", true) -> "H.264 (AVC)"
+                codec.contains("hevc", true) || codec.contains("h265", true) -> "H.265 (HEVC)"
+                codec.contains("vp9", true) -> "VP9"
+                codec.contains("av01", true) || codec.contains("av1", true) -> "AV1"
+                else -> codec
             }
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailVideoCodec), displayCodec, R.drawable.msg_video))
         }
-        if (audioChannels > 0) {
-            val chStr = when (audioChannels) {
-                1 -> LocaleController.getString(R.string.InuMsgDetailMono)
-                2 -> LocaleController.getString(R.string.InuMsgDetailStereo)
-                else -> "$audioChannels ch"
-            }
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailChannels), chStr, R.drawable.msg_call_speaker))
-        }
+        addAudioChannels(items, audioChannels)
         if (supportsStreaming) {
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailSupportsStreaming), LocaleController.getString(R.string.InuYes), R.drawable.msg_media))
         }
@@ -799,26 +701,22 @@ object MessageDetailsHelper {
     private fun extractStickerMiddleItems(
         items: MutableList<DetailItem>,
         msgObj: MessageObject,
-        owner: TLRPC.Message,
         doc: TLRPC.Document?,
-        inputStickerSet: TLRPC.InputStickerSet?,
+        isCustomEmoji: Boolean,
         associatedEmoji: String?,
         isAdaptiveTextColor: Boolean,
         filePath: String?,
         mime: String
     ) {
-        val isCustom = doc?.attributes?.any { it is TLRPC.TL_documentAttributeCustomEmoji } == true
-        val stkType = when {
-            isCustom -> LocaleController.getString(R.string.InuMsgDetailCustomEmoji)
-            mime.contains("webm") || msgObj.isVideoSticker -> LocaleController.getString(R.string.InuMsgDetailStickerVideo)
-            mime.contains("tgsticker") || mime.contains("tgs") || msgObj.isAnimatedSticker -> LocaleController.getString(R.string.InuMsgDetailStickerAnimated)
-            else -> LocaleController.getString(R.string.InuMsgDetailStickerStatic)
-        }
+        val stkType = LocaleController.getString(
+            when {
+                isCustomEmoji -> R.string.InuMsgDetailCustomEmoji
+                mime.contains("webm") || msgObj.isVideoSticker -> R.string.InuMsgDetailStickerVideo
+                mime.contains("tgsticker") || mime.contains("tgs") || msgObj.isAnimatedSticker -> R.string.InuMsgDetailStickerAnimated
+                else -> R.string.InuMsgDetailStickerStatic
+            }
+        )
         items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailStickerType), stkType, R.drawable.msg_sticker))
-
-        if (mime.isNotEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailMimeType), mime, R.drawable.msg_media))
-        }
 
         var fileName: String? = null
         var width = 0
@@ -840,9 +738,7 @@ object MessageDetailsHelper {
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFileName), fileName, R.drawable.msg_log))
         }
 
-        if (!filePath.isNullOrEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFilePath), LocaleController.getString(R.string.InuMsgDetailOpenFile), R.drawable.msg_map, realValue = filePath, itemId = 1, mimeType = mime))
-        }
+        addMimeAndPath(items, mime, filePath)
 
         if (!associatedEmoji.isNullOrEmpty()) {
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailAssociatedEmoji), associatedEmoji, R.drawable.msg_emoji_smiles))
@@ -852,19 +748,14 @@ object MessageDetailsHelper {
             items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailAdaptiveTextColor), LocaleController.getString(R.string.InuYes), R.drawable.msg_palette))
         }
 
-        if (width > 0 && height > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailResolution), "${width}x${height}", R.drawable.media_crop))
-        }
+        addResolution(items, width, height)
 
         val duration = msgObj.duration.toInt()
-        if (duration > 0) {
-            formatDuration(duration)?.let { items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailDuration), it, R.drawable.msg2_animations)) }
-        }
+        addDuration(items, duration)
 
         val totalSize = if (doc != null) doc.size else msgObj.size
         if (totalSize > 0 && duration > 0) {
-            val br = (totalSize * 8 / duration)
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailBitrate), "${(br / 1000.0).roundToInt()} Kbps", R.drawable.msg_noise_on))
+            addBitrate(items, totalSize * 8 / duration)
         }
 
         if (!videoCodec.isNullOrEmpty()) {
@@ -874,29 +765,13 @@ object MessageDetailsHelper {
 
     private fun extractPhotoMiddleItems(
         items: MutableList<DetailItem>,
-        msgObj: MessageObject,
         photo: TLRPC.Photo?,
         filePath: String?,
         mime: String
     ) {
-        if (mime.isNotEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailMimeType), mime, R.drawable.msg_media))
-        }
-
-        if (!filePath.isNullOrEmpty()) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailFilePath), LocaleController.getString(R.string.InuMsgDetailOpenFile), R.drawable.msg_map, realValue = filePath, itemId = 1, mimeType = mime))
-        }
-
-        var width = 0
-        var height = 0
-        if (photo != null) {
-            val sz = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, Int.MAX_VALUE)
-            if (sz != null) { width = sz.w; height = sz.h }
-        }
-
-        if (width > 0 && height > 0) {
-            items.add(DetailItem(LocaleController.getString(R.string.InuMsgDetailResolution), "${width}x${height}", R.drawable.media_crop))
-        }
+        addMimeAndPath(items, mime, filePath)
+        val sz = photo?.let { FileLoader.getClosestPhotoSizeWithSize(it.sizes, Int.MAX_VALUE) }
+        if (sz != null) addResolution(items, sz.w, sz.h)
     }
 
     private fun extractPollMiddleItems(items: MutableList<DetailItem>, media: TLRPC.TL_messageMediaPoll) {
@@ -950,7 +825,6 @@ object MessageDetailsHelper {
             val mc = MessagesController.getInstance(activity.currentAccount)
             val userStr = when (users) {
                 is List<*> -> users.filterNotNull().joinToString(", ") { formatUserRef(mc, it) }
-                is ArrayList<*> -> users.filterNotNull().joinToString(", ") { formatUserRef(mc, it) }
                 else -> formatUserRef(mc, users)
             }
             if (userStr.isNotEmpty()) {
@@ -969,16 +843,19 @@ object MessageDetailsHelper {
         return ContactsController.formatName(user.first_name, user.last_name) + (user.username?.let { " (@$it)" } ?: "")
     }
 
-    private fun hasStickerAttr(doc: TLRPC.Document): Boolean =
-        doc.attributes.any { it is TLRPC.TL_documentAttributeSticker || it is TLRPC.TL_documentAttributeCustomEmoji }
+    private val LOSSLESS_MIMES = arrayOf("flac", "wav", "alac", "ape", "pcm", "aiff")
 
-    private fun extractDatacenterId(owner: TLRPC.Message): Int {
-        val media = MessageObject.getMedia(owner) ?: return 0
-        val photo = media.webpage?.photo ?: media.photo
-        if (photo != null && photo.dc_id > 0) return photo.dc_id
-        val doc = media.webpage?.document ?: media.document
-        if (doc != null && doc.dc_id > 0) return doc.dc_id
-        return 0
+    private fun dataCenters(account: Int, senderId: Long, mediaDc: Int): List<DetailItem> {
+        val avatarDc = if (senderId > 0) MessagesController.getInstance(account).getUser(senderId)?.photo?.dc_id ?: 0 else 0
+        return buildList {
+            if (mediaDc > 0) {
+                val title = if (mediaDc == avatarDc) "DC" else LocaleController.getString(R.string.InuMsgDetailMediaDc)
+                add(DetailItem(title, getDcLocation(mediaDc), R.drawable.msg_satellite))
+            }
+            if (avatarDc > 0 && avatarDc != mediaDc) {
+                add(DetailItem(LocaleController.getString(R.string.InuMsgDetailAvatarDc), getDcLocation(avatarDc), R.drawable.msg_satellite))
+            }
+        }
     }
 
     private fun getDcLocation(dcId: Int): String {
@@ -1031,16 +908,14 @@ object MessageDetailsHelper {
     } catch (_: Exception) {
         null
     }
-
-    data class Tuple4<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 }
 
-// entiny: MediaMetadataRetriever is AutoCloseable only since API 29, so use{} breaks on API 26-28
-private inline fun <T> withRetriever(block: (MediaMetadataRetriever) -> T): T {
-    val retriever = MediaMetadataRetriever()
+private inline fun <T> withExtractor(filePath: String, block: (MediaExtractor) -> T): T {
+    val extractor = MediaExtractor()
     try {
-        return block(retriever)
+        extractor.setDataSource(filePath)
+        return block(extractor)
     } finally {
-        retriever.release()
+        extractor.release()
     }
 }

@@ -15,15 +15,23 @@ import desu.inugram.ui.settings.CacheManagementSettingsActivity
 import desu.inugram.ui.settings.CameraSoundSettingsActivity
 import desu.inugram.ui.settings.Schemas
 import desu.inugram.ui.settings.ChatHeaderSettingsActivity
+import desu.inugram.ui.settings.ChatMenuOrderActivity
+import desu.inugram.ui.settings.DebugSettingsActivity
+import desu.inugram.ui.settings.DialogsMenuOrderActivity
+import desu.inugram.ui.settings.FeedExcludedChannelsSettingsActivity
 import desu.inugram.ui.settings.GhostModeSettingsActivity
 import desu.inugram.ui.settings.InuSettingsActivity
-import desu.inugram.ui.settings.IosProfileSettingsActivity
-import desu.inugram.ui.settings.IosStyleSettingsActivity
 import desu.inugram.ui.settings.Material3SettingsActivity
 import desu.inugram.ui.settings.MessageDesignSettingsActivity
+import desu.inugram.ui.settings.MessageMenuOrderActivity
 import desu.inugram.ui.settings.DrawerMenuOrderActivity
 import desu.inugram.ui.settings.PillStackSettingsActivity
 import desu.inugram.ui.settings.ParanoiaActivity
+// #if PLUGINS
+import desu.inugram.ui.settings.PluginsActivity
+// #endif
+import desu.inugram.ui.settings.ProfileInfoMenuOrderActivity
+import desu.inugram.ui.settings.ProfileSettingsMenuOrderActivity
 import desu.inugram.ui.settings.RegexFilterSettingsActivity
 import desu.inugram.ui.settings.SettingsPageActivity
 import desu.inugram.ui.settings.TranslatorSettingsActivity
@@ -36,6 +44,7 @@ import desu.inugram.ui.settings.MassDeleteActivity
 import desu.inugram.ui.settings.PrayerSettingsActivity
 import desu.inugram.ui.settings.QuickRepliesActivity
 import desu.inugram.ui.settings.WeatherLocationActivity
+import desu.inugram.ui.settings.WwgtrSchemas
 import desu.inugram.ui.settings.fonts.FontStackActivity
 import desu.inugram.ui.settings.fonts.FontsSettingsActivity
 import org.telegram.messenger.LocaleController
@@ -65,74 +74,93 @@ object SearchRegistry {
         val entries: List<Entry> = emptyList(),
         val aliases: List<String> = emptyList(),
         val autoCollect: Boolean = true,
+        val parentTitleRes: Int = 0,
     )
 
     private val pages: List<Page> by lazy {
-        listOf(
-            AdditionalSettingsActivity.PAGE,
-            desu.inugram.ui.spoof.DeviceSpoofSettingsActivity.PAGE,
-            CacheManagementSettingsActivity.PAGE,
-            InuSettingsActivity.PAGE,
-            Schemas.APPEARANCE.page,
-            ChatHeaderSettingsActivity.PAGE,
-            IosStyleSettingsActivity.PAGE,
-            IosProfileSettingsActivity.PAGE,
-            Material3SettingsActivity.PAGE,
-            MessageDesignSettingsActivity.PAGE,
-            DrawerMenuOrderActivity.PAGE,
-            FontsSettingsActivity.PAGE,
-            FontStackActivity.PAGE,
-            Schemas.DIALOGS.page,
-            Schemas.BOTTOM_TABS.page,
-            Schemas.CHATS.page,
-            Schemas.CHATS_INPUT.page,
-            Schemas.CHATS_NAV.page,
-            Schemas.CHATS_LOOK.page,
-            Schemas.CHATS_LINKS.page,
-            Schemas.CHATS_SAFETY.page,
-            Schemas.MEDIA.page,
-            Schemas.PRIVACY.page,
-            Schemas.CHAT_HELPERS.page,
-            Schemas.PRIVACY_LOCKS.page,
-            desu.inugram.ui.settings.ToolsSchema.TOOLS.page,
-            desu.inugram.ui.settings.ToolsSchema.LOCKS.page,
-            desu.inugram.ui.settings.ToolsSchema.PRIVACY_PLUS.page,
-            desu.inugram.ui.settings.ToolsSchema.PRODUCTIVITY.page,
-            desu.inugram.ui.settings.ToolsSchema.ISLAMIC.page,
-            desu.inugram.ui.settings.ToolsSchema.ADMIN.page,
-            desu.inugram.ui.settings.ToolsSchema.INTERFACE.page,
-            desu.inugram.ui.settings.ToolsSchema.NOTIFY.page,
-            Schemas.RESTRICTED.page,
-            Schemas.NETWORK.page,
-            Schemas.PROXY.page,
-            Schemas.PROFILE.page,
-            Schemas.HOME.page,
-            Schemas.SYSTEM.page,
-            CameraSoundSettingsActivity.PAGE,
-            AiSettingsActivity.PAGE,
-            AiVoiceSettingsActivity.PAGE,
-            AiEditorSettingsActivity.PAGE,
-            AiSummarySettingsActivity.PAGE,
-            Schemas.SLOP.page,
-            Schemas.ANNOYANCES.page,
-            GhostModeSettingsActivity.PAGE,
-            PillStackSettingsActivity.PAGE,
-            BookmarksManagerActivity.PAGE,
-            WeatherLocationActivity.PAGE,
-            PrayerSettingsActivity.PAGE,
-            LockedChatsActivity.PAGE,
-            HiddenChatsActivity.PAGE,
-            AutoReactionChatsActivity.PAGE,
-            AutoReactMembersActivity.PAGE,
-            PerChatThemeActivity.PAGE,
-            MassDeleteActivity.PAGE,
-            QuickRepliesActivity.PAGE,
-            AntiDeletionSettingsActivity.PAGE,
-            RegexFilterSettingsActivity.PAGE,
-            TranslatorSettingsActivity.PAGE,
-            ParanoiaActivity.PAGE,
-            BackupSettingsActivity.PAGE,
-        )
+        buildList {
+            add(AdditionalSettingsActivity.PAGE)
+            add(desu.inugram.ui.spoof.DeviceSpoofSettingsActivity.PAGE)
+            add(CacheManagementSettingsActivity.PAGE)
+            add(DebugSettingsActivity.PAGE)
+            add(InuSettingsActivity.PAGE)
+            add(Schemas.INTERFACE.page)
+            add(ChatHeaderSettingsActivity.PAGE)
+            add(Schemas.DIALOGS.page)
+            add(DialogsMenuOrderActivity.PAGE)
+            add(Schemas.FOLDERS.page)
+            add(FeedExcludedChannelsSettingsActivity.PAGE)
+            add(Schemas.BOTTOM_TABS.page)
+            add(Schemas.SIDE_MENU.page)
+            add(Schemas.PROFILE.page)
+            add(Schemas.STYLE.page)
+            add(Schemas.CLEANUP.page)
+            add(ChatMenuOrderActivity.PAGE)
+            add(MessageMenuOrderActivity.PAGE)
+            add(ProfileInfoMenuOrderActivity.PAGE)
+            add(ProfileSettingsMenuOrderActivity.PAGE)
+            add(Material3SettingsActivity.PAGE)
+            add(DrawerMenuOrderActivity.PAGE)
+            add(FontsSettingsActivity.PAGE)
+            add(FontStackActivity.PAGE)
+            add(Schemas.CHATS.page)
+            add(MessageDesignSettingsActivity.PAGE)
+            add(Schemas.CHAT_INPUT.page)
+            add(Schemas.CHAT_GESTURES.page)
+            add(Schemas.CHAT_FORWARDING.page)
+            add(Schemas.FORWARD_PRO.page)
+            add(Schemas.CHAT_REACTIONS_STICKERS.page)
+            add(Schemas.CHAT_LINKS_SEARCH.page)
+            add(Schemas.CHAT_FILTERS.page)
+            add(Schemas.MEDIA.page)
+            add(Schemas.MEDIA_PHOTOS_VIDEO.page)
+            add(CameraSoundSettingsActivity.PAGE)
+            add(Schemas.MEDIA_VOICE_MUSIC.page)
+            add(Schemas.MEDIA_CALLS.page)
+            add(Schemas.PRIVACY.page)
+            add(GhostModeSettingsActivity.PAGE)
+            add(AntiDeletionSettingsActivity.PAGE)
+            add(Schemas.PRIVACY_SECURITY.page)
+            add(Schemas.PRIVACY_ANONYMITY.page)
+            add(Schemas.RESTRICTED.page)
+            add(Schemas.AI_TRANSLATOR.page)
+            add(TranslatorSettingsActivity.PAGE)
+            add(AiSettingsActivity.PAGE)
+            add(AiVoiceSettingsActivity.PAGE)
+            add(AiEditorSettingsActivity.PAGE)
+            add(AiSummarySettingsActivity.PAGE)
+            add(Schemas.NOTIFICATIONS.page)
+            add(Schemas.DOWNLOADS.page)
+            add(Schemas.SYSTEM.page)
+            add(BackupSettingsActivity.PAGE)
+            add(Schemas.PERFORMANCE.page)
+            // #if PLUGINS
+            add(PluginsActivity.PAGE)
+            // #endif
+            add(PillStackSettingsActivity.PAGE)
+            add(BookmarksManagerActivity.PAGE)
+            add(WeatherLocationActivity.PAGE)
+            add(RegexFilterSettingsActivity.PAGE)
+            add(ParanoiaActivity.PAGE)
+            add(PrayerSettingsActivity.PAGE)
+            add(LockedChatsActivity.PAGE)
+            add(HiddenChatsActivity.PAGE)
+            add(AutoReactionChatsActivity.PAGE)
+            add(AutoReactMembersActivity.PAGE)
+            add(PerChatThemeActivity.PAGE)
+            add(MassDeleteActivity.PAGE)
+            add(QuickRepliesActivity.PAGE)
+            add(WwgtrSchemas.CHAT_HELPERS.page)
+            add(WwgtrSchemas.CONNECTION.page)
+            add(desu.inugram.ui.settings.ToolsSchema.TOOLS.page)
+            add(desu.inugram.ui.settings.ToolsSchema.LOCKS.page)
+            add(desu.inugram.ui.settings.ToolsSchema.PRIVACY_PLUS.page)
+            add(desu.inugram.ui.settings.ToolsSchema.PRODUCTIVITY.page)
+            add(desu.inugram.ui.settings.ToolsSchema.ISLAMIC.page)
+            add(desu.inugram.ui.settings.ToolsSchema.ADMIN.page)
+            add(desu.inugram.ui.settings.ToolsSchema.INTERFACE.page)
+            add(desu.inugram.ui.settings.ToolsSchema.NOTIFY.page)
+        }
     }
 
     private data class Target(val page: Page, val entry: Entry?)
@@ -193,14 +221,17 @@ object SearchRegistry {
     ): Array<ProfileActivity.SearchAdapter.SearchResult> {
         if (ParanoiaHelper.shouldHideSettings()) return stock
         val extra = ArrayList<ProfileActivity.SearchAdapter.SearchResult>()
+        val rootTitle = LocaleController.getString(R.string.InuSettings)
         for (page in pages) {
             val pageTitle = LocaleController.getString(page.titleRes)
-            val parent = "${LocaleController.getString(R.string.InuSettings)} → $pageTitle"
+            val sectionTitle = if (page.parentTitleRes != 0) LocaleController.getString(page.parentTitleRes) else null
+            val pageParent = if (sectionTitle != null) "$rootTitle → $sectionTitle" else rootTitle
+            val parent = if (sectionTitle != null) "$rootTitle → $sectionTitle → $pageTitle" else "$rootTitle → $pageTitle"
             extra.add(
                 ProfileActivity.SearchAdapter.SearchResult(
                     guidFor(page.slug),
                     pageTitle,
-                    LocaleController.getString(R.string.InuSettings),
+                    pageParent,
                     page.iconRes,
                 ) { f.presentFragment(page.factory()) }.withLink(linkFor(page.slug))
             )

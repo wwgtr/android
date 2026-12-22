@@ -7,7 +7,7 @@ description: Create, update, name, and export entinyGram patches with plain git.
 
 The `inugram` branch in `worktree/` is the patch stack: one commit per patch, linear over the pinned stock commit. Local setup links resources and updates submodules in the same checkout. Keep the resource deletion patch first so the seven build overrides can be ignored symlinks. `cargo entiny setup` imports the stack from patches.toml or reuses the existing one. `setup --force` rebuilds it and keeps the previous tip in `refs/entiny/backup`. Git mutations require approval per action under AGENTS.md.
 
-`cargo entiny setup --pluginless` (or `--variant=pluginless`) prepares the derived `worktree-pluginless/` checkout from the same manifest. register, rebase and export use the canonical stack. CI keeps `setup --ci` and `setup --ci --pluginless`.
+Host builds use the single plugin-capable source: local staging in `out/b/` or `setup --ci` in a disposable runner. No second worktree is needed. See the [workspace and build guide](../../README.md#where-work-belongs).
 
 `patches.toml` lists patches in application order and stores their authors, dates and commit messages. `patches/` contains the diffs. Regenerate both with `cargo entiny export`. The exporter writes them with `git diff-tree`.
 
@@ -35,9 +35,13 @@ Run git commands from `worktree/` or with `git -C worktree`.
 1. Check `git status --short` and `git diff`. Never `git add -A`, `git add .` or `git clean`.
 2. Stage your paths only (`git add <path>...`, `git add -p` for shared files) and commit with `git commit -m "<sentence>"`.
 3. From the project root run `cargo entiny patch <area>/<name>.patch`. By default this names `HEAD`.
-4. For a fix to an existing patch, stage the paths, run `git commit --fixup=<sha>`, then `git rebase --autosquash --autostash <base>`. The base is the content of `upstream-commit`. To rename a patch or take it over, run `cargo entiny patch <area>/<name>.patch <sha>`.
+4. For a fix to an existing patch, stage the paths, run `git commit --fixup=<sha>`, then `git rebase --autosquash --autostash <base>`. The base is `upstream` in `patches.toml`. To rename a patch or take it over, run `cargo entiny patch <area>/<name>.patch <sha>`.
 5. To remove a patch, use `git rebase --autostash --onto <sha>^ <sha> inugram`. Resolve conflicts in dependent patches with the rebase skill. Remove associated settings and helpers when retiring a feature.
 6. Run `cargo entiny export`, `cargo entiny lint-patches`, and `cargo entiny export --check`.
+
+## a contributor's patch
+
+A pull request ships `patches/<area>/<name>.patch` and a `patches.toml` entry, but the stack in `worktree/` does not have it yet. Apply it with `git -C worktree apply`, stage only its files, commit with the contributor's `--author`, the entry's `--date` and message, then `cargo entiny patch` and `export`. See the `triage` skill.
 
 ## F2 path moves
 

@@ -12,6 +12,7 @@ import desu.inugram.core.plugins.PluginManifest
 import desu.inugram.core.plugins.SourceObfuscation
 import desu.inugram.helpers.InuUtils
 import desu.inugram.helpers.LocaleHelper
+import desu.inugram.helpers.update.PluginScanner
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.LocaleController
@@ -82,6 +83,9 @@ class PluginInstallSheet(
     private val buttons: SheetButtonsView
     private var seenEnd = false
     private var scanResult: PluginGuard.Result? = null
+    private val unscanned = scanCandidate?.takeIf { PluginScanner.disabled }
+    private var uncheckedBackup: PluginGuard.Candidate? = null
+    private val refreshScan: () -> Unit
     private var scanFinished = false
     private var scanClosed = false
     private var scanCard: android.view.View? = null
@@ -118,21 +122,25 @@ class PluginInstallSheet(
             textColor = Theme.getColor(Theme.key_featuredStickers_buttonText),
             bold = true,
         ) {
-            val result = scanResult ?: return@createSheetButton
+            val result = scanResult
+            val unchecked = uncheckedBackup ?: unscanned?.takeIf { PluginScanner.disabled }
             if (!canInstall()) return@createSheetButton
             if (!seenEnd) {
                 scrollAhead()
                 return@createSheetButton
             }
             val finish = {
-                completeInstall(result.approve(true), onInstall)
+                if (result != null) completeInstall(result.approve(true), onInstall)
+                else if (unchecked != null && (uncheckedBackup != null || PluginScanner.disabled)) {
+                    completeInstall(PluginGuard.confirmUnscannedInstall(unchecked), onInstall)
+                }
             }
-            if (result.decision() == Decision.NO_FINDINGS) {
+            if (result?.decision() == Decision.NO_FINDINGS) {
                 finish()
             } else {
                 AlertDialog.Builder(context)
                     .setTitle(LocaleController.getString(R.string.InuPluginScanConfirm))
-                    .setMessage(LocaleController.getString(R.string.InuPluginScanConfirmInfo))
+                    .setMessage(LocaleController.getString(if (unchecked != null) R.string.InuScannerWarning else R.string.InuPluginScanConfirmInfo))
                     .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
                     .setPositiveButton(LocaleController.getString(if (previous != null) R.string.InuPluginUpdate else R.string.InuPluginInstall)) { _, _ -> finish() }
                     .create().show()
@@ -159,20 +167,28 @@ class PluginInstallSheet(
         )
         recyclerListView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> checkScrolledToEnd() }
 
-        fun refreshScan() {
+        refreshScan = {
             install.isEnabled = canInstall()
             install.alpha = if (install.isEnabled) 1f else 0.45f
             scanCard = null
             adapter.update(false)
         }
-        scanFinished = scanCandidate == null
+        scanFinished = scanCandidate == null || unscanned != null
         refreshScan()
-        if (scanCandidate != null) {
-            PluginGuard.scan(context, scanCandidate) { result ->
-                if (!scanClosed) {
-                    scanResult = result
+        if (scanCandidate != null && !scanFinished) {
+            PluginScanner.ensure { ready ->
+                if (scanClosed) return@ensure
+                if (!ready) {
                     scanFinished = true
                     refreshScan()
+                } else {
+                    PluginGuard.scan(context, scanCandidate) { result ->
+                        if (!scanClosed) {
+                            scanResult = result
+                            scanFinished = true
+                            refreshScan()
+                        }
+                    }
                 }
             }
         }
@@ -183,11 +199,23 @@ class PluginInstallSheet(
         super.dismiss()
     }
 
+    internal fun prepareRestore(review: desu.inugram.helpers.plugins.PluginBackup.Review) {
+        enableNow = review.enabled
+        scanResult = review.result
+        if (review.result == null) uncheckedBackup = review.candidate
+        refreshScan()
+    }
+
     private fun canInstall(): Boolean =
-        scanResult?.let { it.reportJson() != null && it.decision() != Decision.BLOCK } == true
+        uncheckedBackup != null || (unscanned != null && PluginScanner.disabled) ||
+            scanResult?.let { it.reportJson() != null && it.decision() != Decision.BLOCK } == true
 
     private fun scanLabel(): String = LocaleController.getString(when {
+        uncheckedBackup != null -> R.string.InuBackupUnchecked
+        unscanned != null -> R.string.InuScannerOff
+        !scanFinished && !PluginScanner.installed -> R.string.InuScannerDownloading
         !scanFinished -> R.string.InuPluginScanPending
+        scanResult == null -> R.string.InuScannerError
         scanResult?.reportJson() == null -> R.string.InuPluginScanFailed
         scanResult?.decision() == Decision.BLOCK -> R.string.InuPluginScanBlocked
         scanResult?.decision() == Decision.NO_FINDINGS -> R.string.InuPluginScanClear
@@ -201,6 +229,12 @@ class PluginInstallSheet(
 
     private fun showScanDetails() {
         if (!scanFinished) return
+        if (unscanned != null || scanResult == null) {
+            AlertDialog.Builder(context).setTitle(scanLabel())
+                .setMessage(LocaleController.getString(if (unscanned != null || uncheckedBackup != null) R.string.InuScannerWarning else R.string.InuScannerError))
+                .setPositiveButton(LocaleController.getString(R.string.OK), null).show()
+            return
+        }
         PluginScanSheet.show(context, resourcesProvider, scanResult, content?.source.orEmpty())
     }
 

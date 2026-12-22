@@ -95,7 +95,7 @@ class AiEditorSettingsActivity : AiTaskSettingsActivity(
                     LocaleController.getString(R.string.InuAiReasoningHigh),
                 )
                 val efforts = arrayOf("", "low", "medium", "high")
-                val selected = if (!InuConfig.AI_REASONING_ENABLED.value) 0 else efforts.indexOf(InuConfig.AI_REASONING_EFFORT.value).coerceAtLeast(2)
+                val selected = if (!InuConfig.AI_REASONING_ENABLED.value) 0 else efforts.indexOf(InuConfig.AI_REASONING_EFFORT.value).takeIf { it > 0 } ?: 2
                 showDialog(
                     RadioDialogBuilder(ctx, resourceProvider)
                         .setTitle(LocaleController.getString(R.string.InuAiReasoning))
@@ -130,6 +130,7 @@ class AiEditorSettingsActivity : AiTaskSettingsActivity(
             titleRes = R.string.InuAiEditorTitle,
             iconRes = R.drawable.entiny_ai_editor,
             factory = ::AiEditorSettingsActivity,
+            parentTitleRes = R.string.InuAiAndTranslator,
             entries = listOf(
                 SearchRegistry.Entry("ai-editor-button", R.string.InuAiEditorTitle, TOGGLE_ENABLED),
                 SearchRegistry.Entry("ai-editor-provider", R.string.InuAiFeatureProvider, BUTTON_PROVIDER),

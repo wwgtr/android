@@ -54,6 +54,10 @@ public object LocalPremiumHelper {
     fun isRealPremium(accountId: Int): Boolean = prefs().getBoolean(KEY_REAL_PREMIUM + accountId, false)
 
     @JvmStatic
+    fun isServerPremium(accountId: Int): Boolean =
+        if (InuConfig.LOCAL_PREMIUM.value) isRealPremium(accountId) else UserConfig.getInstance(accountId).isPremium
+
+    @JvmStatic
     fun seedRealPremium(user: TLRPC.User?, accountId: Int) {
         if (user == null || !user.self) return
         prefs().edit().putBoolean(KEY_REAL_PREMIUM + accountId, user.premium).apply()
@@ -125,10 +129,16 @@ public object LocalPremiumHelper {
     fun clearSelfUser(user: TLRPC.User?, accountId: Int) {
         if (user == null || !user.self) return
         user.premium = isRealPremium(accountId)
-        user.emoji_status = null
-        user.color = null
-        user.profile_color = null
-        user.flags2 = user.flags2 and 256.inv() and 512.inv()
+        val o = cached(accountId)
+        if (o.emojiDocId != 0L) user.emoji_status = null
+        if (o.nameColor >= 0) {
+            user.color = null
+            user.flags2 = user.flags2 and 256.inv()
+        }
+        if (o.profileColor >= 0) {
+            user.profile_color = null
+            user.flags2 = user.flags2 and 512.inv()
+        }
     }
 
     @JvmStatic

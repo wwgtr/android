@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 9c936e9423..62054101b1 100644
+index 1ff91fe5fc..8ae3364e87 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -35499,7 +35499,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -35533,7 +35533,7 @@ public class ChatActivity extends BaseFragment implements
                  return;
              }
          }
@@ -11,7 +11,7 @@ index 9c936e9423..62054101b1 100644
      }
  
      public void processSelectedOption(int option) {
-@@ -35803,7 +35803,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -35837,7 +35837,7 @@ public class ChatActivity extends BaseFragment implements
                          break;
                      }
                  }
@@ -20,7 +20,7 @@ index 9c936e9423..62054101b1 100644
                  BulletinFactory.createSaveToGalleryBulletin(this, selectedObject.isVideo() && !selectedObject.isLivePhoto(), selectedObject.isLivePhoto(), themeDelegate).show();
                  break;
              }
-@@ -35951,7 +35951,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -35985,7 +35985,7 @@ public class ChatActivity extends BaseFragment implements
                              path = f.getPath();
                          }
                      }
@@ -30,10 +30,10 @@ index 9c936e9423..62054101b1 100644
                              return;
                          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-index eca17b58a2..3e0720339d 100644
+index 0df32a97b7..96fca48a55 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/PhotoViewer.java
-@@ -5069,7 +5069,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -5079,7 +5079,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                  showDownloadAlert();
                              }
                          } else if (f != null && f.exists()) {
@@ -42,7 +42,7 @@ index eca17b58a2..3e0720339d 100644
                          } else {
                              showDownloadAlert();
                          }
-@@ -5127,7 +5127,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -5137,7 +5137,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                              showDownloadAlert();
                                          }
                                      } else if (f != null && f.exists()) {
@@ -51,7 +51,7 @@ index eca17b58a2..3e0720339d 100644
                                      } else {
                                          showDownloadAlert();
                                      }
-@@ -5173,11 +5173,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
+@@ -5183,11 +5183,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                              if (videoFileForLivePhoto != null && videoFileForLivePhoto.exists()) {
                                                  MediaController.saveFile(f.toString(), videoFileForLivePhoto.toString(), parentActivity, uri -> AndroidUtilities.runOnUIThread(bulletin));
                                              } else {

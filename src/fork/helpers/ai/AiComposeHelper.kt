@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
+import org.telegram.messenger.MessagesController
 import org.telegram.messenger.R
 import org.telegram.messenger.Utilities
 import org.telegram.tgnet.RequestDelegate
@@ -14,17 +15,20 @@ import org.telegram.tgnet.RequestDelegateTimestamp
 import org.telegram.tgnet.TLObject
 import org.telegram.tgnet.TLRPC
 import org.telegram.tgnet.tl.TL_aicompose
+import org.telegram.ui.ChatActivity
+import org.telegram.ui.Components.AiAlways
+import org.telegram.ui.Components.Bulletin
+import org.telegram.ui.Components.BulletinFactory
 import java.io.IOException
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 
 object AiComposeHelper {
 
     // entiny: accepts host, /v1 or a full /chat/completions URL
     @JvmStatic
     fun normalizeBase(raw: String): String {
-        var url = raw.trim().trimEnd('/').removeSuffix("/chat/completions").trimEnd('/')
+        var url = raw.trim().trimEnd('/').removeSuffix("/chat/completions").removeSuffix("/models").removeSuffix("/audio/transcriptions").trimEnd('/')
         if (url.isEmpty()) return ""
         if (!url.contains("://")) url = "https://$url"
         // entiny: a bare host is never the API root on OpenAI-compatible routers
@@ -39,10 +43,14 @@ object AiComposeHelper {
     @JvmStatic
     fun isEndpointSecure(url: String): Boolean = runCatching {
         val u = URL(url)
-        if (!u.protocol.equals("http", ignoreCase = true)) return@runCatching true
+        if (u.host.isBlank() || u.userInfo != null) return@runCatching false
+        if (u.protocol == "https") return@runCatching true
+        if (u.protocol != "http") return@runCatching false
         if (InuConfig.AI_ALLOW_INSECURE.value) return@runCatching true
         val h = u.host.lowercase()
-        h == "localhost" || h == "::1" || h == "[::1]" || h.startsWith("127.")
+        h == "localhost" || h == "::1" || h == "[::1]" || (h.startsWith("127.") && h.split('.').let { parts ->
+            parts.size == 4 && parts.all { it.length in 1..3 && it.all { c -> c in '0'..'9' } && it.toInt() <= 255 }
+        })
     }.getOrDefault(false)
 
     enum class Feature { EDITOR, SUMMARY }
@@ -69,6 +77,11 @@ object AiComposeHelper {
     fun temperatureFor(feature: Feature): Float = when (feature) {
         Feature.EDITOR -> InuConfig.AI_TEMPERATURE.value
         Feature.SUMMARY -> InuConfig.AI_SUMMARY_TEMPERATURE.value.takeIf { it >= 0f } ?: InuConfig.AI_TEMPERATURE.value
+    }
+
+    internal fun chatModel(url: String, selected: String): String = selected.trim().ifBlank {
+        if (host(url).equals("api.openai.com", true)) AiProviderStore.defaultChatModel(InuConfig.TRANSCRIBE_PROVIDER_OPENAI)
+        else "gpt-4o-mini"
     }
 
     @JvmStatic
@@ -112,12 +125,6 @@ object AiComposeHelper {
     }
 
     // entiny: some routers return content as a list of {type,text} parts
-    private fun messageText(content: Any?): String = when (content) {
-        is String -> content
-        is JSONArray -> (0 until content.length()).joinToString("") { content.optJSONObject(it)?.optString("text", "").orEmpty() }
-        else -> ""
-    }
-
     @JvmStatic
     fun request(
         endpoint: AiEndpoint,
@@ -127,57 +134,46 @@ object AiComposeHelper {
         temperature: Float = InuConfig.AI_TEMPERATURE.value,
         onResult: (result: String?, error: String?) -> Unit,
     ) {
-        Utilities.globalQueue.postRunnable {
+        requestInternal(endpoint, systemPrompt, userText, answerOnly, temperature, null, onResult)
+    }
+
+    private fun requestInternal(
+        endpoint: AiEndpoint,
+        systemPrompt: String,
+        userText: String,
+        answerOnly: Boolean,
+        temperature: Float,
+        cancellation: Http.Cancellation?,
+        onResult: (String?, String?) -> Unit,
+    ) {
+        val prompt = withRole(systemPrompt)
+        AiProtocol.worker.execute {
+            if (cancellation?.cancelled == true) return@execute
             var result: String? = null
             var error: String? = null
             try {
                 if (!isEndpointSecure(endpoint.url)) throw IOException("plain HTTP is not allowed: ${host(endpoint.url)}")
                 val json = JSONObject()
-                    .put("model", endpoint.model.ifBlank { "gpt-4o-mini" })
+                    .put("model", chatModel(endpoint.url, endpoint.model))
                     .put(
                         "messages",
                         JSONArray()
-                            .put(JSONObject().put("role", "system").put("content", withRole(systemPrompt)))
+                            .put(JSONObject().put("role", "system").put("content", prompt))
                             .put(JSONObject().put("role", "user").put("content", userText))
                     )
 
-                if (temperature != 1.0f) {
-                    json.put("temperature", temperature.toDouble())
-                }
-
-                if (InuConfig.AI_REASONING_ENABLED.value) {
-                    val effort = InuConfig.AI_REASONING_EFFORT.value
-                    json.put("reasoning_effort", effort)
-                    if (endpoint.url.contains("openrouter")) {
-                        json.put("include_reasoning", true)
-                    }
-                }
-
+                AiProtocol.options(json, endpoint.url, temperature,
+                    InuConfig.AI_REASONING_EFFORT.value.takeIf { InuConfig.AI_REASONING_ENABLED.value }, answerOnly)
                 val body = json.toString()
                 val headers = LinkedHashMap<String, String>()
                 headers["Content-Type"] = "application/json"
                 if (endpoint.apiKey.isNotBlank()) headers["Authorization"] = "Bearer ${endpoint.apiKey}"
                 val (code, resp) = Http.request(
                     endpoint.url, "POST", headers, body.toByteArray(Charsets.UTF_8),
-                    connectTimeout = 20_000, readTimeout = 60_000,
+                    connectTimeout = 20_000, readTimeout = 60_000, cancellation = cancellation,
                 )
                 if (code !in 200..299) throw IOException("HTTP $code: ${resp.take(300)}")
-                val msgObj = try {
-                    JSONObject(resp).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
-                } catch (_: Exception) {
-                    throw IOException("Unexpected response: ${resp.take(200)}")
-                }
-
-                val content = messageText(msgObj.opt("content")).trim()
-                val reasoning = msgObj.optString("reasoning_content", "").ifBlank { msgObj.optString("reasoning", "") }.trim()
-
-                result = if (answerOnly) {
-                    content.ifBlank { reasoning }
-                } else if (reasoning.isNotBlank() && content.isNotBlank()) {
-                    "💭 $reasoning\n\n$content"
-                } else {
-                    content.ifBlank { reasoning }
-                }
+                result = AiProtocol.answer(resp, answerOnly)
             } catch (e: Exception) {
                 error = e.message ?: e.javaClass.simpleName
             }
@@ -189,52 +185,87 @@ object AiComposeHelper {
 
     private const val TRANSLATE_PROMPT = "Translate the following text into %s, preserving meaning and tone. Return only the translated text."
     private const val FIX_PROMPT = "Fix grammar, spelling and punctuation in the following text. Do not change the meaning. Return only the corrected text."
+    private const val EMOJIFY_PROMPT = "Weave relevant emojis into the following text where appropriate. Return only the rewritten text."
     private const val EMOJIFY_SUFFIX = " Additionally, weave relevant emojis into the text where appropriate."
     private const val STYLE_PROMPT = "Rewrite the following text in the style \"%s\". Return only the rewritten text."
 
-    private class ComposeEntry {
-        val cancelled = AtomicBoolean(false)
+    @JvmStatic
+    fun showAutoRewriteError(fragment: ChatActivity?, setting: AiAlways.Setting, error: TLRPC.TL_error?, refresh: Runnable) {
+        if (fragment == null) return
+        val account = fragment.currentAccount
+        val dialogId = fragment.dialogId
+        val onDisable = Runnable {
+            if (fragment.currentAccount != account || fragment.dialogId != dialogId || !AiAlways.same(setting, AiAlways.get(account, dialogId))) return@Runnable
+            AiAlways.set(account, dialogId, null)
+            refresh.run()
+        }
+        val errText = error?.text?.trim().orEmpty()
+        val limit = errText.equals("SUMMARY_FLOOD_PREMIUM", true) || errText.equals("AICOMPOSE_FLOOD_PREMIUM", true)
+        val failed = LocaleController.getString(R.string.InuAutoRewriteFailed)
+        val turnOff = LocaleController.getString(R.string.NotificationsTurnOff)
+        val factory = BulletinFactory.of(fragment)
+        val bulletin = when {
+            limit -> factory.createSimpleBulletin(R.raw.star_premium_2, LocaleController.getString(R.string.AIEditorLimitTitle), failed, turnOff, onDisable)
+            errText.isNotEmpty() -> factory.createSimpleBulletin(R.raw.error, failed, errText, turnOff, onDisable)
+            else -> factory.createSimpleBulletin(R.raw.error, failed, turnOff, Bulletin.DURATION_PROLONG, onDisable)
+        }
+        bulletin.show()
     }
 
     private val HTTP_STATUS = Regex("HTTP (\\d{3})")
 
-    private val composeRequests = ConcurrentHashMap<Long, ComposeEntry>()
+    private val composeRequests = ConcurrentHashMap<Long, Http.Cancellation>()
 
     /** answers the stock AI editor request with the user's own endpoint, false lets Telegram handle it */
     @JvmStatic
     fun maybeCompose(account: Int, token: Int, tlRequest: TLObject, onComplete: RequestDelegate?, onCompleteTimestamp: RequestDelegateTimestamp?): Boolean {
         if (tlRequest !is TLRPC.TL_messages_composeMessageWithAI) return false
         val endpoint = activeEndpoint() ?: return false
-        val entry = ComposeEntry()
+        val entry = Http.Cancellation()
         val key = (account.toLong() shl 32) or (token.toLong() and 0xffffffffL)
         composeRequests[key] = entry
 
         fun respond(response: TLRPC.TL_composedMessageWithAI?, error: TLRPC.TL_error?) {
             Utilities.stageQueue.postRunnable {
-                if (composeRequests.remove(key) !== entry || entry.cancelled.get()) return@postRunnable
+                if (!composeRequests.remove(key, entry) || entry.cancelled) return@postRunnable
                 onComplete?.run(response, error)
                 onCompleteTimestamp?.run(response, error, 0)
             }
         }
 
-        request(endpoint, composePrompt(tlRequest), tlRequest.text?.text ?: "") { result, error ->
-            if (entry.cancelled.get() || composeRequests[key] !== entry) return@request
-            if (result.isNullOrEmpty()) {
+        fun complete(result: String?, error: String?) {
+            if (entry.cancelled || composeRequests[key] !== entry) return
+            if (result.isNullOrBlank()) {
                 val err = error.orEmpty()
                 val status = HTTP_STATUS.find(err)?.groupValues?.get(1)
                 val e = TLRPC.TL_error()
                 e.code = status?.toIntOrNull() ?: 400
-                e.text = "AI editor: " + when {
-                    status == "429" || err.contains("quota", ignoreCase = true) -> "quota exceeded (HTTP 429)"
-                    status == "401" || status == "403" -> "access denied (HTTP $status)"
-                    status != null -> "endpoint error (HTTP $status)"
-                    else -> err.take(80).ifBlank { "unknown error" }
+                e.text = LocaleController.getString(R.string.InuAiEditorTitle) + ": " + when {
+                    status == "429" || err.contains("quota", ignoreCase = true) -> LocaleController.formatString(R.string.InuAiEditorQuota, status ?: "429")
+                    status == "401" || status == "403" -> LocaleController.formatString(R.string.InuAiEditorDenied, status)
+                    status != null -> LocaleController.formatString(R.string.InuAiEditorEndpoint, status)
+                    else -> err.take(80).ifBlank { LocaleController.getString(R.string.UnknownError) }
                 }
                 respond(null, e)
             } else {
                 val res = TLRPC.TL_composedMessageWithAI()
                 res.result_text = TLRPC.TL_textWithEntities().apply { text = result }
                 respond(res, null)
+            }
+        }
+        AndroidUtilities.runOnUIThread {
+            if (entry.cancelled || composeRequests[key] !== entry) return@runOnUIThread
+            val prompt = composePrompt(account, tlRequest)
+            if (prompt.isBlank()) {
+                respond(null, TLRPC.TL_error().apply {
+                    code = 400
+                    text = LocaleController.getString(R.string.AIEditorStyleNotFound)
+                })
+            } else {
+                requestInternal(
+                    endpoint, prompt, tlRequest.text?.text.orEmpty(),
+                    InuConfig.AI_ONLY_ANSWER.value, InuConfig.AI_TEMPERATURE.value, entry, ::complete,
+                )
             }
         }
         return true
@@ -245,28 +276,45 @@ object AiComposeHelper {
     fun cancelCompose(account: Int, token: Int): Boolean {
         val key = (account.toLong() shl 32) or (token.toLong() and 0xffffffffL)
         val entry = composeRequests.remove(key) ?: return false
-        entry.cancelled.set(true)
+        entry.cancel { conn ->
+            Utilities.externalNetworkQueue.postRunnable { runCatching { conn.disconnect() } }
+        }
         return true
     }
 
-    private fun composePrompt(req: TLRPC.TL_messages_composeMessageWithAI): String {
+    private fun composePrompt(account: Int, req: TLRPC.TL_messages_composeMessageWithAI): String {
+        val tone = req.tone?.let { tonePrompt(account, it) }.orEmpty()
+        if (req.tone is TL_aicompose.inputAiComposeToneID && tone.isEmpty()) return ""
         val base = when {
-            req.translate_to_lang != null -> TRANSLATE_PROMPT.format(translateLangName(req.translate_to_lang))
+            !req.translate_to_lang.isNullOrEmpty() -> {
+                val translate = TRANSLATE_PROMPT.format(translateLangName(req.translate_to_lang))
+                if (tone.isEmpty()) translate else "$tone $translate"
+            }
             req.proofread -> FIX_PROMPT
-            req.tone != null -> tonePrompt(req.tone)
-            else -> ""
+            else -> tone
         }
-        return if (req.emojify) base + EMOJIFY_SUFFIX else base
+        return when {
+            req.emojify && base.isEmpty() -> EMOJIFY_PROMPT
+            req.emojify -> base + EMOJIFY_SUFFIX
+            else -> base
+        }
     }
 
     private fun translateLangName(code: String): String =
         org.telegram.ui.Components.TranslateAlert2.languageName(code) ?: code
 
-    private fun tonePrompt(tone: TL_aicompose.InputAiComposeTone): String = when (tone) {
-        is TL_aicompose.inputAiComposeToneSingleUse -> tone.custom_prompt.orEmpty().trim()
-        is TL_aicompose.TL_aiComposeToneDefault -> STYLE_PROMPT.format(tone.title ?: tone.tone)
-        is TL_aicompose.TL_aiComposeTone -> tone.prompt?.trim()?.takeIf { it.isNotEmpty() }
-            ?: STYLE_PROMPT.format(tone.title ?: tone.slug ?: "")
-        else -> ""
+    private fun tonePrompt(account: Int, tone: TL_aicompose.InputAiComposeTone): String {
+        if (tone is TL_aicompose.inputAiComposeToneSingleUse) return tone.custom_prompt.orEmpty().trim()
+        if (tone is TL_aicompose.inputAiComposeToneDefault) {
+            return tone.tone?.takeIf { it.isNotBlank() }?.let { STYLE_PROMPT.format(it) }.orEmpty()
+        }
+        val controller = MessagesController.getInstance(account).tonesController
+        if (controller.tones.isEmpty()) controller.load()
+        val resolved = AiAlways.findTone(account, tone) as? TL_aicompose.TL_aiComposeTone
+        resolved?.prompt?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        val label = resolved?.title?.takeIf { it.isNotBlank() }
+            ?: resolved?.slug?.takeIf { it.isNotBlank() }
+            ?: (tone as? TL_aicompose.inputAiComposeToneSlug)?.slug
+        return if (label.isNullOrBlank()) "" else STYLE_PROMPT.format(label)
     }
 }

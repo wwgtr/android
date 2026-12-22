@@ -1,19 +1,5 @@
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 8714d2cb85..db87b9f44d 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -7936,6 +7936,9 @@ public class MessagesController extends BaseController implements NotificationCe
-         if (dialogs == null) {
-             return new ArrayList<>();
-         }
-+        if (desu.inugram.InuConfig.HIDE_ARCHIVE_FROM_CHAT_LIST.getValue() && folderId != 1) {
-+            removeFolder(1);
-+        }
-         return dialogs;
-     }
- 
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
-index c1bbfa1174..fa9cb2c543 100644
+index c1bbfa1174..fdabdb602e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/FilterTabsView.java
 @@ -138,7 +138,7 @@ public class FilterTabsView extends FrameLayout {
@@ -39,20 +25,22 @@ index c1bbfa1174..fa9cb2c543 100644
          if (indicatorWidth != 0) {
              canvas.save();
              canvas.translate(listView.getTranslationX(), 0);
-@@ -1703,7 +1710,7 @@ public class FilterTabsView extends FrameLayout {
+@@ -1702,8 +1709,8 @@ public class FilterTabsView extends FrameLayout {
+                 desu.inugram.helpers.theme.NonIslandHelper.setMd3TabIndicatorBounds(selectorDrawable, indicatorX, indicatorWidth, listView.getBottom(), 0f, inu_indicatorAtTop);
              } else {
                  final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
-                 selectorDrawable.setBounds((int) (indicatorX - dp(FolderHelper.getTabInternalPadding()) - add), y, (int) (indicatorX + indicatorWidth + dp(FolderHelper.getTabInternalPadding()) + add), y + dp(28));
+-                selectorDrawable.setBounds((int) (indicatorX - dp(FolderHelper.getTabInternalPadding()) - add), y, (int) (indicatorX + indicatorWidth + dp(FolderHelper.getTabInternalPadding()) + add), y + dp(28));
 -                selectorDrawable.setAlpha(31);
++                selectorDrawable.setBounds((int) (indicatorX - dp(FolderHelper.getTabInternalPadding(inu_displayMode())) - add), y, (int) (indicatorX + indicatorWidth + dp(FolderHelper.getTabInternalPadding(inu_displayMode())) + add), y + dp(28));
 +                if (!desu.inugram.InuConfig.TAB_INDICATOR_STROKE.getValue()) selectorDrawable.setAlpha(31);
              }
              selectorDrawable.draw(canvas);
              canvas.restore();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index 8b32635507..5ce610877d 100644
+index 6cce7a8014..526313615a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-@@ -3448,7 +3448,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3430,7 +3430,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          });
          fragmentSearchFieldWatcher.setDoNotCloseAfterFieldEmpty();
  
@@ -61,7 +49,7 @@ index 8b32635507..5ce610877d 100644
              optionsItem = menu.addItem(4, R.drawable.ic_ab_other);
              optionsItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
              optionsItem.setOnClickListener(v -> {
-@@ -6953,6 +6953,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -6931,6 +6931,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              }
              viewPages[a].listView.setScrollEnabled(true);
              getMessagesController().selectDialogFilter(filter, viewPages[a].dialogsType == 8 ? 1 : 0);
@@ -69,7 +57,7 @@ index 8b32635507..5ce610877d 100644
          }
  
          if (viewPages.length > 1) {
-@@ -11426,10 +11427,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -11404,10 +11405,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          dialogsListFrozen = frozen;
          viewPages[0].dialogsAdapter.setDialogsListFrozen(frozen);
          if (!frozen && notify) {

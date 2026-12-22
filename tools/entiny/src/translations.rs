@@ -23,7 +23,7 @@ const SAME_SPELLING: &[(&str, &str)] = &[
         InuChats InuClownAvatarEmoji InuCommunityDisplayModeInvisible InuContactFieldBio
         InuGhostPresenceModeNormal InuLocalNameWas InuMarketTagChat InuMd3PlayerInstrumental
         InuMsgDetailMono InuNo InuParanoiaCount InuPillStackProxy
-        InuPillStackRateBase InuPluginsDevChip InuSystemFolderBots InuTextSpoilerModeSimple
+        InuPillStackRateBase InuPluginsDevChip InuRootChats InuSystemFolderBots InuTextSpoilerModeSimple
         InuTypingSpoofChats InuVersionBetaSuffix",
     ),
     (
@@ -31,21 +31,23 @@ const SAME_SPELLING: &[(&str, &str)] = &[
         "
         InuAiProviderTagChat InuAiRoleDefaultEditor InuBetaPill InuChatExportMediaProgress
         InuChatExportSectionMedia InuClownAvatarEmoji InuClownAvatarEmojiClown InuContactFieldBio
-        InuEditFieldMedia InuEditFieldTimer InuLayout InuLogs InuMarketTagMedia
+        InuLayout InuLogs InuMarketTagMedia
         InuMarketTagPrivacy InuMsgDetailBitrate InuMsgDetailMono InuMsgDetailStereo
         InuMsgDetailVideoStandard InuNo InuPillStackProxy InuPillStackRateBase
-        InuPluginAssetsCount_one InuPluginGrantSqlite InuPluginsDevChip
+        InuPluginAssetsCount_one InuPluginGrantSqlite InuPluginsDevChip InuRootPrivacy
         InuRoundAudioSourceStandard InuUnifiedPushGateway InuVersionBetaSuffix",
     ),
+    ("ja", "InuAiChatTitle"),
     ("ru", "InuPluginsDevChip"),
     (
         "tr",
         "
-        InuAiTranscribeModel InuBetaPill InuClownAvatarEmoji InuEditFieldSpoiler
+        InuAiTranscribeModel InuBetaPill InuClownAvatarEmoji
         InuFontScriptLatin InuGhostPresenceModeNormal InuMsgDetailMono InuMsgDetailStereo
         InuMsgDetailVideoStandard InuPillStackProxy InuTranslateLlmModel InuVersionBetaSuffix",
     ),
-    ("uk", "InuPluginsDevChip"),
+    ("uk", "InuAiChatTitle InuPluginsDevChip"),
+    ("zh-rCN", "InuAiChatTitle"),
 ];
 
 struct Strings {
