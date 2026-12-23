@@ -5,7 +5,7 @@ import android.util.TypedValue
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import desu.inugram.helpers.chat.MediaInsights
+import desu.inugram.helpers.chat.FileTraces
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.FileLoader
 import org.telegram.messenger.LocaleController
@@ -179,11 +179,11 @@ object ProfileInsights {
         if (count == 0 && currentId == 0L && fallback == null) sb.append(LocaleController.getString(R.string.InuInsightsNoPhotos)).append("\n")
 
         sb.append("\n").append(LocaleController.getString(R.string.InuInsightsDevice)).append(": ")
-        val guesses = files.mapNotNull { MediaInsights.fromName(it) }
+        val guesses = files.mapNotNull { FileTraces.fromName(it) }
         if (guesses.isEmpty()) {
             sb.append(LocaleController.getString(R.string.InuInsightsDeviceUnknown))
         } else {
-            val ios = guesses.count { it.os == MediaInsights.Os.IOS }
+            val ios = guesses.count { it.os == FileTraces.Os.IOS }
             val android = guesses.size - ios
             val label = LocaleController.getString(if (ios > android) R.string.InuDetailsOsIos else R.string.InuDetailsOsAndroid)
             sb.append(label).append("  (").append(maxOf(ios, android)).append("/").append(guesses.size).append(")")

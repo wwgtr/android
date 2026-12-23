@@ -157,4 +157,27 @@ object CallInsights {
             .setNeutralButton(label(R.string.Copy)) { _, _ -> AndroidUtilities.addToClipboard(text) }
             .show()
     }
+
+    // entiny: the call record kept in a chat's service message
+    fun messageRows(action: TLRPC.MessageAction?): List<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>()
+        when (action) {
+            is TLRPC.TL_messageActionPhoneCall -> {
+                out.add("Call id" to action.call_id.toString())
+                out.add(label(R.string.InuCallInfoDuration) to "${action.duration}s")
+                out.add(label(R.string.InuCallInfoVideo) to yes(action.video))
+                action.reason?.let { out.add(label(R.string.InuCallInfoReason) to it.javaClass.simpleName.removePrefix("TL_phoneCallDiscardReason")) }
+            }
+            is TLRPC.TL_messageActionGroupCall -> {
+                action.call?.let { out.add("Call id" to it.id.toString()) }
+                if (action.duration > 0) out.add(label(R.string.InuCallInfoDuration) to "${action.duration}s")
+            }
+            is TLRPC.TL_messageActionGroupCallScheduled -> {
+                action.call?.let { out.add("Call id" to it.id.toString()) }
+                out.add(label(R.string.InuCallInfoScheduled) to date(action.schedule_date))
+            }
+            else -> {}
+        }
+        return out
+    }
 }

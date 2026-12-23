@@ -4276,3 +4276,8 @@ message = "Show an unblocking label instead of the proxy one while warp is on."
 author = "Oleksii Kulinich entaytion@gmail.com"
 date = "2026-12-23T01:30:08+02:00"
 message = "Declare all files access so it can be granted in system settings."
+
+[patches."entiny/feed-visibility.patch"]
+author = "wwgtr wwgtr@users.noreply.github.com"
+date = "2026-12-23T16:00:00+03:00"
+message = "Let the feed replace edited messages in builds without plugins."

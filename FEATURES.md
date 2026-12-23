@@ -2087,3 +2087,4 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | I579 | jni-native-leaks | active | fix native JNI resource, bitmap lock and reference leaks |  |
 | I580 | webm-encoder-leaks | active | fix WebM encoder native resource leaks |  |
 | E593 | all-files-access | active | declare all files access so it can be granted in system settings | a user reported freezes without it |
+| E594 | entiny/feed-visibility | active | let the feed replace edited messages in builds without plugins |  |

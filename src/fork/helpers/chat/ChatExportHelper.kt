@@ -252,7 +252,7 @@ object ChatExportHelper {
             try {
                 val db = storage.database ?: return@postRunnable
                 for (chunk in own.chunked(500)) {
-                    val found = ArchiveStore.loadMessagesForArchive(db, session.dialogId, chunk.map { it.message.id })
+                    val found = ArchiveStore.loadMessagesForArchive(db, session.account, session.dialogId, chunk.map { it.message.id })
                     for (item in chunk) item.localPath = found[item.message.id]?.attachPath?.takeIf { it.isNotEmpty() }
                 }
             } catch (e: Throwable) {

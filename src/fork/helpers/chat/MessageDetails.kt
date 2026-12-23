@@ -267,20 +267,20 @@ object MessageDetails {
             ?: owner.attachPath?.takeIf { it.isNotEmpty() }?.let { java.io.File(it) }?.takeIf { it.exists() }
         val name = doc?.let { FileLoader.getDocumentFileName(it) }
         if (file == null) {
-            MediaInsights.fromName(name)?.let { g -> s.add(R.string.InuDetailsDeviceGuess, osLabel(g)) }
+            FileTraces.fromName(name)?.let { g -> s.add(R.string.InuDetailsDeviceGuess, osLabel(g)) }
             s.add(R.string.InuDetailsFileMetaNote, LocaleController.getString(R.string.InuDetailsDownloadForMeta))
             return s
         }
-        val rows = MediaInsights.rows(file, doc?.mime_type)
+        val rows = FileTraces.rows(file, doc?.mime_type)
         s.rows.addAll(rows)
-        val guess = MediaInsights.guess(file, name, rows)
+        val guess = FileTraces.guess(file, name, rows)
         if (guess != null) s.add(R.string.InuDetailsDeviceGuess, osLabel(guess))
         if (rows.isEmpty() && doc == null) s.add(R.string.InuDetailsFileMetaNote, LocaleController.getString(R.string.InuDetailsCompressedNoMeta))
         return if (s.rows.isEmpty()) null else s
     }
 
-    private fun osLabel(g: MediaInsights.Guess): String =
-        LocaleController.getString(if (g.os == MediaInsights.Os.IOS) R.string.InuDetailsOsIos else R.string.InuDetailsOsAndroid) + "\n" + g.reason
+    private fun osLabel(g: FileTraces.Guess): String =
+        LocaleController.getString(if (g.os == FileTraces.Os.IOS) R.string.InuDetailsOsIos else R.string.InuDetailsOsAndroid) + "\n" + g.reason
 
     private fun payload(data: ByteArray?): String {
         if (data == null || data.isEmpty()) return "—"
