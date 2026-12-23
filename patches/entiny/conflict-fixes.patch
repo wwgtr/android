@@ -51,16 +51,16 @@ index 4d1f98d930efae01530805c226ec3f2e51da7251..b02bb373694b2e67331b64042f04d6ca
      protected void onActivityResult(int requestCode, int resultCode, Intent data) {
          if (SharedConfig.passcodeHash.length() != 0 && SharedConfig.lastPauseTime != 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-index 97873ec685a27d72f9fb69c8a8a0170b8ebb0e06..ed8261f50e4379b9ca03bb26c709276171ab0338 100644
+index 97873ec685a27d72f9fb69c8a8a0170b8ebb0e06..77f9c9cbda180649012c0b9c6a33e383b22139c2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-@@ -26,6 +26,9 @@ public class LauncherIconController {
+@@ -25,6 +25,9 @@ public class LauncherIconController {
+     }
  
      public static void setIcon(LauncherIcon icon) {
-         desu.inugram.helpers.LauncherNameHelper.setIcon(icon);
 +        if (desu.inugram.ui.disguise.CalculatorLock.interceptIcon(icon)) {
 +            return;
 +        }
+         desu.inugram.helpers.LauncherNameHelper.setIcon(icon);
          desu.inugram.helpers.SplashThemeHelper.apply(LaunchActivity.instance);
      }
- 

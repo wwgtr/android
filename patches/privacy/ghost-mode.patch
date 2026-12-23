@@ -147,27 +147,27 @@ index 22d58b7a4c6bb58ac92cbec9187668129284e515..14eb6a4584e94bb0b5a6aa3725d87cba
                      }
                      if (topic != null && update.checkForDelete) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-index 6f1f69805ad162b975992ed414aa9430aa72150f..ea05e8b838eacf77460168fa409010a448b79d11 100644
+index 6f1f69805ad162b975992ed414aa9430aa72150f..28f742c80f496b81e894e0e8a7697c7fa81b6308 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 +++ b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
-@@ -1189,6 +1189,9 @@ public class ConnectionsManager extends BaseController {
-                 FileLog.e(e);
-             }
+@@ -456,6 +456,9 @@ public class ConnectionsManager extends BaseController {
+         if (desu.inugram.helpers.ai.AiComposeHelper.maybeCompose(currentAccount, requestToken, object, onComplete, onCompleteTimestamp)) {
+             return;
          }
 +        if (desu.inugram.helpers.security.GhostHelper.processSendRequest(object, currentAccount, onComplete, onCompleteTimestamp)) {
 +            return;
 +        }
+         desu.inugram.helpers.proxy.CensorshipHelper.onSendRequest(object);
          try {
-             NetworkInterface networkInterface;
-             Enumeration<NetworkInterface> networkInterfaces = NetworkInterface.getNetworkInterfaces();
-@@ -1248,6 +1251,7 @@ public class ConnectionsManager extends BaseController {
-         }
- 
-         public void addAddress(long address) {
+             NativeByteBuffer buffer = new NativeByteBuffer(object.getObjectSize());
+@@ -516,6 +519,7 @@ public class ConnectionsManager extends BaseController {
+                     final TLObject finalResponse = resp;
+                     final TLRPC.TL_error finalError = error;
+                     Utilities.stageQueue.postRunnable(() -> {
 +                        desu.inugram.helpers.security.GhostHelper.onResponse(object, currentAccount, finalError, finalResponse);
-             if (addresses.contains(address)) {
-                 return;
-             }
+                         if (onComplete != null) {
+                             onComplete.run(finalResponse, finalError);
+                         } else if (onCompleteTimestamp != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 index 50e8b36f530387d6479b7d09ab8693adf2c4769f..4b34c645fbd9c3eaf30528fe8e7f02ac614c2c51 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java

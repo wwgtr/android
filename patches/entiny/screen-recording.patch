@@ -15,7 +15,7 @@ index ec10ce31b431b05fb03bf4d50f9c3224f77ab0a4..ef986074bc6c779efa3b5d817f4d8ee1
  		if (screencast) {
  			gotMediaProjection = true;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
-index 41681600fe5e24c2d5a0daf5c3f1a4e98a1bf326..743cc75c50e34b0f06e81a97d3e74508f484e75d 100644
+index 41681600fe5e24c2d5a0daf5c3f1a4e98a1bf326..434966309d55cf837dd68f6ee1c56da2e927c508 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/GroupCallActivity.java
 @@ -237,6 +237,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
@@ -26,23 +26,23 @@ index 41681600fe5e24c2d5a0daf5c3f1a4e98a1bf326..743cc75c50e34b0f06e81a97d3e74508
      private static final int inu_call_info_item = 9902;
      private static final int sound_item = 10;
      private static final int noise_item = 11;
-@@ -2009,6 +2010,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
-                     if (button != null) {
-                         ThemeBind.textColor(button, Theme.key_voipgroup_leaveCallMenu);
-                     }
-+                } else if (id == inu_screen_record_item) {
-+                    desu.inugram.helpers.calls.ScreenRecorder.toggle(parentActivity);
+@@ -2012,6 +2013,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                      dialog.setTextColor(Theme.getColor(Theme.key_voipgroup_actionBarItems));
                  } else if (id == inu_call_info_item) {
                      desu.inugram.helpers.calls.CallInsights.showLive(parentActivity);
-@@ -4782,6 +4785,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
-         editTitleItem = otherItem.addSubItem(edit_item, R.drawable.msg_edit, recordCallDrawable, ChatObject.isChannelOrGiga(currentChat) ? getString(R.string.VoipChannelEditTitle) : getString(R.string.VoipGroupEditTitle), true, false);
-         permissionItem = otherItem.addSubItem(permission_item, R.drawable.msg_permissions, recordCallDrawable, getString(R.string.VoipGroupEditPermissions), false, false);
-         inviteItem = otherItem.addSubItem(share_invite_link_item, R.drawable.msg_link, getString(R.string.VoipGroupShareInviteLink));
-+        if (desu.inugram.InuConfig.SCREEN_RECORDING.getValue()) otherItem.addSubItem(inu_screen_record_item, R.drawable.msg_screencast, getString(R.string.InuScreenRecordToggle));
-         recordCallDrawable = new RecordCallDrawable();
++                } else if (id == inu_screen_record_item) {
++                    desu.inugram.helpers.calls.ScreenRecorder.toggle(parentActivity);
+                 } else if (id == screen_capture_item) {
+                     screenShareItem.callOnClick();
+                 } else if (id == start_record_item) {
+@@ -4786,6 +4789,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
          screenItem = otherItem.addSubItem(screen_capture_item, R.drawable.msg_screencast, getString(R.string.VoipChatStartScreenCapture));
          recordItem = otherItem.addSubItem(start_record_item, 0, recordCallDrawable, getString(R.string.VoipGroupRecordCall), true, false);
+         if (desu.inugram.InuConfig.CALL_INSIGHTS.getValue()) otherItem.addSubItem(inu_call_info_item, R.drawable.msg_info, getString(R.string.InuCallInfo));
++        if (desu.inugram.InuConfig.SCREEN_RECORDING.getValue()) otherItem.addSubItem(inu_screen_record_item, R.drawable.msg_screencast, getString(R.string.InuScreenRecordToggle));
+         recordCallDrawable.setParentView(recordItem.getImageView());
+ 
+         enableComments = otherItem.addSubItem(comments_enable_item, R.drawable.menu_stream_comments_24, getString(R.string.VoipChannelEnableComments));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 index b02bb373694b2e67331b64042f04d6ca722d3fd7..a82ecba539ef0af4fe38286c9e8e11b74b87ddac 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java

@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
-index cce7e7c3ff..82bba9dc55 100644
+index 90eba45652b145da8462b8c477135a420e626540..5120d0747578d9425579b5d78d32270e35cbec24 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
-@@ -4772,6 +4772,7 @@ public class AndroidUtilities {
+@@ -4766,6 +4766,7 @@ public class AndroidUtilities {
      }
  
      public static void showProxyAlert(Activity activity, final ProxySettings settings) {
@@ -11,7 +11,7 @@ index cce7e7c3ff..82bba9dc55 100644
              return;
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java
-index e43cdc9aa1..d48cadbde2 100644
+index e43cdc9aa157306878a87fbaf05a2b99656f594d..d48cadbde237ad976560ab103fb040a431aa0370 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/ProxyRotationController.java
 @@ -19,8 +19,15 @@ public class ProxyRotationController implements NotificationCenter.NotificationC
@@ -101,20 +101,19 @@ index e43cdc9aa1..d48cadbde2 100644
                  }
              } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProxyListActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProxyListActivity.java
-index 31147f8b0e..e3aaaa5e03 100644
+index 31147f8b0e1c7cc5e66154c373f4b91d064e7342..1bded28e900f02ff9389f3951872ad92b280d8f6 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProxyListActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProxyListActivity.java
-@@ -105,6 +105,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -105,6 +105,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
      private int rotationTimeoutInfoRow;
      private int deleteAllRow;
      private int inu_importRow;
 +    private int inu_pingAllRow = -1;
 +    private int inu_deleteFailedRow = -1;
-+    private ActionBarMenuItem inu_moreMenuItem;
  
      private ItemTouchHelper itemTouchHelper;
      private ActionBarMenuItem shareMenuItem;
-@@ -493,6 +496,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -493,6 +495,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                  presentFragment(new ProxySettingsActivity());
              } else if (position == inu_importRow) {
                  desu.inugram.helpers.ProxyImportHelper.importFromClipboard(this);
@@ -126,35 +125,7 @@ index 31147f8b0e..e3aaaa5e03 100644
              } else if (position == deleteAllRow) {
                  AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                  builder.setMessage(getString(R.string.DeleteAllProxiesConfirm));
-@@ -528,6 +536,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
-             return false;
-         });
- 
-+        inu_moreMenuItem = desu.inugram.helpers.proxy.ProxyListMenuHelper.create(simpleActionBar);
-+        desu.inugram.helpers.proxy.ProxyListMenuHelper.update(inu_moreMenuItem, proxyList);
-+
-         SimpleActionBarMenu actionMode = simpleActionBar.createActionMode();
- 
-         shareMenuItem = actionMode.addItemWithWidth(MENU_SHARE, R.drawable.msg_share, AndroidUtilities.dp(54));
-@@ -596,8 +607,17 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
-                             listAdapter.clearSelected();
-                         }
-                         break;
-+                    default:
-+                        desu.inugram.helpers.proxy.ProxyListMenuHelper.handle(ProxyListActivity.this, id, proxyList, () -> updateRows(true), ProxyListActivity.this::inu_onProxiesDeleted);
-+                        break;
-                 }
-             }
-+
-+            @Override
-+            public boolean canOpenMenu() {
-+                desu.inugram.helpers.proxy.ProxyListMenuHelper.update(inu_moreMenuItem, proxyList);
-+                return true;
-+            }
-         });
- 
-         return fragmentView;
-@@ -679,17 +699,34 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -679,6 +686,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
          proxyAddRow = rowCount++;
          inu_importRow = rowCount++;
          proxyShadowRow = rowCount++;
@@ -163,12 +134,7 @@ index 31147f8b0e..e3aaaa5e03 100644
          if (proxyList.size() >= 10) {
              deleteAllRow = rowCount++;
          } else {
-             deleteAllRow = -1;
-         }
-         checkProxyList();
-+        desu.inugram.helpers.proxy.ProxyListMenuHelper.update(inu_moreMenuItem, proxyList);
-         if (notify && listAdapter != null) {
-             listAdapter.notifyDataSetChanged();
+@@ -690,6 +699,20 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
          }
      }
  
@@ -189,7 +155,7 @@ index 31147f8b0e..e3aaaa5e03 100644
      private void checkProxyList() {
          for (int a = 0, count = proxyList.size(); a < count; a++) {
              final SharedConfig.ProxyInfo proxyInfo = proxyList.get(a);
-@@ -864,6 +901,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -864,6 +887,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                          textCell.setText(getString(R.string.AddProxy), true);
                      } else if (position == inu_importRow) {
                          textCell.setText(getString(R.string.InuProxyImportFromClipboard), deleteAllRow != -1);
@@ -201,7 +167,7 @@ index 31147f8b0e..e3aaaa5e03 100644
                      } else if (position == deleteAllRow) {
                          ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                          textCell.setText(getString(R.string.DeleteAllProxies), false);
-@@ -961,7 +1003,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -961,7 +989,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
          @Override
          public boolean isEnabled(RecyclerView.ViewHolder holder) {
              int position = holder.getAdapterPosition();
@@ -210,7 +176,7 @@ index 31147f8b0e..e3aaaa5e03 100644
          }
  
          @Override
-@@ -1018,6 +1060,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -1018,6 +1046,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                  return -11;
              } else if (position == inu_importRow) {
                  return -12;
@@ -221,7 +187,7 @@ index 31147f8b0e..e3aaaa5e03 100644
              } else if (position >= proxyStartRow && position < proxyEndRow) {
                  return proxyList.get(position - proxyStartRow).hashCode();
              } else {
-@@ -1029,7 +1075,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
+@@ -1029,7 +1061,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
          public int getItemViewType(int position) {
              if (position == useProxyShadowRow || position == proxyShadowRow) {
                  return VIEW_TYPE_SHADOW;
@@ -231,7 +197,7 @@ index 31147f8b0e..e3aaaa5e03 100644
              } else if (position == useProxyRow || position == rotationRow) {
                  return VIEW_TYPE_TEXT_CHECK;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ProxySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ProxySettingsActivity.java
-index 84ffe29b21..ebd2c071ee 100644
+index 84ffe29b214243aa86371a42fda7d086df0d4eb2..ebd2c071eea6077a91467b857c49e9b251a5672d 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ProxySettingsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ProxySettingsActivity.java
 @@ -114,6 +114,7 @@ public class ProxySettingsActivity extends BaseFragment {
