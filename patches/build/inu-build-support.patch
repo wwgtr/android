@@ -52,7 +52,7 @@ index 1bbc8b86b7..54e3a9350a 100644
 +    include '**/*.kt'
 +    if (rootProject.ext.inuPluginless) {
 +        exclude '**/helpers/plugins/**', '**/ui/settings/Plugin*.kt',
-+            '**/ui/settings/GrantPresentations.kt', '**/ui/settings/ButtonCellFactory.kt', '**/helpers/update/PluginScanner.kt'
++            '**/ui/settings/GrantPresentations.kt', '**/helpers/update/PluginScanner.kt'
 +    }
 +}
 +def preprocessInuSources = tasks.register('preprocessInuSources') {
