@@ -31,8 +31,8 @@ index 5a5d40e662..91c63d6b02 100644
  }.get()
  
  include ':InuCore'
-+include ':InuPluginGuard'
-+project(':InuPluginGuard').projectDir = file('../src/plugin-guard')
++if (file('../src/plugin-guard').isDirectory()) include ':InuPluginGuard'
++if (findProject(':InuPluginGuard') != null) project(':InuPluginGuard').projectDir = file('../src/plugin-guard')
  include ':TMessagesProj'
  include ':TMessagesProj_App'
  // Third-party modules, kept in TMessagesProj_Modules (media3 is an included build there, below).
