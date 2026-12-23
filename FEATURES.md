@@ -98,6 +98,7 @@ everything entinyGram has or had: features, then every patch. most things are to
 | FE208 | risky file warning | active | confirmation before opening installers and scripts sent by others |
 | FE209 | auto-delete my messages | active | deletes your own messages older than a set age in chosen chats, every six hours or on demand |
 | FE210 | away reply | active | one reply per private chat per cooldown, skipping bots and optionally contacts |
+| FE249 | all files access | active | the app is listed under "All files access" in Android settings; granting it there is optional and lets the attach menu browse storage directly. a user report says it also cures a freeze on some devices |
 | FE211 | private notes | active | a device-only note per chat from the chat menu, shown when the chat opens |
 | FE212 | online alerts | active | notification when a chosen person comes online, at most every fifteen minutes |
 | FE213 | contact change alerts | active | notification and log when a contact changes name, username or photo |
@@ -2085,3 +2086,4 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | I578 | ui-emoji-and-spoiler-leaks | active | fix emoji, avatar span and spoiler thread leaks |  |
 | I579 | jni-native-leaks | active | fix native JNI resource, bitmap lock and reference leaks |  |
 | I580 | webm-encoder-leaks | active | fix WebM encoder native resource leaks |  |
+| E593 | all-files-access | active | declare all files access so it can be granted in system settings | a user reported freezes without it |

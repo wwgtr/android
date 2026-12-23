@@ -4271,3 +4271,8 @@ message = "Tint arabic diacritic marks in message text and captions."
 author = "wwgtr wwgtr@users.noreply.github.com"
 date = "2026-12-13T23:30:00+03:00"
 message = "Show an unblocking label instead of the proxy one while warp is on."
+
+[patches."storage/all-files-access.patch"]
+author = "Oleksii Kulinich entaytion@gmail.com"
+date = "2026-12-23T01:30:08+02:00"
+message = "Declare all files access so it can be granted in system settings."
