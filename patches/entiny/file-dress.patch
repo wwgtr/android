@@ -1,17 +1,17 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index a4b63a5..d1fa8b5 100644
+index 6d04b1aa465e0ff35ddda497e5d9dc3490c055db..7c806b04c84040ac65108faa962043c8bad0a5cc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -9682,7 +9682,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9692,7 +9692,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                  attributeAudio.voice = true;
              }
          }
--        boolean sendNew = false;
-+        boolean sendNew = desu.inugram.helpers.tools.FileDressHelper.has(path, uri);
+-        boolean sendNew = inu_uploadName != null;
++        boolean sendNew = inu_uploadName != null || desu.inugram.helpers.tools.FileDressHelper.has(path, uri);
          if (originalPath != null) {
              if (originalPath.endsWith("attheme")) {
                  sendNew = true;
-@@ -9812,6 +9812,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9822,6 +9822,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                  }
              }
          }
@@ -20,10 +20,10 @@ index a4b63a5..d1fa8b5 100644
          final String captionFinal = caption != null ? caption.toString() : "";
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index b99e259..4b6288b 100644
+index cdbd37d47b9f3fe2296a2568e6aceafdec0959b2..aa284b3cd4e01d8b1f9688c4a29a4bd771336e51 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -15328,8 +15328,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -15264,8 +15264,12 @@ public class ChatActivity extends BaseFragment implements
                  getSendMessagesHelper().sendMessage(inu_savedMessages, dialog_id, true, false, notify, scheduleDate, scheduleRepeatPeriod, inu_topic, -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
              }
              getSendMessagesHelper().sendMessage(fmessages, dialog_id, false, false, !inu_saved || notify, inu_saved ? scheduleDate : 0, inu_saved ? scheduleRepeatPeriod : 0, inu_topic, -1, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
@@ -38,7 +38,7 @@ index b99e259..4b6288b 100644
          }
      }
  
-@@ -22365,8 +22369,16 @@ public class ChatActivity extends BaseFragment implements
+@@ -22317,8 +22321,16 @@ public class ChatActivity extends BaseFragment implements
          }
          fillEditingMediaWithFieldText();
          // send all picked files in one call, so that they are grouped into a single album

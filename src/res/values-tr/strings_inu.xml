@@ -4585,4 +4585,26 @@
     <string name="InuGateSwitchInfo">After a short trial, blocks the app for anyone not subscribed to the Qal\'at Al-Taqniyat channel until they join. This switch appears only on your own device.</string>
     <string name="InuReStrict">Block reverse-engineering apps</string>
     <string name="InuReStrictInfo">Also block the app when a hooking, apk-editor or log-reader app is merely installed (not only when one is actively running). May lock out legitimate users who keep such tools, and is unreliable on newer Android. Off by default; appears only on your own device.</string>
+    <string name="InuAutoDisableProxyOnVpn">VPN etkin olduğunda proxy\'yi devre dışı bırak</string>
+    <string name="InuBlockedMessagesExtra">Ayrıca şunlardan gelen mesajları da gizle:</string>
+    <string name="InuConnectProxyImmediately">Hemen bağlan</string>
+    <string name="InuLeakGuard">Doğrudan bağlantıları engelle</string>
+    <string name="InuLeakGuardInfo">Ek istekler yalnızca SOCKS5 proxy\'nizden geçer. Medya, önizleme ve güncellemelerin yüklenmesini bozabilir, bir şey yüklenmezse kapatın</string>
+    <string name="InuNetworkAndNotifications">Ağ ve bildirimler</string>
+    <string name="InuProxyAggressiveRotation">Agresif rotasyon</string>
+    <string name="InuProxyAggressiveRotationInfo">Bağlanırken, kontroller bitmeden bile her rotasyon zaman aşımında sonraki proxy\'ye geçer. Proxy listesinde rotasyonun açık olması gerekir</string>
+    <string name="InuProxyConnectChoice">Bağlan veya sadece kaydet</string>
+    <string name="InuProxyConnectChoiceInfo">Proxy\'yi elle eklerken Hemen bağlan anahtarı, bağlanmadan kaydetmeni sağlar</string>
+    <string name="InuProxyDisclaimer">Uyarı: bu sayfadaki her şey deneysel. Açıkçası aşağı yukarı yarı yarıya çalışıyor. Bir şey çalışmazsa, yavaş yüklenirse veya sohbetler ve medya yüklenmeyi bırakırsa özelliği kapatman yeterli. Senin ağında çalışıp çalışmadığını bilmiyorum. Bu özellikler hata bildirimlerinden sonra bir kez kaldırıldı ve şimdi test için geri geldi, o yüzden lütfen sorunları bildir.</string>
+    <string name="InuProxyLinkAlert">Özel proxy bağlantı penceresi</string>
+    <string name="InuProxyLinkAlertInfo">Bir proxy bağlantısı açıldığında kopyala, kaydet ve bağlan düğmelerini gösterir ve standart uyarı olmadan proxy\'ye hemen ping atar</string>
+    <string name="InuProxyLinksHeader">Proxy bağlantıları</string>
+    <string name="InuProxyListHeader">Proxy listesi</string>
+    <string name="InuProxyListTools">Tümüne ping ve başarısızları sil</string>
+    <string name="InuProxyListToolsInfo">Proxy listesine Tüm proxy\'lere ping at ve Kullanılamayan proxy\'leri sil satırlarını ekler</string>
+    <string name="InuProxyPage">Vekil sunucu</string>
+    <string name="InuProxyRotationHeader">Rotasyon</string>
+    <string name="InuProxyTunnelHeader">Tünel</string>
+    <string name="InuWsTunnel">WebSocket tüneli</string>
+    <string name="InuWsTunnelInfo">Telegram Web uç noktaları üzerinden bağlanır, üçüncü taraf sunucu yok. Açıkken proxy\'nizin yerine geçer</string>
 </resources>

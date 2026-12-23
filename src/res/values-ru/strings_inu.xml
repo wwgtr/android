@@ -4608,4 +4608,26 @@
     <string name="InuGateSwitchInfo">After a short trial, blocks the app for anyone not subscribed to the Qal\'at Al-Taqniyat channel until they join. This switch appears only on your own device.</string>
     <string name="InuReStrict">Block reverse-engineering apps</string>
     <string name="InuReStrictInfo">Also block the app when a hooking, apk-editor or log-reader app is merely installed (not only when one is actively running). May lock out legitimate users who keep such tools, and is unreliable on newer Android. Off by default; appears only on your own device.</string>
+    <string name="InuAutoDisableProxyOnVpn">Отключать прокси при активном VPN</string>
+    <string name="InuBlockedMessagesExtra">Также скрывать сообщения от</string>
+    <string name="InuConnectProxyImmediately">Подключиться сразу</string>
+    <string name="InuLeakGuard">Блокировать прямые соединения</string>
+    <string name="InuLeakGuardInfo">Дополнительные запросы идут только через ваш SOCKS5-прокси. Может сломать загрузку медиа, превью и обновлений, так что выключите, если что-то не грузится</string>
+    <string name="InuNetworkAndNotifications">Сеть и уведомления</string>
+    <string name="InuProxyAggressiveRotation">Агрессивная ротация</string>
+    <string name="InuProxyAggressiveRotationInfo">Пока идёт подключение, переключает на следующий прокси по каждому таймауту ротации, не дожидаясь проверок. Нужна включённая ротация в списке прокси</string>
+    <string name="InuProxyConnectChoice">Подключаться или просто сохранять</string>
+    <string name="InuProxyConnectChoiceInfo">При ручном добавлении прокси появляется переключатель «Подключиться сразу», чтобы сохранить прокси без подключения</string>
+    <string name="InuProxyDisclaimer">Честно предупреждаю: всё на этой странице экспериментальное и работает примерно в половине случаев. Если что-то не работает, долго грузится или перестали загружаться чаты и медиа, просто выключите функцию. Я не знаю, заработает ли это в вашей сети. Эти функции уже убирали после жалоб на баги, сейчас они вернулись для тестирования, так что пишите о проблемах.</string>
+    <string name="InuProxyLinkAlert">Своё окно для ссылок на прокси</string>
+    <string name="InuProxyLinkAlertInfo">При открытии ссылки на прокси показывает кнопки копирования, сохранения и подключения и сразу пингует прокси, без стандартного предупреждения</string>
+    <string name="InuProxyLinksHeader">Ссылки на прокси</string>
+    <string name="InuProxyListHeader">Список прокси</string>
+    <string name="InuProxyListTools">Пинг всех и удаление недоступных</string>
+    <string name="InuProxyListToolsInfo">Добавляет в список прокси кнопки «Пинг всех прокси» и «Удалить недоступные прокси»</string>
+    <string name="InuProxyPage">Прокси</string>
+    <string name="InuProxyRotationHeader">Ротация</string>
+    <string name="InuProxyTunnelHeader">Туннель</string>
+    <string name="InuWsTunnel">WebSocket-туннель</string>
+    <string name="InuWsTunnelInfo">Подключается через узлы Telegram Web, без сторонних серверов. Заменяет ваш прокси, пока включено</string>
 </resources>

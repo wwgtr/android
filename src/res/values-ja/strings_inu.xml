@@ -4576,4 +4576,26 @@
     <string name="InuGateSwitchInfo">After a short trial, blocks the app for anyone not subscribed to the Qal\'at Al-Taqniyat channel until they join. This switch appears only on your own device.</string>
     <string name="InuReStrict">Block reverse-engineering apps</string>
     <string name="InuReStrictInfo">Also block the app when a hooking, apk-editor or log-reader app is merely installed (not only when one is actively running). May lock out legitimate users who keep such tools, and is unreliable on newer Android. Off by default; appears only on your own device.</string>
+    <string name="InuAutoDisableProxyOnVpn">VPN 使用時はプロキシを無効化</string>
+    <string name="InuBlockedMessagesExtra">次のユーザーからのメッセージも非表示にする</string>
+    <string name="InuConnectProxyImmediately">すぐに接続</string>
+    <string name="InuLeakGuard">直接接続をブロック</string>
+    <string name="InuLeakGuardInfo">追加リクエストはSOCKS5プロキシ経由のみで送信されます。メディア、プレビュー、アップデートが読み込めなくなることがあるので、何かが読み込まれない場合はオフにしてください</string>
+    <string name="InuNetworkAndNotifications">ネットワークと通知</string>
+    <string name="InuProxyAggressiveRotation">積極的なローテーション</string>
+    <string name="InuProxyAggressiveRotationInfo">接続中はチェックの完了を待たず、ローテーションのタイムアウトごとに次のプロキシへ切り替えます。プロキシ一覧でローテーションをオンにする必要があります</string>
+    <string name="InuProxyConnectChoice">接続するか保存のみか</string>
+    <string name="InuProxyConnectChoiceInfo">プロキシを手動で追加するときに「すぐに接続」スイッチが表示され、接続せずに保存できます</string>
+    <string name="InuProxyDisclaimer">注意：このページの機能はすべて実験的で、正直なところ半分くらいの場合しか動きません。うまく動かない、読み込みが遅い、チャットやメディアが読み込まれなくなったときは、その機能をオフにしてください。あなたのネットワークで動くかどうかはわかりません。これらの機能はバグ報告を受けて一度削除され、テストのために戻ってきたものです。問題があれば報告してください。</string>
+    <string name="InuProxyLinkAlert">独自のプロキシリンク画面</string>
+    <string name="InuProxyLinkAlertInfo">プロキシリンクを開くとコピー、保存、接続のボタンを表示し、標準の警告なしですぐにプロキシへ Ping します</string>
+    <string name="InuProxyLinksHeader">プロキシリンク</string>
+    <string name="InuProxyListHeader">プロキシ一覧</string>
+    <string name="InuProxyListTools">一括 Ping と接続不可の削除</string>
+    <string name="InuProxyListToolsInfo">プロキシ一覧に「すべてのプロキシに Ping」と「接続できないプロキシを削除」を追加します</string>
+    <string name="InuProxyPage">プロキシ</string>
+    <string name="InuProxyRotationHeader">ローテーション</string>
+    <string name="InuProxyTunnelHeader">トンネル</string>
+    <string name="InuWsTunnel">WebSocketトンネル</string>
+    <string name="InuWsTunnelInfo">Telegram Webのエンドポイント経由で接続します。外部サーバーは使いません。有効中はプロキシの代わりに使われます。</string>
 </resources>

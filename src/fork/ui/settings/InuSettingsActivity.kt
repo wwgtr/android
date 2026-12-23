@@ -117,6 +117,7 @@ class InuSettingsActivity : SettingsPageActivity() {
 
         items.add(UItem.asHeader(LocaleController.getString(R.string.InuMainGroupSystem)))
         items.add(mkSubPageButton(CAT_FAVORITES, R.drawable.msg_fave, LocaleController.getString(R.string.InuFavoriteSettings)))
+        items.add(mkSubPageButton(CAT_NEW_UPSTREAM, R.drawable.msg_info, LocaleController.getString(R.string.InuNewFromUpstream)))
         items.add(mkSubPageButton(CAT_SYSTEM, R.drawable.entiny_app_controls, LocaleController.getString(R.string.InuRootSystem)))
         // #if PLUGINS
         items.add(mkSubPageButton(BUTTON_PLUGINS, R.drawable.entiny_plugins, SettingsBadge.title(LocaleController.getString(R.string.InuPlugins), experimental = true)))
@@ -155,6 +156,7 @@ class InuSettingsActivity : SettingsPageActivity() {
             CAT_ISLAMIC -> presentFragment(SchemaPageActivity(ToolsSchema.ISLAMIC))
             CAT_PROXY -> presentFragment(SchemaPageActivity(Schemas.PROXY))
             CAT_NOTIFY_STYLE -> presentFragment(SchemaPageActivity(ToolsSchema.NOTIFY))
+            CAT_NEW_UPSTREAM -> presentFragment(SchemaPageActivity(Schemas.NEW_UPSTREAM))
             CAT_FAVORITES -> presentFragment(desu.inugram.ui.tools.FavoriteSettingsActivity())
             CAT_LIQUID_GLASS -> presentFragment(LiquidGlassActivity())
             BUTTON_WHATS_NEW -> presentFragment(WhatsNewActivity())
@@ -188,6 +190,7 @@ class InuSettingsActivity : SettingsPageActivity() {
         private val CAT_PRIVACY_PLUS = InuUtils.generateId()
         private val CAT_ISLAMIC = InuUtils.generateId()
         private val CAT_PROXY = InuUtils.generateId()
+        private val CAT_NEW_UPSTREAM = InuUtils.generateId()
         private val CAT_FAVORITES = InuUtils.generateId()
         private val CAT_NOTIFY_STYLE = InuUtils.generateId()
         private val BUTTON_WHATS_NEW = InuUtils.generateId()

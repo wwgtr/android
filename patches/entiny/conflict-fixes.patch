@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
-index 9ed09d1..bee9741 100644
+index 9ed09d12047243660effafb468c6e8c593783a93..bee9741021591eee7f251af9485a0b526806165e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Adapters/DialogsSearchAdapter.java
 @@ -1013,7 +1013,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
@@ -12,10 +12,10 @@ index 9ed09d1..bee9741 100644
                  searchAdapterHelper.clear();
              }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java
-index 77808ac..3491b54 100644
+index 00990df4221794ca19c60b63b770ccb9ed12c228..c7c36a5007de20edc8ceecd6bce2f65d7736629c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/spoilers/SpoilerEffect.java
-@@ -632,7 +632,7 @@ public class SpoilerEffect extends Drawable {
+@@ -630,7 +630,7 @@ public class SpoilerEffect extends Drawable {
       * @param spoilers     Spoilers list to populate
       */
      public static void addSpoilers(@Nullable View v, Layout textLayout, @Nullable Stack<SpoilerEffect> spoilersPool, List<SpoilerEffect> spoilers) {
@@ -24,7 +24,7 @@ index 77808ac..3491b54 100644
              return;
          }
          if (textLayout.getText() instanceof Spanned) {
-@@ -641,7 +641,7 @@ public class SpoilerEffect extends Drawable {
+@@ -639,7 +639,7 @@ public class SpoilerEffect extends Drawable {
      }
  
      public static void addSpoilers(@Nullable View v, Layout textLayout, int left, int right, @Nullable Stack<SpoilerEffect> spoilersPool, List<SpoilerEffect> spoilers) {
@@ -34,10 +34,10 @@ index 77808ac..3491b54 100644
          }
          if (textLayout.getText() instanceof Spanned) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index fafcec4..4d4321a 100644
+index 4d1f98d930efae01530805c226ec3f2e51da7251..b02bb373694b2e67331b64042f04d6ca722d3fd7 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -6874,6 +6874,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -6876,6 +6876,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          return rightActionBarLayout;
      }
  
@@ -51,16 +51,16 @@ index fafcec4..4d4321a 100644
      protected void onActivityResult(int requestCode, int resultCode, Intent data) {
          if (SharedConfig.passcodeHash.length() != 0 && SharedConfig.lastPauseTime != 0) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
-index 75113c7..f8b16c5 100644
+index 97873ec685a27d72f9fb69c8a8a0170b8ebb0e06..ed8261f50e4379b9ca03bb26c709276171ab0338 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LauncherIconController.java
 @@ -26,6 +26,9 @@ public class LauncherIconController {
-     }
  
      public static void setIcon(LauncherIcon icon) {
+         desu.inugram.helpers.LauncherNameHelper.setIcon(icon);
 +        if (desu.inugram.ui.disguise.CalculatorLock.interceptIcon(icon)) {
 +            return;
 +        }
-         Context ctx = ApplicationLoader.applicationContext;
-         PackageManager pm = ctx.getPackageManager();
-         for (LauncherIcon i : LauncherIcon.values()) {
+         desu.inugram.helpers.SplashThemeHelper.apply(LaunchActivity.instance);
+     }
+ 

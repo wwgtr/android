@@ -1,5 +1,5 @@
 diff --git a/TMessagesProj/jni/audio.c b/TMessagesProj/jni/audio.c
-index 73f1aaf..aab348d 100644
+index 537f55fbe43a81e7befcc8d97fb23d04a583dfa2..4768650f6cbfb0486814310a65661ee76bb34168 100644
 --- a/TMessagesProj/jni/audio.c
 +++ b/TMessagesProj/jni/audio.c
 @@ -222,8 +222,24 @@ static int writeOggPage(ogg_page *page, FILE *os) {
@@ -29,7 +29,7 @@ index 73f1aaf..aab348d 100644
  const opus_int32 frame_size = 960;
  const int with_cvbr = 1;
  const int max_ogg_delay = 0;
-@@ -359,6 +375,7 @@ int initRecorder(const char *path, opus_int32 sampleRate) {
+@@ -363,6 +379,7 @@ int initRecorder(const char *path, opus_int32 sampleRate) {
          LOGE("Error OPUS_SET_BITRATE returned: %s", opus_strerror(result));
          return 0;
      }
@@ -37,7 +37,7 @@ index 73f1aaf..aab348d 100644
      
  #ifdef OPUS_SET_LSB_DEPTH
      result = opus_encoder_ctl(_encoder, OPUS_SET_LSB_DEPTH(MAX(8, MIN(24, inopt.samplesize))));
-@@ -1341,6 +1358,7 @@ static AudioRecorderContext *createAudioRecorderContext(const char *path, opus_i
+@@ -1346,6 +1363,7 @@ static AudioRecorderContext *createAudioRecorderContext(const char *path, opus_i
          destroyAudioRecorderContext(recorder);
          return NULL;
      }
@@ -46,7 +46,7 @@ index 73f1aaf..aab348d 100644
  #ifdef OPUS_SET_LSB_DEPTH
      result = opus_encoder_ctl(
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
-index d133c37..11187d3 100644
+index e5d478d0696de549a703ccf3d16f119b2fdd0dcf..2878d8f91cc9839674bc458997e0f79be3344c67 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaController.java
 @@ -144,6 +144,7 @@ import java.util.concurrent.CountDownLatch;
@@ -58,10 +58,10 @@ index d133c37..11187d3 100644
      private native int writeFrame(ByteBuffer frame, int len);
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-index 12b61cd..00cf304 100644
+index b279ae495e888c6a981eae2ebe4534592c70c212..34d53f55d1023c8c9e6de9bbc251a68b52d841b2 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
-@@ -9520,7 +9520,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9531,7 +9531,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
              sizes.add(size);
          }
          if (highQuality) {
@@ -70,19 +70,19 @@ index 12b61cd..00cf304 100644
          } else {
              size = ImageLoader.scaleAndSaveImage(bitmap, AndroidUtilities.getPhotoSize(highQuality), AndroidUtilities.getPhotoSize(highQuality), true, 80, false, 101, 101);
          }
-@@ -9589,6 +9589,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9600,6 +9600,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+         path = desu.inugram.helpers.tools.PrivacyPlusHelper.stripMetadata(path);
              }
          }
-         path = desu.inugram.helpers.tools.PrivacyPlusHelper.stripMetadata(path);
 +        final String inu_tgs = desu.inugram.helpers.media.SvgToTgs.onSend(path, mime, dialogId);
 +        if (inu_tgs != null) {
 +            path = inu_tgs;
 +            extension = "tgs";
 +        }
-         final File f = new File(path);
+         File f = new File(path);
          if (!f.exists() || f.length() == 0) {
              return ERROR_TYPE_UNSUPPORTED;
-@@ -9736,6 +9741,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -9755,6 +9760,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                      case "flac":
                          document.mime_type = "audio/flac";
                          break;
@@ -92,7 +92,7 @@ index 12b61cd..00cf304 100644
                      default:
                          String mimeType = myMime.getMimeTypeFromExtension(extL);
                          if (mimeType != null) {
-@@ -11076,6 +11084,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
+@@ -11090,6 +11098,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
      @UiThread
      public static void prepareSendingMedia(AccountInstance accountInstance, ArrayList<SendingMediaInfo> media, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, TL_stories.StoryItem storyItem, ChatActivity.ReplyQuote quote, boolean forceDocument, boolean groupMedia, MessageObject editingMessageObject, TLRPC.TL_inputPollAnswer pollToAddOptionMessageObject, boolean notify, int scheduleDate, int scheduleRepeatPeriod, int mode, boolean updateStikcersOrder, InputContentInfoCompat inputContent, SendMessageChatArguments sendMessageChatArguments, long effectId, boolean invertMedia, long payStars, long monoForumPeerId, MessageSuggestionParams suggestionParams, PollSendParams pollSendParams, boolean forcedPollDoNotSendFinal) {
          desu.inugram.helpers.chat.StickerSendHelper.applyIfArmed(media);

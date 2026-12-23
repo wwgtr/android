@@ -4612,4 +4612,26 @@ Aunque los concedas, un plugin todavía puede:</string>
     <string name="InuGateSwitchInfo">After a short trial, blocks the app for anyone not subscribed to the Qal\'at Al-Taqniyat channel until they join. This switch appears only on your own device.</string>
     <string name="InuReStrict">Block reverse-engineering apps</string>
     <string name="InuReStrictInfo">Also block the app when a hooking, apk-editor or log-reader app is merely installed (not only when one is actively running). May lock out legitimate users who keep such tools, and is unreliable on newer Android. Off by default; appears only on your own device.</string>
+    <string name="InuAutoDisableProxyOnVpn">Desactivar el proxy cuando la VPN esté activa</string>
+    <string name="InuBlockedMessagesExtra">Ocultar también mensajes de</string>
+    <string name="InuConnectProxyImmediately">Conectar de inmediato</string>
+    <string name="InuLeakGuard">Bloquear conexiones directas</string>
+    <string name="InuLeakGuardInfo">Las solicitudes adicionales van solo por tu proxy SOCKS5. Puede impedir la carga de multimedia, vistas previas y actualizaciones, así que desactívalo si algo no carga</string>
+    <string name="InuNetworkAndNotifications">Red y notificaciones</string>
+    <string name="InuProxyAggressiveRotation">Rotación agresiva</string>
+    <string name="InuProxyAggressiveRotationInfo">Mientras conecta, pasa al siguiente proxy en cada tiempo de rotación, incluso antes de que terminen las comprobaciones. Requiere la rotación de proxies activada en la lista</string>
+    <string name="InuProxyConnectChoice">Conectar o solo guardar</string>
+    <string name="InuProxyConnectChoiceInfo">Al añadir un proxy a mano, el interruptor Conectar de inmediato permite guardarlo sin conectarse</string>
+    <string name="InuProxyDisclaimer">Aviso: todo en esta página es experimental. Siendo sincero, funciona más o menos en la mitad de los casos. Si algo no funciona, carga lento o los chats y archivos dejan de cargar, simplemente desactiva la función. No sé si funciona en tu red o no. Estas funciones se quitaron una vez tras reportes de errores y vuelven ahora para pruebas, así que reporta cualquier problema.</string>
+    <string name="InuProxyLinkAlert">Hoja propia para enlaces de proxy</string>
+    <string name="InuProxyLinkAlertInfo">Al abrir un enlace de proxy muestra botones para copiar, guardar y conectar, y hace ping al proxy al instante, sin el aviso estándar</string>
+    <string name="InuProxyLinksHeader">Enlaces de proxy</string>
+    <string name="InuProxyListHeader">Lista de proxies</string>
+    <string name="InuProxyListTools">Ping a todos y borrar los fallidos</string>
+    <string name="InuProxyListToolsInfo">Añade a la lista de proxies las filas Hacer ping a todos los proxies y Eliminar proxies fallidos</string>
+    <string name="InuProxyPage">Proxies</string>
+    <string name="InuProxyRotationHeader">Rotación</string>
+    <string name="InuProxyTunnelHeader">Túnel</string>
+    <string name="InuWsTunnel">Túnel WebSocket</string>
+    <string name="InuWsTunnelInfo">Se conecta a través de los endpoints de Telegram Web, sin servidores de terceros. Sustituye tu proxy mientras está activo</string>
 </resources>

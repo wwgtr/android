@@ -4609,4 +4609,26 @@
     <string name="InuGateSwitchInfo">بعد فترة تجربة قصيرة، يمنع التطبيق عن كل من لم يشترك بقناة قلعة التقنيات حتى ينضمّ. هذا الخيار يظهر فقط على جهازك.</string>
     <string name="InuReStrict">حظر تطبيقات الهندسة العكسية</string>
     <string name="InuReStrictInfo">يحظر التطبيق أيضًا عند مجرد وجود تطبيق تهكير أو تعديل APK أو قراءة سجلات مثبّتًا (وليس فقط عند تشغيله). قد يقفل مستخدمين شرعيين يحتفظون بهذه الأدوات، وغير موثوق على أندرويد الحديث. مُطفأ افتراضيًا، ويظهر على جهازك فقط.</string>
+    <string name="InuAutoDisableProxyOnVpn">تعطيل البروكسي عند تشغيل VPN</string>
+    <string name="InuBlockedMessagesExtra">إخفاء الرسائل من</string>
+    <string name="InuConnectProxyImmediately">الاتصال فوراً</string>
+    <string name="InuLeakGuard">حظر الاتصالات المباشرة</string>
+    <string name="InuLeakGuardInfo">الطلبات الإضافية تمر فقط عبر بروكسي SOCKS5 الخاص بك. قد يعطّل تحميل الوسائط والمعاينات والتحديثات، لذا أوقفه إذا لم يُحمَّل شيء</string>
+    <string name="InuNetworkAndNotifications">الشبكة والإشعارات</string>
+    <string name="InuProxyAggressiveRotation">تدوير قوي</string>
+    <string name="InuProxyAggressiveRotationInfo">أثناء الاتصال ينتقل إلى البروكسي التالي عند كل مهلة تدوير حتى قبل انتهاء الفحص. يتطلب تفعيل تدوير البروكسي في قائمة البروكسي</string>
+    <string name="InuProxyConnectChoice">الاتصال أو الحفظ فقط</string>
+    <string name="InuProxyConnectChoiceInfo">عند إضافة بروكسي يدويًا يظهر مفتاح الاتصال فورًا لحفظه دون الاتصال</string>
+    <string name="InuProxyDisclaimer">تنبيه: كل ما في هذه الصفحة تجريبي، وبصراحة يعمل في نصف الحالات تقريبًا. إذا لم يعمل شيء ما، أو كان التحميل بطيئًا، أو توقفت المحادثات والوسائط عن التحميل، فقط أوقف الميزة. لا أعرف إن كانت تعمل على شبكتك أم لا. أُزيلت هذه الميزات مرة بعد بلاغات عن أخطاء، وعادت الآن للاختبار، لذا أبلغ عن أي مشكلة.</string>
+    <string name="InuProxyLinkAlert">نافذة مخصصة لروابط البروكسي</string>
+    <string name="InuProxyLinkAlertInfo">عند فتح رابط بروكسي تظهر أزرار النسخ والحفظ والاتصال ويُفحص البروكسي فورًا دون التحذير الافتراضي</string>
+    <string name="InuProxyLinksHeader">روابط البروكسي</string>
+    <string name="InuProxyListHeader">قائمة البروكسي</string>
+    <string name="InuProxyListTools">فحص الكل وحذف الفاشلة</string>
+    <string name="InuProxyListToolsInfo">يضيف إلى قائمة البروكسي زري فحص جميع البروكسيات وحذف البروكسيات الفاشلة</string>
+    <string name="InuProxyPage">البروكسي</string>
+    <string name="InuProxyRotationHeader">التدوير</string>
+    <string name="InuProxyTunnelHeader">النفق</string>
+    <string name="InuWsTunnel">نفق WebSocket</string>
+    <string name="InuWsTunnelInfo">يتصل عبر نقاط نهاية Telegram Web، بلا خوادم طرف ثالث. يحل محل البروكسي الخاص بك أثناء التشغيل</string>
 </resources>

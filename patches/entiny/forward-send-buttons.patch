@@ -1,8 +1,8 @@
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ShareAlert.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ShareAlert.java
-index e3052c41..b1fe7925 100644
+index 706676dba0c2700e5e00266e9b5e327f03dcc0d9..2e011164ca3a462ab27ec20f5f242358e07bfc19 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ShareAlert.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ShareAlert.java
-@@ -2426,6 +2426,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
+@@ -2452,6 +2452,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
          return true;
      }
  
@@ -15,5 +15,5 @@ index e3052c41..b1fe7925 100644
 +    }
 +
      protected void sendInternal(boolean withSound) {
-         final boolean inu_rawComment = frameLayout2.getTag() != null && commentTextView.length() > 0;
-         final ForwardProHelper.Payload inu_payload = inu_forwardPro == null ? null : inu_forwardPro.prepare(inu_rawComment ? commentTextView.getText() : null);
+         inu_sendInternal(withSound, 0, 0);
+     }

@@ -1,5 +1,8 @@
 package desu.inugram.ui.settings
 
+import desu.inugram.ui.components.RadioDialogBuilder
+import desu.inugram.helpers.chat.ChatCalendar
+import desu.inugram.helpers.LauncherNameHelper
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -1039,9 +1042,6 @@ object Schemas {
             toggle(InuConfig.DIALOGS_FAB_HIDE_ON_SCROLL, R.string.InuDialogsFabHideOnScroll)
             toggle(InuConfig.DIALOGS_FAB_LEFT_SIDE, R.string.InuDialogsFabLeftSide, onChange = { page, _ -> page.rebuildAll() })
         }
-        section(R.string.InuNewFromUpstream) {
-            toggle(InuConfig.CHAT_PREVIEW_SHEET, R.string.InuChatPreviewSheet, R.string.InuChatPreviewSheetInfo)
-        }
     }
 
     val BOTTOM_TABS = schema("bottom-tabs", R.string.InuBottomTabs, R.drawable.entiny_dock_bottom) {
@@ -1085,14 +1085,6 @@ object Schemas {
                 visible = { MainTabsHelper.isCompact && !MainTabsHelper.isMaterial },
                 onChanged = BottomTabsSettings::refreshPreview,
                 onReleased = { page -> page.showRestart() },
-            )
-            toggle(
-                InuConfig.BOTTOM_TABS_SHOW_TITLES, R.string.InuShowTabTitles,
-                visible = { !MainTabsHelper.isCompact },
-                onChange = { page, _ ->
-                    BottomTabsSettings.refreshPreview(page)
-                    page.showRestart()
-                },
             )
             choice(
                 InuConfig.BOTTOM_TABS_WIDTH, R.string.InuBottomTabsWidth,
@@ -1252,11 +1244,6 @@ object Schemas {
             toggle(
                 InuConfig.DRAWER_BACK_GESTURE, R.string.InuDrawerBackGesture, R.string.InuDrawerBackGestureInfo,
                 visible = { Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && InuConfig.NAVIGATION_DRAWER.value },
-                onChange = { page, _ -> page.showRestart() },
-            )
-            toggle(
-                InuConfig.DRAWER_KEEP_OPTIONS_MENU, R.string.InuDrawerKeepOptionsMenu, R.string.InuDrawerKeepOptionsMenuInfo,
-                visible = { InuConfig.NAVIGATION_DRAWER.value },
                 onChange = { page, _ -> page.showRestart() },
             )
             toggle(
@@ -1490,6 +1477,79 @@ object Schemas {
         }
     }
 
+    // entiny: switches that arrived with the upstream merge, kept on one page
+    val NEW_UPSTREAM = schema("new-upstream", R.string.InuNewFromUpstream, R.drawable.msg_info) {
+        section {
+            toggle(InuConfig.PROFILE_RESTRICTIONS, R.string.InuShowProfileRestrictions, R.string.InuShowProfileRestrictionsInfo)
+            toggle(InuConfig.MEMBER_MESSAGES_MENU, R.string.InuMemberMessagesMenu)
+            toggle(InuConfig.POLL_PREVIEW, R.string.InuPollPreview)
+            toggle(InuConfig.PASTE_PHOTO_IN_EDIT, R.string.InuPastePhotoInEdit)
+            toggle(InuConfig.MARKDOWN_LINKS, R.string.InuMarkdownLinks, R.string.InuMarkdownLinksInfo)
+            toggle(InuConfig.CLASSIC_CHANNEL_BUTTON, R.string.InuClassicChannelButton, R.string.InuClassicChannelButtonInfo)
+            toggle(InuConfig.CONFIRM_BOT_COMMANDS, R.string.InuConfirmBotCommands)
+            toggle(InuConfig.BURN_MESSAGE, R.string.InuBurnMessage, R.string.InuBurnMessageInfo)
+            toggle(InuConfig.CHAT_KEEP_POSITION_ON_REPLY, R.string.InuChatKeepPositionOnReply, R.string.InuChatKeepPositionOnReplyInfo)
+            toggle(InuConfig.WARN_LINK_MISMATCH, R.string.InuWarnLinkMismatch)
+            toggle(InuConfig.SEARCH_JOINED_CHANNELS, R.string.InuSearchJoinedChannels)
+            toggle(
+                InuConfig.SHADOW_BAN, R.string.InuShadowBan, R.string.InuShadowBanInfo,
+                onChange = { page, _ ->
+                    BlockedMessagesHelper.notifyChanged(page.currentAccount)
+                    page.refresh()
+                },
+            )
+            slider(InuConfig.FORWARD_PRO_EDITOR_MAX_LINES, R.string.InuForwardProEditorMaxLines, 3f, 24f, step = 1f)
+            toggle(InuConfig.FORWARD_PRO_REPLACE, R.string.InuBulkReplace)
+            toggle(InuConfig.FORWARD_PRO_COMMENT_ORDER, R.string.InuForwardProCommentOrder)
+            toggle(InuConfig.FORWARD_PRO_COMMENT_FORMAT, R.string.InuForwardProCommentFormat)
+            toggle(
+                InuConfig.APP_NAME_TELEGRAM, R.string.InuAppNameTelegram, R.string.InuAppNameTelegramInfo,
+                onChange = { page, _ ->
+                    LauncherNameHelper.applyName()
+                    page.rebuildAll()
+                },
+            )
+            toggle(
+                InuConfig.FOLDER_GROUPS, R.string.InuFolderGroups, R.string.InuFolderGroupsInfo,
+                onChange = { page, _ -> page.notifyAllAccounts(NotificationCenter.dialogFiltersUpdated) },
+            )
+            toggle(InuConfig.CHAT_LIST_SENDER_AVATAR, R.string.InuChatListSenderAvatar, R.string.InuChatListSenderAvatarInfo, onChange = { _, _ -> DialogPreviewHelper.refresh() })
+            toggle(InuConfig.CLEAN_MEDIA_METADATA, R.string.InuCleanMediaMetadata, R.string.InuCleanMediaMetadataInfo)
+            toggle(InuConfig.RENAME_DOCUMENTS, R.string.InuRenameDocuments)
+            toggle(InuConfig.PLAY_VIDEO_FILES, R.string.InuPlayVideoFiles, R.string.InuPlayVideoFilesInfo)
+            toggle(InuConfig.SMART_LONG_CAPTIONS, R.string.InuLongCaptions, R.string.InuLongCaptionsInfo)
+            toggle(InuConfig.SHARED_MEDIA_RANGE, R.string.InuSharedMediaRange)
+            toggle(InuConfig.STREAM_VOICE_MESSAGES, R.string.InuStreamVoiceMessages)
+            toggle(InuConfig.ASK_VOICE_CHAT_IDENTITY, R.string.InuAskVoiceChatIdentity)
+            toggle(InuConfig.DISABLE_CALL_DEBUG_UPLOAD, R.string.InuDisableCallDebugUpload, R.string.InuDisableCallDebugUploadInfo)
+            toggle(InuConfig.CALL_INSIGHTS, R.string.InuCallInfo, R.string.InuCallInfoSettingInfo)
+            toggle(InuConfig.SPRING_ANIMATIONS, R.string.InuSpringAnimations)
+            toggle(InuConfig.STRICT_DOWNLOADS, R.string.InuStrictDownloads)
+            toggle(InuConfig.NON_ISLAND_PHOTO_VIEWER, R.string.InuNonIslandPhotoViewer, onChange = { page, _ -> page.showRestart() })
+            toggle(InuConfig.HIDE_OTHER_PHONE_NUMBERS, R.string.InuHideOtherPhoneNumbers, onChange = { page, _ -> page.showRestart() })
+            toggle(InuConfig.HIDE_NOTIFICATION_CONTENT, R.string.InuHideNotificationContent, onChange = { page, _ -> page.showRestart() })
+            button(
+                "chat-calendar", R.string.Calendar, R.drawable.msg_calendar2,
+                value = { ChatCalendar.label(InuConfig.CHAT_CALENDAR.value) },
+                click = { page, _ ->
+                    val context = page.context ?: return@button
+                    val today = System.currentTimeMillis() / 1000L
+                    val options = ChatCalendar.choices.mapNotNull { id ->
+                        val sample = ChatCalendar.render(id, today)
+                        if (id.isNotEmpty() && sample == null) null else id to RadioDialogBuilder.Item(ChatCalendar.label(id), sample)
+                    }
+                    val selected = options.indexOfFirst { it.first == InuConfig.CHAT_CALENDAR.value }.coerceAtLeast(0)
+                    page.showDialog(RadioDialogBuilder(context, page.resourceProvider)
+                        .setTitle(LocaleController.getString(R.string.Calendar))
+                        .setItems(options.map { it.second }, selected) { _, index ->
+                            InuConfig.CHAT_CALENDAR.value = options[index].first
+                            page.refresh()
+                        }.create())
+                },
+            )
+        }
+    }
+
     val PROXY = schema("proxy", R.string.InuProxyPage, R.drawable.entiny_proxy) {
         notice(R.string.InuProxyDisclaimer)
         section(R.string.InuWarpHeader, R.string.InuWarpFooter) {
@@ -1714,7 +1774,6 @@ object Schemas {
                         ExpandableBoolGroup.Option(R.string.InuHideRepostToStory, InuConfig.HIDE_REPOST_TO_STORY),
                         ExpandableBoolGroup.Option(R.string.InuHideProfileStoryButton, InuConfig.HIDE_PROFILE_STORY_BUTTON),
                         ExpandableBoolGroup.Option(R.string.InuHideProfileStoriesTab, InuConfig.HIDE_PROFILE_STORIES_TAB),
-                        ExpandableBoolGroup.Option(R.string.InuHideProfileMenuArchivedStories, InuConfig.HIDE_PROFILE_MENU_ARCHIVED_STORIES),
                     ),
                     sectionId = id,
                 )
@@ -1739,7 +1798,6 @@ object Schemas {
                     listOf(
                         ExpandableBoolGroup.Option(R.string.InuHideProfileGiftsTab, InuConfig.HIDE_PROFILE_GIFTS_TAB),
                         ExpandableBoolGroup.Option(R.string.InuHideProfileGiftButton, InuConfig.HIDE_PROFILE_GIFT_BUTTON),
-                        ExpandableBoolGroup.Option(R.string.InuHideProfileMenuSendGift, InuConfig.HIDE_PROFILE_MENU_SEND_GIFT),
                         ExpandableBoolGroup.Option(R.string.InuHideGiftButtonInput, InuConfig.HIDE_GIFT_BUTTON_INPUT),
                         ExpandableBoolGroup.Option(R.string.InuHideGiftCardsInChat, InuConfig.HIDE_GIFT_CARDS_IN_CHAT),
                         ExpandableBoolGroup.Option(R.string.InuHideGiftAuctionsHint, InuConfig.HIDE_GIFT_AUCTIONS_HINT),
@@ -1794,7 +1852,6 @@ object Schemas {
                     listOf(
                         ExpandableBoolGroup.Option(R.string.InuHideMessageSummary, InuConfig.HIDE_MESSAGE_SUMMARY),
                         ExpandableBoolGroup.Option(R.string.InuHideIvSummary, InuConfig.HIDE_IV_SUMMARY),
-                        ExpandableBoolGroup.Option(R.string.InuHideAiRewriteMenu, InuConfig.HIDE_AI_REWRITE_MENU),
                     ),
                     sectionId = id,
                 )

@@ -112,6 +112,7 @@ object SearchRegistry {
             Schemas.RESTRICTED.page,
             Schemas.NETWORK.page,
             Schemas.PROXY.page,
+            Schemas.NEW_UPSTREAM.page,
             Schemas.PROFILE.page,
             Schemas.HOME.page,
             Schemas.SYSTEM.page,
