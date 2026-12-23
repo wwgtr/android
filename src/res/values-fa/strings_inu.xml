@@ -4489,6 +4489,8 @@
     <string name="InuSpellDictDownloading">Downloading the dictionary…</string>
     <string name="InuSpellDictReady">Dictionary ready</string>
     <string name="InuSpellDictFailed">Couldn\'t download the dictionary. Check the connection and try again</string>
+    <string name="InuQuestionMark">Automatic Arabic question mark</string>
+    <string name="InuQuestionMarkInfo">Adds ؟ on send to lines that open with an Arabic question word</string>
     <string name="InuSpellTyping">Autocorrect while typing</string>
     <string name="InuSpellTypingInfo">Fixes a word the moment you finish it with a space or punctuation. Only the sure mistakes that are wrong in every context are changed; suggestions and dictionary words are never changed on their own</string>
     <string name="InuPeopleMoreFilters">Filter in the full list ←</string>

@@ -49,6 +49,9 @@ object ArabicSpell {
         "اما" to listOf("أما", "إما"), "علي" to listOf("على", "علي"), "الان" to listOf("الآن"), "اذ" to listOf("إذ"),
     )
 
+    private val PLURAL_AFTER_NEGATION = Regex("(?<![${LETTERS}])[وف]?(?:لن|لم)\\s+([يت][${LETTERS}]{2,}ون)(?![${LETTERS}])")
+    private val HOLLOW_AFTER_LAM = Regex("(?<![${LETTERS}])[وف]?لم\\s+([يتنأ]كون)(?![${LETTERS}])")
+
     private val PHRASES = listOf(
         Regex("(?<![${LETTERS}])(?:ان|إن|أن)\\s*شاء\\s*الله(?![${LETTERS}])|(?<![${LETTERS}])[اإ]نشاء\\s*الله(?![${LETTERS}])") to "إن شاء الله",
         Regex("(?<![${LETTERS}])ما\\s*شاء\\s*الله(?![${LETTERS}])|(?<![${LETTERS}])ماشاء\\s+الله(?![${LETTERS}])") to "ما شاء الله",
@@ -113,6 +116,16 @@ object ArabicSpell {
             if (word.startsWith("ال") && word.length >= 5 && word.endsWith("ه") && word !in TAA_EXCEPTIONS) {
                 add(Issue(start, end, listOf(word.dropLast(1) + "ة"), false, Kind.TAA))
             }
+        }
+
+        // entiny: verb forms after لن and لم; suggestions only, never applied on their own
+        for (m in PLURAL_AFTER_NEGATION.findAll(s)) {
+            val verb = m.groups[1] ?: continue
+            add(Issue(verb.range.first, verb.range.last + 1, listOf(verb.value.dropLast(2) + "وا"), false, Kind.WORD))
+        }
+        for (m in HOLLOW_AFTER_LAM.findAll(s)) {
+            val verb = m.groups[1] ?: continue
+            add(Issue(verb.range.first, verb.range.last + 1, listOf(verb.value.first() + "كن"), false, Kind.WORD))
         }
 
         val arabicBefore = Regex("(?<=[${LETTERS}ً-ْ])\\s*([,?;])")

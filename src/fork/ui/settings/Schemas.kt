@@ -203,6 +203,7 @@ object Schemas {
             toggle(InuConfig.ARABIC_SPELL_SYSTEM, R.string.InuSpellSystem, R.string.InuSpellSystemInfo)
             toggle(InuConfig.ARABIC_SPELL_AUTOFIX, R.string.InuSpellAutofix, R.string.InuSpellAutofixInfo)
             toggle(InuConfig.ARABIC_SPELL_TYPING, R.string.InuSpellTyping, R.string.InuSpellTypingInfo)
+            toggle(InuConfig.ARABIC_QUESTION_MARK, R.string.InuQuestionMark, R.string.InuQuestionMarkInfo)
             toggle(InuConfig.ARABIC_SPELL_DICT, R.string.InuSpellDict, R.string.InuSpellDictInfo, onChange = { page, on ->
                 val ctx = ApplicationLoader.applicationContext
                 if (!on) {

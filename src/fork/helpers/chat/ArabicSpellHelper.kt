@@ -138,6 +138,13 @@ object ArabicSpellHelper {
                 FileLog.e(e)
             }
         }
+        if (InuConfig.ARABIC_QUESTION_MARK.value) {
+            try {
+                ArabicQuestion.apply(text)
+            } catch (e: Throwable) {
+                FileLog.e(e)
+            }
+        }
     }
 
     private const val BOUNDARY = " \n،؛؟!.,?;:"

@@ -1513,6 +1513,8 @@ object InuConfig {
     @JvmField
     val ARABIC_SPELL_TYPING = BoolItem("arabic_spell_typing", false)
     @JvmField
+    val ARABIC_QUESTION_MARK = BoolItem("arabic_question_mark", true)
+    @JvmField
     val TURBO_DOWNLOADS = BoolItem("turbo_downloads", false)
     @JvmField
     val TURBO_UPLOADS = BoolItem("turbo_uploads", false)
