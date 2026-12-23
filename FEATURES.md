@@ -2089,3 +2089,4 @@ every patch that ever existed on `main`, built from git history. `E` lived in th
 | E593 | all-files-access | active | declare all files access so it can be granted in system settings | a user reported freezes without it |
 | E594 | entiny/feed-visibility | active | let the feed replace edited messages in builds without plugins |  |
 | E595 | entiny/arabic-spell | active | add the arabic question mark on send, suggest verb forms after لن and لم |  |
+| E596 | entiny/glass-menu | active | blurred backdrop and see-through message menu, with a switch |  |

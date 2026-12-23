@@ -4506,6 +4506,8 @@
     <string name="InuSpellDictDownloading">Downloading the dictionary…</string>
     <string name="InuSpellDictReady">Dictionary ready</string>
     <string name="InuSpellDictFailed">Couldn\'t download the dictionary. Check the connection and try again</string>
+    <string name="InuGlassMenu">Glass message menu</string>
+    <string name="InuGlassMenuInfo">Blurs the background instead of darkening it and makes the message menu see-through</string>
     <string name="InuQuestionMark">Automatic Arabic question mark</string>
     <string name="InuQuestionMarkInfo">Adds ؟ on send to lines that open with an Arabic question word</string>
     <string name="InuSpellTyping">Autocorrect while typing</string>

@@ -4507,6 +4507,8 @@
     <string name="InuSpellDictDownloading">جارٍ تنزيل القاموس…</string>
     <string name="InuSpellDictReady">القاموس جاهز</string>
     <string name="InuSpellDictFailed">تعذّر تنزيل القاموس. تحقّق من الاتصال وأعد المحاولة</string>
+    <string name="InuGlassMenu">قائمة رسائل زجاجية</string>
+    <string name="InuGlassMenuInfo">خلفية مغبشة بدل الداكنة وقائمة أشف عند الضغط على رسالة</string>
     <string name="InuQuestionMark">علامة استفهام تلقائية</string>
     <string name="InuQuestionMarkInfo">تضيف ؟ عند الإرسال للسطر الذي يبدأ بكلمة سؤال مثل: هل، شلون، شنو، وين، ليش</string>
     <string name="InuSpellTyping">تصحيح تلقائي أثناء الكتابة</string>

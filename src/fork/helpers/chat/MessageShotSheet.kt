@@ -56,6 +56,8 @@ class MessageShotSheet(
             val cell = ChatMessageCell(context, currentAccount, false, null, resourcesProvider)
             cell.setDelegate(object : ChatMessageCell.ChatMessageCellDelegate {})
             cell.isChat = showSenders
+            // entiny: a long message only draws the text blocks on screen unless told otherwise, which cut the picture
+            cell.setFullyDraw(true)
             val pinnedTop = isSameRun(messages.getOrNull(index - 1), message)
             val pinnedBottom = isSameRun(message, messages.getOrNull(index + 1))
             cell.setMessageObject(message, null, pinnedBottom, pinnedTop, index == 0)

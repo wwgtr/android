@@ -1515,6 +1515,8 @@ object InuConfig {
     @JvmField
     val ARABIC_QUESTION_MARK = BoolItem("arabic_question_mark", true)
     @JvmField
+    val GLASS_MESSAGE_MENU = BoolItem("glass_message_menu", true)
+    @JvmField
     val TURBO_DOWNLOADS = BoolItem("turbo_downloads", false)
     @JvmField
     val TURBO_UPLOADS = BoolItem("turbo_uploads", false)

@@ -255,7 +255,7 @@ index 59303eaabb..caef1d11c0 100644
              chatListView.stopScroll();
              chatLayoutManager.setCanScrollVertically(false);
 -            dimBehindView(v, true);
-+            dimBehindView(v, inu_column != null && !desu.inugram.InuConfig.DISABLE_SCRIM_BLUR.getValue(), true);
++            dimBehindView(v, (inu_column != null || desu.inugram.InuConfig.GLASS_MESSAGE_MENU.getValue()) && !desu.inugram.InuConfig.DISABLE_SCRIM_BLUR.getValue(), true);
              hideHints(false);
              if (topUndoView != null) {
                  topUndoView.hide(true, 1);

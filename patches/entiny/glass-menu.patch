@@ -1,0 +1,12 @@
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
+@@ -138,7 +138,7 @@
+                     if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) {
+                         return Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground);
+                     }
+-                    return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground), isDark ? 0.85f : 0.825f);
++                    return Theme.multAlpha(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground), desu.inugram.InuConfig.GLASS_MESSAGE_MENU.getValue() ? (isDark ? 0.62f : 0.66f) : (isDark ? 0.85f : 0.825f));
+                 })
+                 .setStrokeColorTop(0x44FFFFFF, 0)
+                 .setStrokeColorBottom(0x22FFFFFF, 0)
